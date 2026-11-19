@@ -1,9 +1,11 @@
 package com.axzydev.checklab.auth
 
+import com.axzydev.checklab.core.AppVariant
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.network.ApiJson
 import com.axzydev.checklab.core.network.TokenProvider
 import com.axzydev.checklab.core.storage.SecureStore
+import com.axzydev.checklab.core.tenancy.TenantContext
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,8 @@ sealed interface SessionState {
 class SessionRepository(
     private val store: SecureStore,
     private val apiUrl: String,
+    /** App compilada: decide si se entra con empresa (clientes) o sin ella (equipo CheckLab). */
+    val variant: AppVariant = AppVariant.CLIENT,
     clientFactory: (TokenProvider) -> HttpClient,
 ) : TokenProvider {
     val client: HttpClient = clientFactory(this)
@@ -41,18 +45,21 @@ class SessionRepository(
     /** Último código de empresa usado: se sugiere al volver al login. */
     val lastTenant: String? get() = store.get(KEY_LAST_TENANT)
 
+    /** Nombre de la última empresa con la que se entró: el login la muestra sin pedir el código. */
+    val lastTenantName: String? get() = store.get(KEY_LAST_TENANT_NAME)
+
     suspend fun restore() {
         if (store.get(KEY_ACCESS) == null) {
             _state.value = SessionState.SignedOut()
             return
         }
-        val cached = store.get(KEY_ME)?.let { runCatching { ApiJson.decodeFromString<Me>(it) }.getOrNull() }?.takeUnless { it.isPlatform }
+        val cached = store.get(KEY_ME)?.let { runCatching { ApiJson.decodeFromString<Me>(it) }.getOrNull() }?.takeIf(::belongsHere)
         if (cached != null) _state.value = SessionState.SignedIn(cached)
         try {
             saveMe(api.me())
         } catch (e: ApiException) {
             when {
-                e.code == "PLATFORM_USES_WEB" -> Unit
+                e.code == WRONG_APP -> Unit
                 e.isUnauthorized -> signOut(EXPIRED)
                 cached == null -> _state.value = SessionState.SignedOut(e.message)
             }
@@ -64,15 +71,18 @@ class SessionRepository(
         return api.branding(slug)
     }
 
-    /** La app es del cliente: siempre se entra con el código de una empresa. */
-    suspend fun login(tenant: String, username: String, password: String) {
+    /**
+     * App de clientes: siempre con el código de una empresa. App interna: sin
+     * empresa (el API solo acepta así a ADMIN/SUPPORT) y avisando que es ella.
+     */
+    suspend fun login(tenant: String?, username: String, password: String) {
         ensureServer()
-        val slug = tenant.trim().lowercase()
-        if (slug.isEmpty()) throw ApiException(400, "TENANT_REQUIRED", "Escribe el código de tu empresa.")
-        val tokens = api.login(LoginRequest(username.trim(), password, slug))
+        val slug = tenant?.trim()?.lowercase().orEmpty()
+        if (variant == AppVariant.CLIENT && slug.isEmpty()) throw ApiException(400, "TENANT_REQUIRED", "Escribe el código de tu empresa.")
+        val request = LoginRequest(username.trim(), password, slug.takeIf { variant == AppVariant.CLIENT })
+        val tokens = api.login(request, platformApp = variant == AppVariant.PLATFORM)
         store.put(KEY_ACCESS, tokens.token)
         store.put(KEY_REFRESH, tokens.refreshToken)
-        store.put(KEY_LAST_TENANT, slug)
         try {
             saveMe(api.me())
         } catch (e: ApiException) {
@@ -88,6 +98,8 @@ class SessionRepository(
 
     fun signOut(notice: String? = null) {
         clearTokens()
+        // El cliente operado por el equipo de CheckLab tampoco sobrevive al cierre.
+        store.remove(TenantContext.KEY)
         _state.value = SessionState.SignedOut(notice)
     }
 
@@ -114,13 +126,23 @@ class SessionRepository(
         if (_state.value is SessionState.SignedIn) signOut(EXPIRED)
     }
 
+    /** Cada app solo deja pasar a los suyos: clientes con empresa, equipo CheckLab sin ella. */
+    private fun belongsHere(me: Me): Boolean = when (variant) {
+        AppVariant.CLIENT -> !me.isPlatform
+        AppVariant.PLATFORM -> me.isPlatform
+    }
+
     private fun saveMe(me: Me) {
-        // El equipo de CheckLab opera desde la web; una sesión sin cliente no entra a la app.
-        if (me.isPlatform) {
-            signOut(PLATFORM_ONLY_WEB)
-            throw ApiException(403, "PLATFORM_USES_WEB", PLATFORM_ONLY_WEB)
+        if (!belongsHere(me)) {
+            val message = if (variant == AppVariant.CLIENT) PLATFORM_ONLY_WEB else CLIENT_NOT_ALLOWED
+            signOut(message)
+            throw ApiException(403, WRONG_APP, message)
         }
         store.put(KEY_ME, ApiJson.encodeToString(Me.serializer(), me))
+        me.tenant?.let { tenant ->
+            store.put(KEY_LAST_TENANT, tenant.slug)
+            store.put(KEY_LAST_TENANT_NAME, tenant.name)
+        }
         _state.value = SessionState.SignedIn(me)
     }
 
@@ -139,10 +161,14 @@ class SessionRepository(
     companion object {
         const val EXPIRED = "Tu sesión expiró. Vuelve a entrar."
         const val PLATFORM_ONLY_WEB = "La app es para las empresas cliente. El equipo de CheckLab entra desde la web."
+        const val CLIENT_NOT_ALLOWED = "Esta app es solo para el equipo de CheckLab. Entra con la app CheckLab de tu empresa."
+        /** Una cuenta que no corresponde a la app compilada (plataforma en clientes o al revés). */
+        const val WRONG_APP = "PLATFORM_USES_WEB"
         internal const val KEY_ACCESS = "session.access"
         internal const val KEY_REFRESH = "session.refresh"
         internal const val KEY_ME = "session.me"
         internal const val KEY_LAST_TENANT = "session.lastTenant"
+        internal const val KEY_LAST_TENANT_NAME = "session.lastTenantName"
     }
 }
 

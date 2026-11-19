@@ -64,6 +64,9 @@ data class Me(
     val firstName: String get() = name.substringBefore(' ')
 
     fun can(permission: String): Boolean = permissions.containsKey(permission)
+
+    /** Personal de a pie: del cliente y sin más permiso que ver su asistencia (como `HomePage` en la web). */
+    val isWorker: Boolean get() = tenant != null && can("attendance.view") && permissions.keys.all { it == "attendance.view" }
     fun scope(permission: String): PermissionScope = permissions[permission] ?: PermissionScope.NONE
 }
 

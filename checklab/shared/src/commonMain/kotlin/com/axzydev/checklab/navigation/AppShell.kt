@@ -55,6 +55,15 @@ import com.axzydev.checklab.design.Icon
 import com.axzydev.checklab.design.Lucide
 import com.axzydev.checklab.design.blobatar.BlobatarImage
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.RowScope
 
 /** Blobatar de la persona sobre un círculo claro, como `ProfileAvatar` en la web. */
 @Composable
@@ -69,9 +78,10 @@ fun Avatar(name: String, size: Int, ring: Color = Color.Transparent) {
 
 /**
  * Marco de toda la app con sesión: barra superior con el título, barra inferior con las
- * pestañas base y drawer (desde la pestaña "Menú") con el resto de secciones visibles
+ * pestañas base y drawer (desde el ☰ de la barra superior) con el resto de secciones visibles
  * para el rol, el mismo catálogo que el menú de la web.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(
     me: Me,
@@ -81,8 +91,14 @@ fun AppShell(
     title: String,
     subtitle: String,
     unread: Int = 0,
+    /** Cliente que opera el equipo de CheckLab; `null` = barra normal. */
+    operatingName: String? = null,
+    onLeaveOperating: (() -> Unit)? = null,
+    /** Contenido de la hoja del botón Checar; `null` = sin botón central. */
+    checkSheet: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var checking by remember { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { drawer.close() } }
@@ -101,6 +117,7 @@ fun AppShell(
                 DrawerContent(
                     me = me,
                     current = current,
+                    operatingClient = operatingName != null,
                     onSelect = { id ->
                         close()
                         if (id != current) onNavigate(id)
@@ -137,9 +154,42 @@ fun AppShell(
                         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                // Avisos junto al avatar, con su contador de no leídos.
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (current == "notifications") Brand.MintSoft else Brand.Paper)
+                        .clickable(role = Role.Button, onClickLabel = "Abrir avisos") { if (current != "notifications") onNavigate("notifications") },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Lucide.Bell,
+                        if (current == "notifications") Brand.MintInk else Brand.Navy,
+                        size = 21.dp,
+                        description = if (unread > 0) "Avisos: $unread sin leer" else "Avisos",
+                    )
+                    if (unread > 0) {
+                        Text(
+                            if (unread > 99) "99+" else "$unread",
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brand.Rose)
+                                .padding(horizontal = 5.dp),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
                 Box(Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Abrir mi perfil") { if (current != "profile") onNavigate("profile") }) {
                     Avatar(me.name, 40)
                 }
+            }
+            if (operatingName != null && onLeaveOperating != null) {
+                OperatingBar(operatingName, onLeaveOperating)
             }
             Column(
                 Modifier
@@ -152,10 +202,18 @@ fun AppShell(
                 Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
             }
             val tabs = bottomTabs(me)
-            BottomBar(tabs, selectedTab(current, tabs), unread) { id ->
-                when {
-                    id == MENU_TAB -> scope.launch { drawer.open() }
-                    id != current -> onNavigate(id)
+            BottomBar(
+                tabs = tabs,
+                selected = selectedTab(current, tabs),
+                onCheck = checkSheet?.let { { checking = true } },
+            ) { id -> if (id != current) onNavigate(id) }
+            if (checking && checkSheet != null) {
+                ModalBottomSheet(onDismissRequest = { checking = false }, containerColor = Brand.Paper) {
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = checkSheet,
+                    )
                 }
             }
         }
@@ -163,66 +221,112 @@ fun AppShell(
 }
 
 @Composable
-private fun BottomBar(tabs: List<BottomTab>, selected: String, unread: Int, onSelect: (String) -> Unit) {
+private fun OperatingBar(name: String, onLeave: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Brand.MintSoft)
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Lucide.Building, Brand.MintInk, size = 16.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Operando $name",
+            modifier = Modifier.weight(1f),
+            color = Brand.MintInk,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            "Salir",
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.White)
+                .clickable(role = Role.Button, onClickLabel = "Dejar de operar el cliente", onClick = onLeave)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            color = Brand.MintInk,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun BottomBar(tabs: List<BottomTab>, selected: String?, onCheck: (() -> Unit)?, onSelect: (String) -> Unit) {
+    val (left, right) = if (onCheck != null) splitAroundCenter(tabs) else tabs to emptyList()
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Row(
         Modifier
             .fillMaxWidth()
             .background(Color.White)
             .border(1.dp, Brand.Line)
-            .navigationBarsPadding()
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
+            // Toda la zona segura de abajo se veía despegada: se usa solo una parte, sin tapar la barra de inicio.
+            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = (bottomInset - 18.dp).coerceAtLeast(6.dp)),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { tab ->
-            val on = tab.id == selected
-            val badge = if (tab.id == "notifications" && unread > 0) unread else 0
+        Row(Modifier.weight(1f)) { left.forEach { tab -> TabItem(tab, tab.id == selected, onSelect) } }
+        if (onCheck != null) {
             Column(
                 Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(role = Role.Tab) { onSelect(tab.id) }
-                    .semantics { this.selected = on }
-                    .padding(vertical = 4.dp),
+                    .padding(horizontal = 8.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Checar", onClick = onCheck),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box {
-                    Box(
-                        Modifier
-                            .size(width = 52.dp, height = 30.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (on) Brand.MintSoft else Color.Transparent),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(tab.icon, if (on) Brand.MintInk else Brand.Muted, size = 21.dp, description = if (badge > 0) "${tab.label}: $badge sin leer" else null)
-                    }
-                    if (badge > 0) {
-                        Text(
-                            if (badge > 99) "99+" else "$badge",
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Brand.Rose)
-                                .padding(horizontal = 5.dp),
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                Box(
+                    Modifier.size(56.dp).clip(CircleShape).background(Color(0xFF059669)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Lucide.Fingerprint, Color.White, size = 26.dp)
                 }
-                Text(
-                    tab.label,
-                    color = if (on) Brand.MintInk else Brand.Muted,
-                    fontSize = 11.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                )
+                Text("Checar", color = Color(0xFF059669), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
+            Row(Modifier.weight(1f)) { right.forEach { tab -> TabItem(tab, tab.id == selected, onSelect) } }
         }
     }
 }
 
 @Composable
-private fun DrawerContent(me: Me, current: String, onSelect: (String) -> Unit, onSignOut: () -> Unit) {
+private fun RowScope.TabItem(tab: BottomTab, on: Boolean, onSelect: (String) -> Unit) {
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Tab) { onSelect(tab.id) }
+            .semantics { this.selected = on }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(width = 52.dp, height = 30.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (on) Brand.MintSoft else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(tab.icon, if (on) Brand.MintInk else Brand.Muted, size = 21.dp)
+        }
+        Text(
+            tab.label,
+            color = if (on) Brand.MintInk else Brand.Muted,
+            fontSize = 11.sp,
+            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun DrawerContent(
+    me: Me,
+    current: String,
+    operatingClient: Boolean,
+    onSelect: (String) -> Unit,
+    onSignOut: () -> Unit,
+) {
     Column(Modifier.fillMaxHeight()) {
         // Cabecera navy con la persona, como el panel de marca del login.
         Column(
@@ -239,7 +343,7 @@ private fun DrawerContent(me: Me, current: String, onSelect: (String) -> Unit, o
             if (role.isNotEmpty()) Text(role, color = Brand.Paper.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(12.dp))
             Text(
-                me.tenant?.name.orEmpty(),
+                me.tenant?.name ?: "Equipo CheckLab",
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(Brand.Paper.copy(alpha = 0.1f))
@@ -258,7 +362,7 @@ private fun DrawerContent(me: Me, current: String, onSelect: (String) -> Unit, o
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
-            visibleMenu(me).forEachIndexed { index, section ->
+            visibleMenu(me, operatingClient).forEachIndexed { index, section ->
                 if (section.title != null) {
                     Spacer(Modifier.height(if (index == 0) 4.dp else 14.dp))
                     Text(

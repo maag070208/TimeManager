@@ -2,6 +2,7 @@ package com.axzydev.checklab.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.axzydev.checklab.core.AppVariant
 import com.axzydev.checklab.core.network.ApiException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,21 +21,48 @@ data class LoginState(
     val password: String = "",
     val busy: Boolean = false,
     val error: String? = null,
+    val variant: AppVariant = AppVariant.CLIENT,
 )
 
 /**
- * Login en dos pasos: el código de empresa (slug, se recuerda el último) y
- * luego usuario y contraseña. La app es del cliente: siempre hay empresa.
+ * Login de la app de clientes en dos pasos: el código de empresa y luego
+ * usuario y contraseña. Si ya se entró antes, recuerda la empresa y abre
+ * directo en usuario y contraseña ("Cambiar de empresa" vuelve al código); la
+ * marca se refresca en segundo plano.
+ *
+ * La app interna del equipo CheckLab no pide empresa: entra sin ella y el API
+ * solo acepta así a ADMIN/SUPPORT.
  */
 class LoginViewModel(private val session: SessionRepository) : ViewModel() {
-    private val _state = MutableStateFlow(LoginState(company = session.lastTenant.orEmpty()))
+    private val _state = MutableStateFlow(initialLoginState(session.lastTenant, session.lastTenantName, session.variant))
     val state: StateFlow<LoginState> = _state.asStateFlow()
+
+    init {
+        val slug = session.lastTenant
+        if (session.variant == AppVariant.CLIENT && slug != null && _state.value.step == LoginStep.Credentials) {
+            viewModelScope.launch {
+                try {
+                    val branding = session.branding(slug)
+                    _state.update {
+                        when {
+                            it.company != slug || it.step != LoginStep.Credentials -> it
+                            branding.name == null -> it.copy(step = LoginStep.Company, companyName = null, error = "Ya no encontramos la empresa «$slug». Revisa el código con RH.")
+                            else -> it.copy(companyName = branding.name, companyColor = branding.brandColor)
+                        }
+                    }
+                } catch (_: ApiException) {
+                    // Sin red: se queda el nombre recordado; el login dirá si algo falla.
+                }
+            }
+        }
+    }
 
     fun onCompany(value: String) = _state.update { it.copy(company = value.trim().lowercase(), error = null) }
     fun onUsername(value: String) = _state.update { it.copy(username = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
 
     fun continueWithCompany() {
+        if (_state.value.variant == AppVariant.PLATFORM) return
         val slug = _state.value.company
         if (slug.isEmpty()) {
             _state.update { it.copy(error = "Escribe el código de tu empresa.") }
@@ -50,8 +78,9 @@ class LoginViewModel(private val session: SessionRepository) : ViewModel() {
         }
     }
 
+    /** Cambiar de empresa: vuelve al código, vacío para escribir otro. */
     fun back() = _state.update {
-        it.copy(step = LoginStep.Company, companyName = null, companyColor = null, password = "", error = null)
+        it.copy(step = LoginStep.Company, company = "", companyName = null, companyColor = null, password = "", error = null)
     }
 
     fun submit() {
@@ -61,7 +90,7 @@ class LoginViewModel(private val session: SessionRepository) : ViewModel() {
             return
         }
         launchBusy {
-            session.login(s.company, s.username, s.password)
+            session.login(s.company.takeIf { s.variant == AppVariant.CLIENT }, s.username, s.password)
             _state.update { it.copy(password = "") }
         }
     }
@@ -79,6 +108,18 @@ class LoginViewModel(private val session: SessionRepository) : ViewModel() {
             }
         }
     }
+}
+
+/** Con una empresa recordada se abre directo en usuario y contraseña (solo la app de clientes). */
+fun initialLoginState(lastTenant: String?, lastTenantName: String?, variant: AppVariant = AppVariant.CLIENT): LoginState = when {
+    variant == AppVariant.PLATFORM -> LoginState(step = LoginStep.Credentials, variant = variant)
+    lastTenant.isNullOrBlank() -> LoginState(variant = variant)
+    else -> LoginState(
+        step = LoginStep.Credentials,
+        company = lastTenant,
+        companyName = lastTenantName ?: lastTenant,
+        variant = variant,
+    )
 }
 
 data class ChangePasswordState(

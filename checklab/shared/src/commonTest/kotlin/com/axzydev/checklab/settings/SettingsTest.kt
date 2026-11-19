@@ -31,13 +31,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Claves de `NomSettingsUpdateDto` (api/src/modules/nom/models/dto/nom.dto.ts, `.strict()`). */
-private val NOM_SETTINGS_KEYS = setOf(
-    "weekStartDay", "defaultEntryToleranceMin", "defaultExitToleranceMin", "defaultMealBreakMin", "defaultMinOvertimeMin",
-    "workdayLimitMinutes", "weeklyLimitMinutes", "retentionMonths", "remotePunchEnabled", "remoteCountsForWorkday",
-    "blockRemoteWithoutAgreement", "requireUnionForCollective", "remoteGeolocationEnabled", "lunchPunchEnabled",
-)
-
 class SettingsApiTest {
     private val api = MockApi { request ->
         when (request.route) {
@@ -62,15 +55,17 @@ class SettingsApiTest {
 
     @Test
     fun guardarSoloMandaClavesQueAceptaElDtoEstricto() = runTest {
-        settings.saveConfig(configUpdate("15", "", "45", "30", true, false, true, true, false, false))
+        settings.saveConfig(attendanceUpdate(15, 0, 45, 30))
         val body = api.last.bodyJson()
         assertEquals(HttpMethod.Put, api.last.method)
-        assertTrue(NOM_SETTINGS_KEYS.containsAll(body.keys), "claves de más: ${body.keys - NOM_SETTINGS_KEYS}")
+        assertEquals(
+            setOf("defaultEntryToleranceMin", "defaultExitToleranceMin", "defaultMealBreakMin", "defaultMinOvertimeMin"),
+            body.keys,
+        )
         assertEquals(JsonPrimitive(15), body["defaultEntryToleranceMin"])
         assertEquals(JsonPrimitive(0), body["defaultExitToleranceMin"])
-        assertEquals(JsonPrimitive(false), body["remoteCountsForWorkday"])
-        assertEquals(JsonPrimitive(false), body["remoteGeolocationEnabled"])
-        assertEquals(JsonPrimitive(false), body["lunchPunchEnabled"])
+        assertEquals(JsonPrimitive(45), body["defaultMealBreakMin"])
+        assertEquals(JsonPrimitive(30), body["defaultMinOvertimeMin"])
     }
 
     @Test
@@ -127,6 +122,10 @@ private suspend fun <T> com.axzydev.checklab.approvals.ListViewModel<T>.awaitSta
 private suspend fun awaitTrue(condition: () -> Boolean) =
     withContext(Dispatchers.Default) { withTimeout(5_000) { while (!condition()) kotlinx.coroutines.delay(10) } }
 
+/** Espera a que una recarga termine (el ViewModel no marca `busy` al recargar). */
+private suspend fun <T> com.axzydev.checklab.approvals.ListViewModel<T>.awaitItemsReplaced(previous: Slot<T>) =
+    awaitState { it.items !== previous }
+
 private fun <T> com.axzydev.checklab.approvals.ListState<T>.settled() = items !is Slot.Loading && !busy
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -137,16 +136,22 @@ class SettingsViewModelTest {
 
     @Test
     fun guardarAvisaYRecargaLaConfiguracion() = runTest {
-        val api = MockApi { ok(NOM_CONFIG) }
+        var configCalls = 0
+        val api = MockApi {
+            configCalls++
+            ok(NOM_CONFIG.replace("\"weekStartDay\":3", "\"weekStartDay\":${configCalls % 7}"))
+        }
         val vm = ConfigViewModel(SettingsApi(api.client))
         vm.load()
         assertIs<Slot.Ready<NomConfig>>(vm.awaitState { it.settled() }.items)
-        vm.save(configUpdate("10", "10", "30", "30", true, true, true, true, true, true))
+        val previous = vm.state.value.items
+        vm.save(attendanceUpdate(10, 10, 30, 30))
         val saved = vm.awaitState { it.notice != null && it.settled() }
         awaitTrue { api.requests.size == 3 }
         assertEquals("Configuración guardada.", saved.notice)
         assertFalse(saved.busy)
         assertEquals(listOf(HttpMethod.Get, HttpMethod.Put, HttpMethod.Get), api.requests.map { it.method })
+        vm.awaitItemsReplaced(previous)
     }
 
     @Test
@@ -157,7 +162,7 @@ class SettingsViewModelTest {
         val vm = ConfigViewModel(SettingsApi(api.client))
         vm.load()
         vm.awaitState { it.settled() }
-        vm.save(configUpdate("10", "10", "30", "30", true, true, true, true, true, true))
+        vm.save(attendanceUpdate(10, 10, 30, 30))
         val after = vm.awaitState { it.error != null && !it.busy }
         assertEquals("Permisos insuficientes", after.error)
         assertNull(after.notice)
@@ -172,15 +177,23 @@ class SettingsViewModelTest {
 
     @Test
     fun laAuditoriaNoBajaDeLaPrimeraPagina() = runTest {
-        val api = MockApi { ok(AUDIT_PAGE) }
+        var auditCalls = 0
+        val api = MockApi {
+            auditCalls++
+            ok(AUDIT_PAGE.replace("\"total\":88", "\"total\":${87 + auditCalls}"))
+        }
         val vm = AuditViewModel(SettingsApi(api.client))
         vm.load()
-        awaitTrue { api.requests.size == 1 }
+        vm.awaitState { it.settled() }
+        var previous = vm.state.value.items
         vm.go(-1)
         awaitTrue { api.requests.size == 2 }
+        vm.awaitItemsReplaced(previous)
         assertEquals(1, vm.page)
+        previous = vm.state.value.items
         vm.go(1)
         awaitTrue { api.requests.size == 3 }
+        vm.awaitItemsReplaced(previous)
         assertEquals(2, vm.page)
         assertEquals(listOf("1", "1", "2"), api.requests.map { it.url.parameters["page"] })
     }

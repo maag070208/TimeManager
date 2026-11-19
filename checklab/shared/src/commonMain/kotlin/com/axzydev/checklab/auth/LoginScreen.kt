@@ -56,24 +56,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.axzydev.checklab.core.AppVariant
 import com.axzydev.checklab.design.Brand
 import com.axzydev.checklab.design.Icon
 import com.axzydev.checklab.design.Lucide
 import com.axzydev.checklab.design.LucideIcon
 import com.axzydev.checklab.design.Notice
-import com.axzydev.checklab.design.blobatar.BlobatarImage
 import com.axzydev.checklab.design.blobatar.hexColor
 import com.axzydev.checklab.resources.Res
 import com.axzydev.checklab.resources.logo_dark_bg
@@ -98,24 +95,14 @@ private object LoginColors {
     val OnBrandMuted = Brand.Paper.copy(alpha = 0.7f)
 }
 
-/** Mismas semillas que el panel de marca de la web, así salen las mismas caritas. */
-private val TEAM_SEEDS = listOf("entrada", "comida", "turno-noche", "salida")
-
-private val FEATURES = listOf(
-    Lucide.Fingerprint to "Checadas y biometría",
-    Lucide.CalendarClock to "Horarios y turnos",
-    Lucide.Timer to "Horas extra",
-    Lucide.FileChart to "Reportes de asistencia",
-)
-
 private fun initials(name: String) =
     name.split(Regex("\\s+")).filter { it.isNotEmpty() }.takeLast(2).joinToString("") { it.first().uppercase() }
 
 private fun shortTenant(name: String) = name.replace(Regex("^Cliente\\s+(E2E\\s+)?", RegexOption.IGNORE_CASE), "")
 
-/** Panel navy con halo ámbar, anillos, titular, equipo en blobatars y funciones. */
+/** Panel navy con halo ámbar y anillos: solo la marca de la empresa (o de CheckLab). */
 @Composable
-private fun BrandHero(companyName: String?, accent: Color, compact: Boolean) {
+private fun BrandHero(companyName: String?) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -133,7 +120,7 @@ private fun BrandHero(companyName: String?, accent: Color, compact: Boolean) {
                 drawCircle(Brand.Amber.copy(alpha = 0.18f), radius = 144.dp.toPx(), center = ring, style = Stroke(2.dp.toPx()))
             }
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 52.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 60.dp),
     ) {
         Column {
             if (companyName != null) {
@@ -153,97 +140,13 @@ private fun BrandHero(companyName: String?, accent: Color, compact: Boolean) {
             } else {
                 Image(painterResource(Res.drawable.logo_dark_bg), contentDescription = "Logotipo de CheckLab", modifier = Modifier.height(46.dp))
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "ASISTENCIA · RECURSOS HUMANOS",
-                color = LoginColors.OnBrandMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.8.sp,
-            )
-
-            Spacer(Modifier.height(26.dp))
-            Text(
-                buildAnnotatedString {
-                    append("Cada checada, ")
-                    withStyle(SpanStyle(color = accent)) { append("en su lugar.") }
-                },
-                color = LoginColors.OnBrand,
-                fontSize = 30.sp,
-                lineHeight = 33.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.5).sp,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "Checadas, horarios y horas extra de todo tu equipo en un solo registro, listo para revisar.",
-                color = LoginColors.OnBrandMuted,
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-            )
-
-            // En pantallas bajas (o con letra grande) la hoja del formulario va primero.
-            if (!compact) {
-                Spacer(Modifier.height(20.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Brand.Paper.copy(alpha = 0.06f))
-                        .border(1.dp, Brand.Paper.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.width((34 + 26 * (TEAM_SEEDS.size - 1)).dp).height(34.dp)) {
-                        TEAM_SEEDS.forEachIndexed { i, seed ->
-                            Box(
-                                Modifier
-                                    .offset(x = (26 * i).dp)
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Brand.Paper)
-                                    .border(3.dp, Brand.Navy, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                BlobatarImage(seed, size = 30.dp)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Tu equipo en tiempo real", color = LoginColors.OnBrand, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text("Entradas y salidas al momento", color = LoginColors.OnBrandMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-                FEATURES.chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-                        row.forEach { (icon, label) ->
-                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(icon, Brand.Mint, size = 15.dp)
-                                Spacer(Modifier.width(8.dp))
-                                Text(label, color = LoginColors.OnBrand, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(Brand.Amber))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Registro en tiempo real", color = LoginColors.OnBrandMuted, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                }
-            }
         }
     }
 }
 
 /** Hoja blanca que se monta sobre el panel de marca, como la tarjeta del login web. */
 @Composable
-fun LoginScaffold(companyName: String?, accent: Color = Brand.Mint, content: @Composable ColumnScope.() -> Unit) {
+fun LoginScaffold(companyName: String?, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     // Con el teclado abierto, el formulario sube al final para que el campo, el
@@ -256,14 +159,13 @@ fun LoginScaffold(companyName: String?, accent: Color = Brand.Mint, content: @Co
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
         val minSheet = maxHeight * 0.5f
-        val compact = maxHeight < 900.dp || LocalDensity.current.fontScale > 1.1f
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scroll)
                 .imePadding(),
         ) {
-            BrandHero(companyName, accent, compact)
+            BrandHero(companyName)
             Column(
                 Modifier
                     .offset(y = (-28).dp)
@@ -420,10 +322,15 @@ private fun TextLink(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Footer() {
+private fun Footer(platform: Boolean = false) {
     Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth()) {
-        Text("CheckLab · Control de asistencia", color = LoginColors.Muted, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+        Text(
+            if (platform) "CheckLab Admin · Consola del equipo" else "CheckLab · Control de asistencia",
+            color = LoginColors.Muted,
+            fontSize = 12.5.sp,
+            modifier = Modifier.weight(1f),
+        )
         Text("v${com.axzydev.checklab.AppVersion.VERSION}", color = LoginColors.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
     }
 }
@@ -431,12 +338,13 @@ private fun Footer() {
 @Composable
 fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
-    val accent = state.companyColor?.let { runCatching { hexColor(it) }.getOrNull() } ?: Brand.Mint
-    LoginScaffold(companyName = state.companyName, accent = accent) {
-        Badge("Acceso seguro")
-        when (state.step) {
+    val platform = state.variant == AppVariant.PLATFORM
+    LoginScaffold(companyName = if (platform) null else state.companyName) {
+        Badge(if (platform) "Equipo CheckLab" else "Acceso seguro")
+        // La app interna no tiene paso de empresa: siempre entra sin cliente.
+        when (if (platform) LoginStep.Credentials else state.step) {
             LoginStep.Company -> {
-                Heading("Bienvenido de nuevo", "Inicia sesión para registrar y consultar la asistencia.")
+                Heading("Bienvenido de nuevo", "Entra para checar y ver tu jornada.")
                 Spacer(Modifier.height(22.dp))
                 if (notice != null) {
                     Notice(notice, error = false)
@@ -468,18 +376,48 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
             }
 
             LoginStep.Credentials -> {
-                Heading("Bienvenido de nuevo", "Inicia sesión para registrar y consultar la asistencia.")
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "Acceso para ${state.companyName}",
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(LoginColors.TenantChipBg).padding(horizontal = 12.dp, vertical = 6.dp),
-                    color = LoginColors.TenantChipText,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(22.dp))
+                if (platform) {
+                    Heading("Consola del equipo", "Entra con tu cuenta de CheckLab para administrar a los clientes.")
+                } else {
+                    Heading("Bienvenido de nuevo", "Entra para checar y ver tu jornada.")
+                }
+                Spacer(Modifier.height(if (platform) 4.dp else 16.dp))
+                // La empresa recordada, con el cambio a la mano (la app interna no tiene empresa).
+                if (!platform) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(LoginColors.TenantChipBg)
+                            .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Lucide.Building, LoginColors.TenantChipText, size = 18.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Empresa", color = LoginColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(state.companyName.orEmpty(), color = LoginColors.TenantChipText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(
+                            "Cambiar",
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color.White)
+                                .clickable(role = Role.Button, onClickLabel = "Cambiar de empresa", onClick = viewModel::back)
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            color = LoginColors.TenantChipText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Spacer(Modifier.height(22.dp))
+                }
+                if (notice != null) {
+                    Notice(notice, error = false)
+                    Spacer(Modifier.height(14.dp))
+                }
                 PillField(
-                    label = "Usuario o número de empleado",
+                    label = if (platform) "Usuario" else "Usuario o número de empleado",
                     value = state.username,
                     onChange = viewModel::onUsername,
                     placeholder = "admin",
@@ -500,7 +438,7 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
                     Notice(it)
                     Spacer(Modifier.height(14.dp))
                 }
-                val name = state.companyName
+                val name = if (platform) null else state.companyName
                 SubmitButton(
                     when {
                         state.busy -> "Entrando…"
@@ -511,11 +449,9 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
                     state.busy,
                     viewModel::submit,
                 )
-                Spacer(Modifier.height(6.dp))
-                TextLink("¿No es tu empresa? Cambiar", viewModel::back)
             }
         }
-        Footer()
+        Footer(platform)
     }
 }
 

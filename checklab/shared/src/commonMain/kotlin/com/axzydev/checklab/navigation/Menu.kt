@@ -21,10 +21,14 @@ data class MenuSection(val title: String?, val items: List<MenuItem>)
 const val HOME = "start"
 const val MY_WORKDAY = "myWorkday"
 
+/** Consola de plataforma: solo existe en la app interna del equipo CheckLab. */
+const val PLATFORM_CLIENTS = "clients"
+const val PLATFORM_PLANS = "plans"
+const val PLATFORM_OPERATE = "operate"
+
 /**
- * Espejo de `APP_SCREENS` (`web/src/entities/permission/model/screens.ts`) para
- * el cliente: mismas secciones, etiquetas y permisos. La consola de plataforma
- * se queda en la web. La autorización real la decide el API.
+ * Menú del cliente: espejo de `APP_SCREENS` (`web/src/entities/permission/model/screens.ts`):
+ * mismas secciones, etiquetas y permisos. La autorización real la decide el API.
  */
 val MENU: List<MenuSection> = listOf(
     MenuSection(
@@ -64,29 +68,61 @@ val MENU: List<MenuSection> = listOf(
         listOf(
             MenuItem("clockDashboard", "Relojes", Lucide.ScanFace, listOf("time_clocks.manage", "time_clock.write")),
             MenuItem("generalSettings", "Configuración del sistema", Lucide.Settings, listOf("time_clock.write")),
+            MenuItem("catalogs", "Catálogos", Lucide.FolderOpen, listOf("time_clock.write", "hr.records")),
             MenuItem("roles", "Roles y permisos", Lucide.ShieldCheck, listOf("roles.manage")),
             MenuItem("audit", "Auditoría", Lucide.ScrollText, listOf("audit.view")),
         ),
     ),
 )
 
+/**
+ * Menú de la app interna: consola de clientes y planes, más la cuenta. Cuando el
+ * equipo opera un cliente, además aparece el menú completo del cliente.
+ */
+val PLATFORM_MENU: List<MenuSection> = listOf(
+    MenuSection(
+        null,
+        listOf(
+            MenuItem(HOME, "Inicio", Lucide.House),
+            MenuItem(PLATFORM_CLIENTS, "Clientes", Lucide.Building, listOf("tenants.view")),
+            MenuItem(PLATFORM_PLANS, "Planes", Lucide.Wallet, listOf("plans.view")),
+            MenuItem(PLATFORM_OPERATE, "Operar cliente", Lucide.ArrowLeftRight, listOf("tenants.view")),
+            MenuItem("notifications", "Notificaciones", Lucide.Bell),
+            MenuItem("profile", "Mi perfil", Lucide.User),
+        ),
+    ),
+)
+
+private fun visibleSections(menu: List<MenuSection>, me: Me): List<MenuSection> =
+    menu.map { section -> section.copy(items = section.items.filter { it.visibleFor(me) }) }
+        .filter { it.items.isNotEmpty() }
+
 /** Secciones con al menos una entrada visible para la sesión, en el orden del menú. */
-fun visibleMenu(me: Me): List<MenuSection> =
-    MENU.map { s -> s.copy(items = s.items.filter { it.visibleFor(me) }) }.filter { it.items.isNotEmpty() }
+fun visibleMenu(me: Me, operatingClient: Boolean = false): List<MenuSection> = when {
+    !me.isPlatform -> visibleSections(MENU, me)
+    operatingClient -> visibleSections(PLATFORM_MENU, me) + visibleSections(MENU.drop(1), me)
+    else -> visibleSections(PLATFORM_MENU, me)
+}
 
-fun menuItem(id: String): MenuItem? = MENU.flatMap { it.items }.firstOrNull { it.id == id }
+fun menuItem(id: String): MenuItem? =
+    (PLATFORM_MENU + MENU).flatMap { it.items }.firstOrNull { it.id == id }
 
-/** Pestaña de la barra inferior: una sección del menú con etiqueta corta, o el botón que abre el drawer. */
+/** Pestaña de la barra inferior: una sección base del menú con etiqueta corta. El resto vive en el drawer (☰ de la barra superior). */
 data class BottomTab(val id: String, val label: String, val icon: LucideIcon)
 
-const val MENU_TAB = "menu"
+// Mi jornada no va (el inicio ya es la checada) ni Avisos (campana junto al avatar). Siguen en el drawer.
+private val BOTTOM_SECTIONS = listOf(HOME to "Inicio", "profile" to "Perfil")
 
-private val BOTTOM_SECTIONS = listOf(HOME to "Inicio", MY_WORKDAY to "Mi jornada", "notifications" to "Avisos", "profile" to "Perfil")
-
-/** Pestañas para la sesión: las secciones base que el rol puede ver y, al final, "Menú" para el resto. */
+/** Pestañas para la sesión: las secciones base que el rol puede ver. */
 fun bottomTabs(me: Me): List<BottomTab> =
-    BOTTOM_SECTIONS.mapNotNull { (id, label) -> menuItem(id)?.takeIf { it.visibleFor(me) }?.let { BottomTab(id, label, it.icon) } } +
-        BottomTab(MENU_TAB, "Menú", Lucide.Menu)
+    BOTTOM_SECTIONS.mapNotNull { (id, label) -> menuItem(id)?.takeIf { it.visibleFor(me) }?.let { BottomTab(id, label, it.icon) } }
 
-/** Pestaña marcada en la sección [current]: la suya, o "Menú" si se llegó desde el drawer. */
-fun selectedTab(current: String, tabs: List<BottomTab>): String = tabs.firstOrNull { it.id == current }?.id ?: MENU_TAB
+/** Pestaña marcada en la sección [current], o `null` si se llegó desde el drawer. */
+fun selectedTab(current: String, tabs: List<BottomTab>): String? = tabs.firstOrNull { it.id == current }?.id
+
+/** Pestañas a cada lado del botón central: la mitad (redondeando hacia arriba) a la izquierda. */
+fun splitAroundCenter(tabs: List<BottomTab>): Pair<List<BottomTab>, List<BottomTab>> =
+    tabs.take((tabs.size + 1) / 2) to tabs.drop((tabs.size + 1) / 2)
+
+/** El botón Checar del centro: solo para personas de un cliente (la plataforma no checa). */
+fun showsCheckButton(me: Me): Boolean = me.tenant != null

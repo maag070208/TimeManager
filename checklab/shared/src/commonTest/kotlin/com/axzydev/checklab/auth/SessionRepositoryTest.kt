@@ -1,5 +1,6 @@
 package com.axzydev.checklab.auth
 
+import com.axzydev.checklab.core.AppVariant
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.network.createHttpClient
 import com.axzydev.checklab.core.storage.InMemorySecureStore
@@ -40,10 +41,11 @@ private fun HttpRequestData.bodyText(): String = (body as? OutgoingContent.ByteA
 
 private class Harness(
     val store: InMemorySecureStore = InMemorySecureStore(),
+    val variant: AppVariant = AppVariant.CLIENT,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) {
     val requests = mutableListOf<HttpRequestData>()
-    val session = SessionRepository(store, "http://api.test/api/v1") { tokens ->
+    val session = SessionRepository(store, "http://api.test/api/v1", variant) { tokens ->
         createHttpClient("http://api.test/api/v1", tokens, MockEngine { request -> requests += request; handler(request) })
     }
 }
@@ -69,6 +71,7 @@ class SessionRepositoryTest {
         assertEquals("A1", h.store.get(SessionRepository.KEY_ACCESS))
         assertEquals("R1", h.store.get(SessionRepository.KEY_REFRESH))
         assertEquals("altamira", h.session.lastTenant)
+        assertEquals("Grupo Logístico Altamira", h.session.lastTenantName, "el login la muestra la próxima vez sin pedir el código")
         assertTrue(h.requests.first().bodyText().contains("\"tenant\":\"altamira\""))
         assertEquals("Bearer A1", h.requests.last().headers[HttpHeaders.Authorization])
         assertEquals(Destination.Home, destinationFor(state))
@@ -197,6 +200,57 @@ class SessionRepositoryTest {
         }
         val error = assertFailsWith<ApiException> { session.login("altamira", "a", "b") }
         assertEquals(ApiException.NO_SERVER, error.code)
+    }
+
+    @Test
+    fun laAppInternaEntraSinEmpresaYSeIdentifica() = runTest {
+        val h = Harness(variant = AppVariant.PLATFORM) { request ->
+            if (request.url.encodedPath.endsWith("/auth/login")) ok("""{"token":"A1","refreshToken":"R1"}""") else ok(ME_PLATFORM)
+        }
+        h.session.login(null, "demo.admin", "x")
+
+        assertIs<SessionState.SignedIn>(h.session.state.value)
+        val login = h.requests.first()
+        assertEquals("platform", login.headers["X-App-Variant"], "la app interna se identifica antes el API")
+        assertTrue("tenant" !in login.bodyText(), "sin empresa no se manda tenant")
+        assertNull(h.session.lastTenant)
+        assertNull(h.session.lastTenantName)
+    }
+
+    @Test
+    fun laAppInternaNoDejaEntrarAUnaCuentaDeCliente() = runTest {
+        val h = Harness(variant = AppVariant.PLATFORM) { request ->
+            if (request.url.encodedPath.endsWith("/auth/login")) ok("""{"token":"A1","refreshToken":"R1"}""") else ok(ME_STAFF)
+        }
+        val error = assertFailsWith<ApiException> { h.session.login(null, "karla.nunez", "x") }
+
+        assertEquals(SessionRepository.WRONG_APP, error.code)
+        val state = h.session.state.value
+        assertIs<SessionState.SignedOut>(state)
+        assertEquals(SessionRepository.CLIENT_NOT_ALLOWED, state.notice)
+        assertNull(h.store.get(SessionRepository.KEY_ACCESS))
+    }
+
+    @Test
+    fun laAppInternaNoPideCodigoDeEmpresa() = runTest {
+        val h = Harness(variant = AppVariant.PLATFORM) { request ->
+            if (request.url.encodedPath.endsWith("/auth/login")) ok("""{"token":"A1","refreshToken":"R1"}""") else ok(ME_PLATFORM)
+        }
+        h.session.login("  ", "demo.admin", "x")
+        assertIs<SessionState.SignedIn>(h.session.state.value)
+    }
+
+    @Test
+    fun cerrarSesionOlvidaTambienElClienteOperado() = runTest {
+        val h = Harness(variant = AppVariant.PLATFORM) { request ->
+            if (request.url.encodedPath.endsWith("/auth/login")) ok("""{"token":"A1","refreshToken":"R1"}""") else ok(ME_PLATFORM)
+        }
+        h.session.login(null, "demo.admin", "x")
+        h.store.put(com.axzydev.checklab.core.tenancy.TenantContext.KEY, """{"id":"t1","slug":"acme","name":"Acme"}""")
+
+        h.session.signOut()
+
+        assertNull(h.store.get(com.axzydev.checklab.core.tenancy.TenantContext.KEY))
     }
 }
 

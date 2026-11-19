@@ -4,6 +4,27 @@ Objetivo: llevar **toda la funcionalidad de la web** a una app Kotlin Multiplatf
 Multiplatform, con paridad funcional, permisos, multi-tenant, checada web con GPS y operación offline
 donde aporte valor. Este documento es el plan de ejecución; no se implementa todo de golpe.
 
+## Estado de la entrega (2026-11-18): dos apps y paridad del admin del cliente
+
+Se agregó una **segunda app compilada por separado** para el equipo de CheckLab (ver
+[`checklab/README.md`](../README.md)) y se arrancó la **paridad del administrador del cliente**, que
+hoy tiene unas 17 pantallas de ~30 y casi todas de solo lectura.
+
+| Paso | Contenido | Estado |
+|---|---|---|
+| 1 | Dos apps desde el mismo código (`AppVariant`, login/sesión por variante, flavors Android, segundo target iOS, candado de login en el API, CI) | Hecho |
+| 2 | Consola de plataforma en la app interna: clientes, planes, pagos y operar cliente (`X-Tenant-Id` + auditoría) | Hecho · faltan alta de cargos, branding y módulos por cliente |
+| 3A | Asistencias del admin: periodo día/semana/quincena/mes, 7 vistas, búsqueda/departamento/bajas, rejilla por persona (entrada/comida/regreso/salida), detalle del día con sesiones, resumen tocable y export CSV + resumen compartido | Hecho · PDF nativo pendiente |
+| 3B | Personal completo: alta/edición, cuenta, importación por pegado, historial con excepciones, ficha con checadas/mapa externo, descuentos y tablero de expedientes | Hecho · picker nativo (importar .xlsx, subir foto/documentos) pendiente |
+| 3C | Acuerdos de jornada (alta, forma de registro y firma patronal), correcciones de checadas (aprobar/rechazar con motivo e historial) y aviso de privacidad (ver/publicar/quién falta) | Hecho |
+| 3D | Organización y catálogos: departamentos y subáreas (alta/edición/baja), catálogos del cliente (documentos, permisos, puestos, sangre, géneros…) y actas administrativas (consulta, detalle y compartir) | Hecho |
+| 3E | Relojes: dashboard (conexión/alertas/checadas de hoy), alta/edición/baja y API key, importación por rango, personas y tarjetas, vinculación con sugerencias, padrón con bajas e inspección de solo lectura | Hecho · biometría y alta/baja de personas del sistema en el reloj pendientes |
+| 3F | Configuración del sistema por tabs con guardado, teletrabajo NOM-037 (registros, checklist, política), roles, auditoría con filtros y detalle; pre-nómina (snapshot, cierre/reapertura, historial, CSV), config de nómina y asignación de puestos, tiempo extra por periodo con constancia semanal LFT | Hecho |
+| 3G | Inicio del admin: KPIs, asistencia de hoy, pendientes con acción, accesos rápidos y fechas próximas | Hecho · filtro de Asistencias por estado pendiente |
+
+Fuera de alcance y pendiente (como en el README): mapa nativo, push FCM/APNs, inglés y screenshot
+tests.
+
 ## 0. Estado actual del proyecto `checklab/`
 
 > **Actualización 2026-11-07:** Fases 0–7 implementadas en la app y Fase 8 parcial; el detalle y lo
@@ -65,15 +86,22 @@ checklab/
 - **Notificaciones**: FCM + APNs; la bandeja sigue usando `/notifications`.
 - **Pruebas**: kotlin.test, Turbine, Compose UI Test, Maestro/Appium para flujos E2E y golden screenshots.
 
-### Decisión de producto (2026-11-07)
+### Decisión de producto (2026-11-07, revisada 2026-11-18)
 
 **La app es el producto del cliente; la web queda para el equipo de CheckLab.** Todo lo que opera
 un cliente (personal, jefaturas, RH y administradores del cliente) se lleva a la app, en el orden de
-las fases de este plan. La consola de plataforma (clientes, planes, pagos, agentes, impersonación)
-se queda **solo en la web** y sale del alcance de la app. Consecuencias:
+las fases de este plan.
 
-- El login de la app es siempre por código de empresa; no hay acceso de plataforma en la app.
-- La Fase 7 lleva a la app la configuración, roles y auditoría **del cliente**; lo de plataforma no.
+**La app interna es otra app, no otra pantalla:** del mismo código se compila **CheckLab Admin**
+(variante `AppVariant.PLATFORM`) con la consola de plataforma (clientes, planes, pagos, y "operar
+cliente" con `X-Tenant-Id` y el evento de auditoría). La app de clientes no ofrece ni acepta el
+acceso de plataforma, la interna rechaza cuentas de cliente, y el API cierra el login de plataforma
+cuando la petición viene de la app de clientes (`403 PLATFORM_LOGIN_WEB_ONLY`). Consecuencias:
+
+- La app de clientes entra siempre por código de empresa (se recuerda el último); la interna, nunca
+  por empresa.
+- La Fase 7 lleva a la app la configuración, roles y auditoría **del cliente**; lo de plataforma
+  vive en la app interna y en la web.
 - Mientras una fase no llega, la pantalla de la app avisa en qué fase llega (no manda a la web).
 
 ### Decisiones que hay que cerrar antes de Fase 1
@@ -230,7 +258,7 @@ correctos.
 - Roles/permisos: lista, matriz, acceso por persona, excepciones, políticas, actividad.
 - Auditoría: filtros, detalle inmutable.
 - Notificaciones y preferencias.
-- ~~Multi-cliente para ADMIN/SUPPORT y plataforma~~ → se quedan en la web (decisión de producto).
+- Multi-cliente para ADMIN/SUPPORT y consola de plataforma: en la **app interna** (CheckLab Admin) y en la web, nunca en la app de clientes.
 
 **Criterio:** la app permite operar el tenant completo y auditar sin volver a la web.
 
@@ -262,7 +290,7 @@ correctos.
 | Configuración | General, catálogos | 7 |
 | Roles | Roles, matriz, acceso, políticas, catálogo, actividad | 7 |
 | Auditoría | Bitácora y detalle | 7 |
-| Plataforma | Clientes, planes, pagos, agentes, impersonación | Solo web |
+| Plataforma | Clientes, planes, pagos, impersonación | App interna (variante PLATFORM) |
 | Notificaciones | Bandeja y filtros | 2 |
 | Landing | No aplica (web pública) | — |
 

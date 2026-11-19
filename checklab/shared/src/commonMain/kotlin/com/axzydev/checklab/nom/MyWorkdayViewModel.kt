@@ -32,8 +32,7 @@ data class MyWorkdayState(
     /** Últimos 14 días, del más reciente al más viejo. */
     val history: List<MyPunch> = emptyList(),
     val pending: List<PunchRequest> = emptyList(),
-    val workMode: WorkMode = WorkMode.PRESENCIAL,
-    val note: String = "",
+    /** La persona no elige: la ubicación la decide la empresa (`geoEnabled`); esto solo existe para pruebas. */
     val shareLocation: Boolean = true,
     /** El cliente puede apagar la ubicación: entonces ni se pide ni se muestra. */
     val geoEnabled: Boolean = true,
@@ -49,6 +48,8 @@ data class MyWorkdayState(
     /** Aviso de privacidad del cliente; `null` mientras no llega o si el API no lo trae. */
     val privacy: MyPrivacyNotice? = null,
     val busy: Boolean = false,
+    /** Checadas que la persona ya reportó en esta sesión: muestran "Enviada" en lugar de "Corregir". */
+    val reported: Set<String> = emptySet(),
     val notice: String? = null,
     val error: String? = null,
 ) {
@@ -170,9 +171,6 @@ class MyWorkdayViewModel(
         }
     }
 
-    fun onWorkMode(mode: WorkMode) = _state.update { it.copy(workMode = mode) }
-    fun onNote(value: String) = _state.update { it.copy(note = value.take(500)) }
-    fun onShareLocation(value: Boolean) = _state.update { it.copy(shareLocation = value) }
     fun dismiss() = _state.update { it.copy(notice = null, error = null) }
 
     /** Acepta la versión del aviso que la persona leyó; si cambió mientras tanto, recarga el texto nuevo. */
@@ -242,17 +240,15 @@ class MyWorkdayViewModel(
                 }
                 val request = PunchRequest(
                     type = type,
-                    workMode = s.workMode,
                     latitude = fix?.latitude,
                     longitude = fix?.longitude,
                     gpsAccuracyMeters = fix?.accuracyMeters,
-                    note = s.note.trim().takeIf { it.isNotEmpty() },
                 )
                 val notice = when (val outcome = q.punch(request)) {
                     is PunchOutcome.Sent -> "${type.label} registrada a las ${timeOf(outcome.punch.occurredAt)}"
                     is PunchOutcome.Queued -> "${type.label} guardada sin conexión; se enviará sola (${outcome.pending} pendiente${if (outcome.pending > 1) "s" else ""})"
                 }
-                _state.update { it.copy(note = "", notice = listOfNotNull(notice, locationNote).joinToString(" · ")) }
+                _state.update { it.copy(notice = listOfNotNull(notice, locationNote).joinToString(" · ")) }
                 refresh()
             } catch (e: ApiException) {
                 _state.update { it.copy(error = e.message) }
@@ -282,13 +278,19 @@ class MyWorkdayViewModel(
         viewModelScope.launch {
             try {
                 api.reportDiscrepancy(punchId, reason.trim(), expectedOccurredAt)
-                _state.update { it.copy(notice = "Discrepancia enviada a Recursos Humanos.", error = null) }
+                _state.update { it.copy(notice = "Listo: RH revisará tu corrección.", error = null, reported = it.reported + punchId) }
                 onDone()
             } catch (e: ApiException) {
                 _state.update { it.copy(error = e.message) }
             }
         }
     }
+
+    /** Minutos desde la medianoche (zona del cliente) de un instante ISO. */
+    fun minutesOf(iso: String): Int = runCatching {
+        val t = Instant.parse(iso).toLocalDateTime(timezone)
+        t.hour * 60 + t.minute
+    }.getOrDefault(0)
 
     fun timeOf(iso: String): String = runCatching {
         val t = Instant.parse(iso).toLocalDateTime(timezone)
@@ -308,7 +310,15 @@ class MyWorkdayViewModel(
         }
     }.getOrDefault(dateKey)
 
+    /** "martes 17 de noviembre", en la zona del cliente. */
+    fun todayLong(): String {
+        val date = Clock.System.todayIn(timezone)
+        return "${LONG_WEEKDAYS[date.dayOfWeek.ordinal]} ${date.day} de ${LONG_MONTHS[date.month.ordinal]}"
+    }
+
     private companion object {
+        val LONG_WEEKDAYS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+        val LONG_MONTHS = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
         val WEEKDAYS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
         val MONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
     }

@@ -21,7 +21,8 @@ const ICONS = {
   Settings: "LuSettings", ScrollText: "LuScrollText", Bell: "LuBell", Layers: "LuLayers", Briefcase: "LuBriefcase",
   ChevronRight: "LuChevronRight", Gauge: "LuGauge",
   MapPin: "LuMapPin", Utensils: "LuUtensils", Coffee: "LuCoffee", CloudOff: "LuCloudOff", Check: "LuCheck",
-  ExternalLink: "LuExternalLink", MessageSquareWarning: "LuMessageSquareWarning",
+  ExternalLink: "LuExternalLink", MessageSquareWarning: "LuMessageSquareWarning", Hand: "LuHand",
+  Pencil: "LuPencil", Plus: "LuPlus", Minus: "LuMinus", CircleCheck: "LuCircleCheck",
 };
 
 const tree = (name) => {

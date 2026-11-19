@@ -1,11 +1,17 @@
 package com.axzydev.checklab.nom
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +31,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,12 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,13 +74,14 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import org.koin.compose.viewmodel.koinViewModel
 
-private data class Step(val type: PunchType, val icon: LucideIcon, val color: Color, val tint: Color)
+/** Paso del día: ícono, color de texto, fondo suave (hecho) y color sólido del botón. */
+private data class Step(val type: PunchType, val short: String, val icon: LucideIcon, val color: Color, val tint: Color, val solid: Color)
 
 private val STEPS = listOf(
-    Step(PunchType.ENTRY, Lucide.LogIn, Brand.MintInk, Brand.MintSoft),
-    Step(PunchType.LUNCH_START, Lucide.Utensils, Brand.AmberInk, Brand.AmberSoft),
-    Step(PunchType.LUNCH_END, Lucide.Coffee, Color(0xFF2F6FDB), Color(0x1F2F6FDB)),
-    Step(PunchType.EXIT, Lucide.LogOut, Brand.Muted, Brand.Paper),
+    Step(PunchType.ENTRY, "Entrada", Lucide.LogIn, Brand.MintInk, Brand.MintSoft, Color(0xFF059669)),
+    Step(PunchType.LUNCH_START, "Comida", Lucide.Utensils, Brand.AmberInk, Brand.AmberSoft, Color(0xFFD97706)),
+    Step(PunchType.LUNCH_END, "Regreso", Lucide.Coffee, Color(0xFF2F6FDB), Color(0x1F2F6FDB), Color(0xFF0284C7)),
+    Step(PunchType.EXIT, "Salida", Lucide.LogOut, Brand.Muted, Brand.Paper, Color(0xFF1E293B)),
 )
 
 private fun iconOf(type: PunchType) = STEPS.first { it.type == type }.icon
@@ -119,49 +126,23 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
         PunchType.EXIT -> "Jornada terminada" to Brand.Muted
     }
 
+    val steps = STEPS.filter { state.lunchEnabled || (it.type != PunchType.LUNCH_START && it.type != PunchType.LUNCH_END) }
+    val done = steps.count { state.timeOf(it.type) != null }
+
     BentoCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Eyebrow("Mi checada") }
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow("Hoy", color = Brand.Muted)
+                Text(viewModel.todayLong(), color = Brand.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
             Pill(status.first, status.second, if (status.second == Brand.Muted) Brand.Paper else status.second.copy(alpha = 0.12f))
         }
-
-        // Las marcas del día, como las tarjetas de Mi jornada en la web; sin comida si el cliente la apagó.
-        STEPS.filter { state.lunchEnabled || (it.type != PunchType.LUNCH_START && it.type != PunchType.LUNCH_END) }.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { step ->
-                    val done = state.timeOf(step.type)
-                    val queued = state.pending.any { it.type == step.type } && done == null
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (done != null || queued) step.tint else Brand.Paper)
-                            .padding(12.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(step.icon, step.color, size = 15.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(step.type.label.uppercase(), color = Brand.Muted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            done?.let { viewModel.timeOf(it.occurredAt) } ?: if (queued) "Sin red" else "—",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black,
-                            color = if (done != null) Brand.Ink else Brand.Muted,
-                        )
-                        Text(
-                            when {
-                                done != null -> "Registrada"
-                                queued -> "Se enviará sola"
-                                else -> "Pendiente"
-                            },
-                            color = Brand.Muted,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(clock, modifier = Modifier.weight(1f), color = Brand.Ink, fontSize = 48.sp, fontWeight = FontWeight.Black, lineHeight = 48.sp)
+            Text("$done de ${steps.size} checadas", color = Brand.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(999.dp)).background(Brand.LineStrong)) {
+            Box(Modifier.fillMaxWidth(if (steps.isEmpty()) 0f else done.toFloat() / steps.size).height(8.dp).clip(RoundedCornerShape(999.dp)).background(Brand.Mint))
         }
 
         val primary = state.next.firstOrNull()
@@ -236,45 +217,99 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
                     Text("Ya registraste tus checadas de hoy. Mañana podrás volver a checar.", color = Brand.Muted, fontSize = 13.sp)
                 }
             }
-        } else Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFFEAF6EF))
-                .border(1.dp, Color(0xFFD1FAE5), RoundedCornerShape(18.dp))
-                .clickable(enabled = !state.busy, role = Role.Button) { viewModel.punch(primary, location) }
-                .semantics { contentDescription = "${primary.action} a las $clock" }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFFD1FAE5)), contentAlignment = Alignment.Center) {
-                if (state.busy) {
-                    CircularProgressIndicator(Modifier.size(20.dp), color = Brand.MintInk, strokeWidth = 2.dp)
-                } else {
-                    Icon(iconOf(primary), Brand.MintInk, size = 22.dp)
+        } else {
+            val tone = STEPS.first { it.type == primary }.solid
+            val pulse by rememberInfiniteTransition(label = "cta").animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(1800)),
+                label = "halo",
+            )
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                if (!state.busy) Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer { scaleX = 1f + pulse * 0.05f; scaleY = 1f + pulse * 0.18f; alpha = 1f - pulse }
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(tone.copy(alpha = 0.35f)),
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 80.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(tone)
+                        .clickable(enabled = !state.busy, role = Role.Button) { viewModel.punch(primary, location) }
+                        .semantics { contentDescription = "${primary.action} a las $clock" }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                        if (state.busy) {
+                            CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        } else {
+                            Icon(iconOf(primary), Color.White, size = 24.dp)
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text("SIGUIENTE PASO", color = Color.White.copy(alpha = 0.8f), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(if (state.busy) "Registrando…" else primary.action, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    if (!state.busy) Row(
+                        Modifier.clip(RoundedCornerShape(999.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Lucide.Hand, tone, size = 14.dp)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Toca", color = tone, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text("SIGUIENTE PASO", color = Brand.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                Text(if (state.busy) "Registrando…" else primary.action, color = Brand.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            }
-            Text(clock, color = Brand.Ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
         }
 
         if (state.canPunch && !state.agreementPending) state.next.drop(1).forEach { other ->
             Text(
-                "o ${other.action.replaceFirstChar { it.lowercase() }} sin salir a comer",
+                if (primary == PunchType.LUNCH_START) "¿No sales a comer? ${other.action}" else other.action,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .clickable(enabled = !state.busy, role = Role.Button) { viewModel.punch(other, location) }
-                    .padding(vertical = 10.dp),
-                color = Brand.MintInk,
+                    .padding(vertical = 8.dp),
+                color = Brand.Muted,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
+                textDecoration = TextDecoration.Underline,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+        }
+
+        // Los pasos del día: hechos con palomita, el siguiente resaltado.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            steps.forEach { step ->
+                val punch = state.timeOf(step.type)
+                val queued = punch == null && state.pending.any { it.type == step.type }
+                val current = punch == null && !queued && step.type == primary
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (punch != null || queued) step.tint else if (current) Brand.Surface else Brand.Paper)
+                        .border(1.dp, if (current) Brand.LineStrong else Color.Transparent, RoundedCornerShape(12.dp))
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(if (punch != null) Lucide.Check else step.icon, if (punch != null || current) step.color else Brand.Muted, size = 16.dp)
+                    Text(step.short, color = Brand.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        punch?.let { viewModel.timeOf(it.occurredAt) } ?: if (queued) "Sin red" else "—",
+                        color = if (punch != null) Brand.Ink else Brand.Muted,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
 
         state.notice?.let { Notice(it, error = false) }
@@ -295,58 +330,18 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
             }
         }
 
-        if (!compact && state.canPunch && !state.agreementPending) CheckOptions(state, viewModel)
-    }
-}
-
-@Composable
-private fun CheckOptions(state: MyWorkdayState, viewModel: MyWorkdayViewModel) {
-    Spacer(Modifier.height(2.dp))
-    Eyebrow("Opciones de marcaje", color = Brand.Muted)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        WorkMode.entries.forEach { mode ->
-            val selected = mode == state.workMode
-            Text(
-                mode.label,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(if (selected) Brand.Navy else Brand.Paper)
-                    .clickable(role = Role.RadioButton) { viewModel.onWorkMode(mode) }
-                    .padding(vertical = 9.dp),
-                color = if (selected) Brand.Paper else Brand.Ink,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 1,
-            )
+        if (state.canPunch && state.geoEnabled) Row(verticalAlignment = Alignment.Top) {
+            // El ícono se alinea con la primera línea del texto (12 sp ≈ 16 dp de alto de línea).
+            Icon(Lucide.MapPin, Brand.Muted, size = 13.dp, modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Tu empresa guarda tu ubicación solo al momento de checar; no hay rastreo continuo.", color = Brand.Muted, fontSize = 12.sp)
         }
-    }
-    Field(state.note, viewModel::onNote, "Nota (opcional)")
-    if (state.geoEnabled) Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Lucide.MapPin, Brand.Muted, size = 16.dp)
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Compartir ubicación en este marcaje", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(
-                if (state.privacyPending) "Acepta el aviso de privacidad para que se guarde tu ubicación."
-                else "Solo se guarda en la checada; no hay rastreo continuo.",
-                color = if (state.privacyPending) Brand.AmberInk else Brand.Muted,
-                fontSize = 12.sp,
-            )
-        }
-        Switch(
-            checked = state.shareLocation,
-            onCheckedChange = viewModel::onShareLocation,
-            colors = SwitchDefaults.colors(checkedTrackColor = Brand.MintInk),
-        )
     }
 }
 
 private val Lavender = Color(0xFF6D28D9)
 private val LavenderSoft = Color(0x147C3AED)
 
-/** Aviso del cliente por aceptar: se lee aquí mismo, se marca que se leyó y se acepta. */
 @Composable
 private fun PrivacyNoticeCard(state: MyWorkdayState, viewModel: MyWorkdayViewModel) {
     val privacy = state.privacy ?: return
@@ -450,62 +445,193 @@ private fun History(state: MyWorkdayState, viewModel: MyWorkdayViewModel) {
         }
         state.history.groupBy { viewModel.dayOf(it.occurredAt) }.forEach { (day, rows) ->
             Text(viewModel.dayLabel(day), color = Brand.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-            rows.forEach { punch ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Brand.Paper)
-                        .clickable(role = Role.Button) { reporting = punch }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(viewModel.timeOf(punch.occurredAt), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Text(punch.type?.label ?: "Registro", modifier = Modifier.weight(1f), fontSize = 14.sp)
-                    if (punch.latitude != null) {
-                        Icon(Lucide.MapPin, Brand.Muted, size = 14.dp, description = "Con ubicación")
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Pill(sourceLabel(punch.source), if (punch.source == "REMOTE") Color(0xFF2F6FDB) else Brand.Muted, if (punch.source == "REMOTE") Color(0x1F2F6FDB) else Color.White)
-                }
-            }
+            rows.forEach { punch -> PunchRow(punch, viewModel, punch.id in state.reported) { reporting = punch } }
         }
-        Text("Toca un marcaje si no coincide con lo que pasó para reportarlo a RH.", color = Brand.Muted, fontSize = 12.sp)
+        CorrectionHint()
     }
+    reporting?.let { punch -> DiscrepancyDialog(punch, viewModel) { reporting = null } }
+}
 
+/**
+ * Las checadas de hoy en el inicio del personal: qué quedó registrado y, en
+ * cada una, el botón para pedir una corrección si algo no cuadra.
+ */
+@Composable
+fun TodayPunchesCard(viewModel: MyWorkdayViewModel, onSeeAll: () -> Unit) {
+    val state by viewModel.state.collectAsState()
+    if (state.loading) return
+    var reporting by remember { mutableStateOf<MyPunch?>(null) }
+    BentoCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow("Tus checadas de hoy", color = Brand.Muted)
+                Text(
+                    if (state.today.isEmpty()) "Aún no checas hoy" else "${state.today.size} registrada${if (state.today.size == 1) "" else "s"}",
+                    color = Brand.Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+            Text(
+                "Ver todas",
+                modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(role = Role.Button, onClick = onSeeAll).padding(horizontal = 10.dp, vertical = 6.dp),
+                color = Brand.MintInk,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        state.today.asReversed().forEach { punch -> PunchRow(punch, viewModel, punch.id in state.reported) { reporting = punch } }
+        if (state.today.isNotEmpty()) CorrectionHint()
+    }
     reporting?.let { punch -> DiscrepancyDialog(punch, viewModel) { reporting = null } }
 }
 
 @Composable
+private fun CorrectionHint() {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.Paper).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Lucide.Pencil, Brand.Muted, size = 14.dp)
+        Spacer(Modifier.width(8.dp))
+        Text("¿Una hora no cuadra? Toca Corregir y RH lo revisa. Tu checada original no se borra.", color = Brand.Muted, fontSize = 12.sp)
+    }
+}
+
+/** Una checada: hora, tipo, origen y el botón Corregir (o "Enviada" si ya se reportó). */
+@Composable
+private fun PunchRow(punch: MyPunch, viewModel: MyWorkdayViewModel, reported: Boolean, onCorrect: () -> Unit) {
+    val step = punch.type?.let { type -> STEPS.first { it.type == type } }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, Brand.Line, RoundedCornerShape(14.dp))
+            .background(Brand.Surface)
+            .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(step?.tint ?: Brand.Paper), contentAlignment = Alignment.Center) {
+            Icon(step?.icon ?: Lucide.Fingerprint, step?.color ?: Brand.Muted, size = 17.dp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(punch.type?.label ?: "Checada en reloj", color = Brand.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(sourceLabel(punch.source), color = Brand.Muted, fontSize = 12.sp)
+                if (punch.latitude != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Lucide.MapPin, Brand.Muted, size = 12.dp, description = "Con ubicación")
+                }
+            }
+        }
+        Text(viewModel.timeOf(punch.occurredAt), color = Brand.Ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.width(8.dp))
+        if (reported) {
+            Row(
+                Modifier.clip(RoundedCornerShape(999.dp)).background(Brand.MintSoft).padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.CircleCheck, Brand.MintInk, size = 13.dp)
+                Spacer(Modifier.width(4.dp))
+                Text("Enviada", color = Brand.MintInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Brand.Paper)
+                    .clickable(role = Role.Button, onClick = onCorrect)
+                    .semantics { contentDescription = "Corregir ${punch.type?.label ?: "checada"} de las ${viewModel.timeOf(punch.occurredAt)}" }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Pencil, Brand.Ink, size = 13.dp)
+                Spacer(Modifier.width(4.dp))
+                Text("Corregir", color = Brand.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** Pedir una corrección: elegir qué pasó, ajustar la hora con botones y enviar. */
+@Composable
 private fun DiscrepancyDialog(punch: MyPunch, viewModel: MyWorkdayViewModel, onClose: () -> Unit) {
-    var reason by remember { mutableStateOf("") }
-    var expectedTime by remember { mutableStateOf("") }
-    val expectedIso = viewModel.expectedInstant(punch.occurredAt, expectedTime)
-    val timeInvalid = expectedTime.isNotBlank() && expectedIso == null
+    val original = remember(punch.id) { viewModel.minutesOf(punch.occurredAt) }
+    var reason by remember { mutableStateOf(CorrectionReason.WRONG_TIME) }
+    var minutes by remember { mutableStateOf(original) }
+    var detail by remember { mutableStateOf("") }
+    val hhmm = formatMinutes(minutes)
+    val timeChanged = reason.asksTime && minutes != original
+    val ready = correctionReady(reason, original, minutes, detail)
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Reportar discrepancia") },
+        title = { Text("Pedir corrección", fontWeight = FontWeight.ExtraBold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "${punch.type?.label ?: "Registro"} de ${viewModel.dayLabel(viewModel.dayOf(punch.occurredAt)).lowercase()} a las ${viewModel.timeOf(punch.occurredAt)} (${sourceLabel(punch.source)}).",
+                    "${punch.type?.label ?: "Checada"} de ${viewModel.dayLabel(viewModel.dayOf(punch.occurredAt)).lowercase()} a las ${viewModel.timeOf(punch.occurredAt)}",
                     color = Brand.Muted,
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 13.sp,
                 )
-                Field(reason, { reason = it }, "¿Qué pasó?")
-                Field(expectedTime, { expectedTime = it }, "Hora correcta (HH:mm, opcional)")
-                if (timeInvalid) Text("Escribe la hora como HH:mm, por ejemplo 08:05.", color = Brand.Rose, fontSize = 12.sp)
-                Text("La checada original no cambia: RH revisa tu reporte y, si procede, registra un ajuste.", color = Brand.Muted, fontSize = 12.sp)
+                Text("¿Qué pasó?", color = Brand.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                CorrectionReason.entries.forEach { option ->
+                    val selected = option == reason
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) Brand.MintSoft else Brand.Paper)
+                            .border(1.dp, if (selected) Brand.MintInk else Color.Transparent, RoundedCornerShape(12.dp))
+                            .clickable(role = Role.RadioButton) { reason = option }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(option.label, modifier = Modifier.weight(1f), color = Brand.Ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                        if (selected) Icon(Lucide.Check, Brand.MintInk, size = 16.dp)
+                    }
+                }
+                if (reason.asksTime) {
+                    Text("¿A qué hora fue en realidad?", color = Brand.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TimeStep("-15") { minutes = shiftMinutes(minutes, -15) }
+                        TimeStep("-1") { minutes = shiftMinutes(minutes, -1) }
+                        Text(hhmm, modifier = Modifier.weight(1f), color = if (timeChanged) Brand.Ink else Brand.Muted, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        TimeStep("+1") { minutes = shiftMinutes(minutes, 1) }
+                        TimeStep("+15") { minutes = shiftMinutes(minutes, 15) }
+                    }
+                    if (!timeChanged) Text("Ajusta la hora con los botones.", color = Brand.Muted, fontSize = 12.sp)
+                }
+                Field(detail, { detail = it }, if (reason == CorrectionReason.OTHER) "Cuéntanos qué pasó" else "Comentario (opcional)")
+                Text("Tu checada original no se borra: RH revisa y, si procede, registra el ajuste.", color = Brand.Muted, fontSize = 12.sp)
             }
         },
         confirmButton = {
-            val ready = reason.trim().length >= 5 && !timeInvalid
-            TextButton(onClick = { viewModel.reportDiscrepancy(punch.id, reason, expectedIso, onClose) }, enabled = ready) {
+            TextButton(
+                onClick = {
+                    viewModel.reportDiscrepancy(punch.id, correctionMessage(reason, detail), if (timeChanged) viewModel.expectedInstant(punch.occurredAt, hhmm) else null, onClose)
+                },
+                enabled = ready,
+            ) {
                 Text("Enviar a RH", color = if (ready) Brand.MintInk else Brand.LineStrong, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancelar", color = Brand.Muted) } },
         containerColor = Color.White,
+    )
+}
+
+@Composable
+private fun TimeStep(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Brand.Paper)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        color = Brand.Ink,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
     )
 }

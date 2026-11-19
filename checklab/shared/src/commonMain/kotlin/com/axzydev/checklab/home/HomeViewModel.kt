@@ -23,6 +23,7 @@ data class HomeState(
     val people: Slot<PeopleWidget> = Slot.Hidden,
     val records: Slot<HrRecordsWidget> = Slot.Hidden,
     val overtime: Slot<OvertimeWeek> = Slot.Hidden,
+    val setup: Slot<SetupGapsWidget> = Slot.Hidden,
 )
 
 /**
@@ -34,10 +35,12 @@ class HomeViewModel(private val api: DashboardApi) : ViewModel() {
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
     fun load(me: Me) {
-        fetch(me.can("attendance.view"), { api.attendanceToday() }) { s, v -> s.copy(attendance = v) }
-        fetch(me.can("hr.records"), { api.people() }) { s, v -> s.copy(people = v) }
-        fetch(me.can("hr.records"), { api.hrRecords() }) { s, v -> s.copy(records = v) }
-        fetch(me.can("overtime.view"), { api.overtimeWeek() }) { s, v -> s.copy(overtime = v) }
+        val blocks = homeBlocks(me)
+        fetch(blocks.attendance, { api.attendanceToday() }) { s, v -> s.copy(attendance = v) }
+        fetch(blocks.people, { api.people() }) { s, v -> s.copy(people = v) }
+        fetch(blocks.records, { api.hrRecords() }) { s, v -> s.copy(records = v) }
+        fetch(blocks.overtime, { api.overtimeWeek() }) { s, v -> s.copy(overtime = v) }
+        fetch(blocks.setup, { api.setupGaps() }) { s, v -> s.copy(setup = v) }
     }
 
     private fun <T> fetch(enabled: Boolean, call: suspend () -> T, set: (HomeState, Slot<T>) -> HomeState) {
