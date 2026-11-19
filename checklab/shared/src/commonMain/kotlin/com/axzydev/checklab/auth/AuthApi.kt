@@ -13,14 +13,36 @@ class AuthApi(private val client: HttpClient) {
     suspend fun branding(slug: String): Branding =
         apiCall { client.get("auth/branding") { parameter("tenant", slug) } }
 
-    /** `platformApp`: la app interna se identifica para que el API acepte el login sin empresa. */
-    suspend fun login(request: LoginRequest, platformApp: Boolean = false): LoginResponse =
-        apiCall {
+    /**
+     * `platformApp`: la app interna se identifica para que el API acepte el login
+     * sin empresa. La respuesta puede ser la sesión o un reto 2FA (ADMIN/SUPPORT).
+     */
+    suspend fun login(request: LoginRequest, platformApp: Boolean = false): LoginResult {
+        val attempt: LoginAttempt = apiCall {
             client.post("auth/login") {
                 if (platformApp) header(PLATFORM_APP_HEADER, "platform")
                 setBody(request)
             }
         }
+        return attempt.toLoginResult()
+    }
+
+    suspend fun totpEnroll(enrollmentToken: String): TotpEnrollResponse =
+        apiCall { client.post("auth/totp/enroll") { setBody(TotpEnrollRequest(enrollmentToken)) } }
+
+    suspend fun totpEnrollConfirm(enrollmentToken: String, code: String): TotpConfirmResponse =
+        apiCall { client.post("auth/totp/enroll/confirm") { setBody(TotpConfirmRequest(enrollmentToken, code.trim())) } }
+
+    suspend fun totpVerify(challengeToken: String, code: String): LoginResponse =
+        apiCall { client.post("auth/totp/verify") { setBody(TotpVerifyRequest(challengeToken, code.trim())) } }
+
+    suspend fun totpDisable(password: String, code: String) =
+        apiCallUnit { client.post("auth/totp/disable") { setBody(TotpDisableRequest(password, code.trim())) } }
+
+    suspend fun totpBackupCodes(password: String, code: String): List<String> =
+        apiCall<TotpBackupCodesResponse> {
+            client.post("auth/totp/backup-codes") { setBody(TotpBackupCodesRequest(password, code.trim())) }
+        }.backupCodes
 
     suspend fun refresh(refreshToken: String): RefreshResponse =
         apiCall { client.post("auth/refresh") { setBody(RefreshRequest(refreshToken)) } }

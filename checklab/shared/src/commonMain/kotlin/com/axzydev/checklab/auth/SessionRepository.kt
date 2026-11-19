@@ -38,6 +38,15 @@ class SessionRepository(
     private val _state = MutableStateFlow<SessionState>(SessionState.Restoring)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    /** Reto 2FA pendiente y sesión aún sin publicar (los códigos de respaldo se muestran una vez). */
+    private var pendingChallenge: TotpChallenge? = null
+    private var pendingLogin: LoginResponse? = null
+
+    private val _totpEnabled = MutableStateFlow(store.get(KEY_TOTP) == "true")
+
+    /** Si esta cuenta ya activó el segundo factor en este dispositivo (Mi perfil lo muestra). */
+    val totpEnabled: StateFlow<Boolean> = _totpEnabled.asStateFlow()
+
     /** Hoy en la zona de la empresa de la sesión. */
     fun today(): kotlinx.datetime.LocalDate =
         com.axzydev.checklab.core.time.tenantToday((_state.value as? SessionState.SignedIn)?.me?.tenant?.timezone)
@@ -74,13 +83,76 @@ class SessionRepository(
     /**
      * App de clientes: siempre con el código de una empresa. App interna: sin
      * empresa (el API solo acepta así a ADMIN/SUPPORT) y avisando que es ella.
+     *
+     * Devuelve el reto 2FA cuando la cuenta lo necesita (solo plataforma); en
+     * ese caso la sesión NO se abre hasta completar `enroll`/`verify`. `null`
+     * significa que ya quedó firmada, como siempre.
      */
-    suspend fun login(tenant: String?, username: String, password: String) {
+    suspend fun login(tenant: String?, username: String, password: String): TotpChallenge? {
         ensureServer()
         val slug = tenant?.trim()?.lowercase().orEmpty()
         if (variant == AppVariant.CLIENT && slug.isEmpty()) throw ApiException(400, "TENANT_REQUIRED", "Escribe el código de tu empresa.")
         val request = LoginRequest(username.trim(), password, slug.takeIf { variant == AppVariant.CLIENT })
-        val tokens = api.login(request, platformApp = variant == AppVariant.PLATFORM)
+        return when (val result = api.login(request, platformApp = variant == AppVariant.PLATFORM)) {
+            is LoginResult.Session -> {
+                completeLogin(result.tokens)
+                null
+            }
+            is LoginResult.Challenge -> {
+                if (variant != AppVariant.PLATFORM) throw ApiException(403, CLIENT_TOTP, "Esta cuenta necesita verificación en dos pasos desde la web.")
+                pendingChallenge = result.challenge
+                pendingLogin = null
+                result.challenge
+            }
+        }
+    }
+
+    /** `POST /auth/totp/enroll`: clave y URI del QR para la app de códigos. */
+    suspend fun enrollTotp(): TotpEnrollResponse = api.totpEnroll(challengeOf(TotpKind.Enroll).token)
+
+    /** `POST /auth/totp/enroll/confirm`: deja la sesión lista y devuelve los códigos de respaldo. */
+    suspend fun confirmTotp(code: String): List<String> {
+        val result = api.totpEnrollConfirm(challengeOf(TotpKind.Enroll).token, code)
+        pendingLogin = LoginResponse(result.token, result.refreshToken)
+        return result.backupCodes
+    }
+
+    /** El personal guardó sus códigos: recién aquí se guardan los tokens y se abre la sesión. */
+    suspend fun finishTotpLogin() {
+        val tokens = pendingLogin ?: return
+        pendingLogin = null
+        completeLogin(tokens)
+        pendingChallenge = null
+        setTotpEnabled(true)
+    }
+
+    /** `POST /auth/totp/verify`: sesión final con código de la app o de respaldo. */
+    suspend fun verifyTotp(code: String) {
+        val tokens = api.totpVerify(challengeOf(TotpKind.Verify).token, code)
+        pendingChallenge = null
+        pendingLogin = null
+        completeLogin(tokens)
+        setTotpEnabled(true)
+    }
+
+    /** Abandona el reto en curso sin abrir sesión. */
+    fun cancelTotp() {
+        pendingChallenge = null
+        pendingLogin = null
+    }
+
+    suspend fun disableTotp(password: String, code: String) {
+        api.totpDisable(password, code)
+        setTotpEnabled(false)
+    }
+
+    suspend fun regenerateBackupCodes(password: String, code: String): List<String> = api.totpBackupCodes(password, code)
+
+    private fun challengeOf(kind: TotpKind): TotpChallenge =
+        pendingChallenge?.takeIf { it.kind == kind }
+            ?: throw ApiException(409, "TOTP_TOKEN_INVALID", "El paso de verificación expiró. Vuelve a iniciar sesión.")
+
+    private suspend fun completeLogin(tokens: LoginResponse) {
         store.put(KEY_ACCESS, tokens.token)
         store.put(KEY_REFRESH, tokens.refreshToken)
         try {
@@ -91,6 +163,11 @@ class SessionRepository(
         }
     }
 
+    private fun setTotpEnabled(enabled: Boolean) {
+        store.put(KEY_TOTP, enabled.toString())
+        _totpEnabled.value = enabled
+    }
+
     suspend fun changePassword(currentPassword: String, newPassword: String) {
         api.changePassword(currentPassword, newPassword)
         saveMe(api.me())
@@ -98,6 +175,7 @@ class SessionRepository(
 
     fun signOut(notice: String? = null) {
         clearTokens()
+        cancelTotp()
         // El cliente operado por el equipo de CheckLab tampoco sobrevive al cierre.
         store.remove(TenantContext.KEY)
         _state.value = SessionState.SignedOut(notice)
@@ -139,6 +217,7 @@ class SessionRepository(
             throw ApiException(403, WRONG_APP, message)
         }
         store.put(KEY_ME, ApiJson.encodeToString(Me.serializer(), me))
+        me.totpEnabled?.let { setTotpEnabled(it) }
         me.tenant?.let { tenant ->
             store.put(KEY_LAST_TENANT, tenant.slug)
             store.put(KEY_LAST_TENANT_NAME, tenant.name)
@@ -162,6 +241,8 @@ class SessionRepository(
         const val EXPIRED = "Tu sesión expiró. Vuelve a entrar."
         const val PLATFORM_ONLY_WEB = "La app es para las empresas cliente. El equipo de CheckLab entra desde la web."
         const val CLIENT_NOT_ALLOWED = "Esta app es solo para el equipo de CheckLab. Entra con la app CheckLab de tu empresa."
+        /** Reto 2FA para una cuenta de cliente: no lo ofrece la app de clientes. */
+        internal const val CLIENT_TOTP = "TOTP_PLATFORM_ONLY"
         /** Una cuenta que no corresponde a la app compilada (plataforma en clientes o al revés). */
         const val WRONG_APP = "PLATFORM_USES_WEB"
         internal const val KEY_ACCESS = "session.access"
@@ -169,6 +250,7 @@ class SessionRepository(
         internal const val KEY_ME = "session.me"
         internal const val KEY_LAST_TENANT = "session.lastTenant"
         internal const val KEY_LAST_TENANT_NAME = "session.lastTenantName"
+        internal const val KEY_TOTP = "session.totpEnabled"
     }
 }
 

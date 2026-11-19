@@ -1,5 +1,7 @@
 package com.axzydev.checklab.auth
 
+import com.axzydev.checklab.core.network.ApiException
+import com.axzydev.checklab.core.network.SupportCode
 import kotlinx.serialization.Serializable
 
 /** Contrato de `api/src/modules/auth/models/dto/auth.dto.ts`. */
@@ -8,6 +10,64 @@ data class LoginRequest(val username: String, val password: String, val tenant: 
 
 @Serializable
 data class LoginResponse(val token: String, val refreshToken: String)
+
+/** Paso del reto 2FA: dar de alta el segundo factor o verificarlo al entrar. */
+enum class TotpKind { Enroll, Verify }
+
+/** Reto 2FA pendiente; el token solo sirve para el endpoint de su tipo. */
+data class TotpChallenge(val kind: TotpKind, val token: String)
+
+/**
+ * Respuesta cruda de `POST /auth/login`: tokens, o el reto 2FA en lugar de la
+ * sesión (`totpRequired` + su token). El API nunca manda las dos cosas.
+ */
+@Serializable
+internal data class LoginAttempt(
+    val token: String? = null,
+    val refreshToken: String? = null,
+    val totpRequired: String? = null,
+    val enrollmentToken: String? = null,
+    val challengeToken: String? = null,
+)
+
+sealed interface LoginResult {
+    data class Session(val tokens: LoginResponse) : LoginResult
+    data class Challenge(val challenge: TotpChallenge) : LoginResult
+}
+
+/** Traduce la respuesta del login; una mezcla inesperada se muestra como error de soporte. */
+internal fun LoginAttempt.toLoginResult(): LoginResult = when {
+    totpRequired == "enroll" && enrollmentToken != null -> LoginResult.Challenge(TotpChallenge(TotpKind.Enroll, enrollmentToken))
+    totpRequired == "verify" && challengeToken != null -> LoginResult.Challenge(TotpChallenge(TotpKind.Verify, challengeToken))
+    token != null && refreshToken != null -> LoginResult.Session(LoginResponse(token, refreshToken))
+    else -> throw ApiException(200, ApiException.UNEXPECTED_RESPONSE, SupportCode.message(SupportCode.UNEXPECTED), SupportCode.UNEXPECTED)
+}
+
+@Serializable
+data class TotpEnrollRequest(val enrollmentToken: String)
+
+/** `POST /auth/totp/enroll`: la clave para la app de códigos y su URI `otpauth://` para el QR. */
+@Serializable
+data class TotpEnrollResponse(val secret: String, val otpauthUri: String)
+
+@Serializable
+data class TotpConfirmRequest(val enrollmentToken: String, val code: String)
+
+/** `POST /auth/totp/enroll/confirm`: sesión ya confirmada + códigos de respaldo (una sola vez). */
+@Serializable
+data class TotpConfirmResponse(val token: String, val refreshToken: String, val backupCodes: List<String> = emptyList())
+
+@Serializable
+data class TotpVerifyRequest(val challengeToken: String, val code: String)
+
+@Serializable
+data class TotpDisableRequest(val password: String, val code: String)
+
+@Serializable
+data class TotpBackupCodesRequest(val password: String, val code: String)
+
+@Serializable
+data class TotpBackupCodesResponse(val backupCodes: List<String> = emptyList())
 
 @Serializable
 data class RefreshRequest(val refreshToken: String)
@@ -59,6 +119,8 @@ data class Me(
     val photoUrl: String? = null,
     val permissions: Map<String, PermissionScope> = emptyMap(),
     val language: String = "es",
+    /** `null` si el API no informa el estado del 2FA (cuentas de cliente). */
+    val totpEnabled: Boolean? = null,
 ) {
     val isPlatform: Boolean get() = tenant == null
     val firstName: String get() = name.substringBefore(' ')

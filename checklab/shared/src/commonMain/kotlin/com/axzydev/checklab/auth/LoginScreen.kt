@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,6 +76,9 @@ import com.axzydev.checklab.design.Notice
 import com.axzydev.checklab.design.blobatar.hexColor
 import com.axzydev.checklab.resources.Res
 import com.axzydev.checklab.resources.logo_dark_bg
+import io.github.alexzhirkevich.qrose.options.QrBrush
+import io.github.alexzhirkevich.qrose.options.solid
+import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -341,8 +346,9 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
     val platform = state.variant == AppVariant.PLATFORM
     LoginScaffold(companyName = if (platform) null else state.companyName) {
         Badge(if (platform) "Equipo CheckLab" else "Acceso seguro")
-        // La app interna no tiene paso de empresa: siempre entra sin cliente.
-        when (if (platform) LoginStep.Credentials else state.step) {
+        // La app interna no tiene paso de empresa: entra sin cliente y solo se detiene por el 2FA.
+        val step = if (platform && state.step == LoginStep.Company) LoginStep.Credentials else state.step
+        when (step) {
             LoginStep.Company -> {
                 Heading("Bienvenido de nuevo", "Entra para checar y ver tu jornada.")
                 Spacer(Modifier.height(22.dp))
@@ -450,9 +456,144 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
                     viewModel::submit,
                 )
             }
+
+            LoginStep.TotpEnroll -> TotpEnrollStep(state, viewModel)
+            LoginStep.TotpBackupCodes -> TotpBackupCodesStep(state, viewModel)
+            LoginStep.TotpVerify -> TotpVerifyStep(state, viewModel)
         }
         Footer(platform)
     }
+}
+
+/** QR del `otpauthUri` con la misma librería de la credencial de Mi perfil. */
+@Composable
+private fun TotpQr(uri: String) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White)
+            .border(1.dp, LoginColors.CardBorder, RoundedCornerShape(20.dp))
+            .padding(14.dp),
+    ) {
+        Image(
+            rememberQrCodePainter(uri) { colors { dark = QrBrush.solid(Brand.Navy) } },
+            contentDescription = "Código QR para tu app de verificación",
+            modifier = Modifier.size(190.dp),
+        )
+    }
+}
+
+@Composable
+private fun BackupCodeList(codes: List<String>) {
+    SelectionContainer {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            codes.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { code ->
+                        Text(
+                            code,
+                            modifier = Modifier.weight(1f),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Brand.Ink,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Alta del segundo factor: QR, clave manual y el primer código de la app. */
+@Composable
+private fun TotpEnrollStep(state: LoginState, viewModel: LoginViewModel) {
+    Badge("Segundo factor")
+    Heading(
+        "Activa la verificación en dos pasos",
+        "Escanea el código con Google Authenticator, 1Password o Authy y escribe el de 6 dígitos para confirmar.",
+    )
+    Spacer(Modifier.height(18.dp))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val uri = state.totpUri
+        if (uri != null) TotpQr(uri)
+    }
+    Spacer(Modifier.height(16.dp))
+    Text("Si no puedes escanearlo, escribe esta clave en tu app:", color = LoginColors.Muted, fontSize = 13.sp)
+    Spacer(Modifier.height(6.dp))
+    SelectionContainer {
+        Text(
+            state.totpSecret.orEmpty(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = Brand.Ink,
+        )
+    }
+    Spacer(Modifier.height(18.dp))
+    PillField(
+        label = "Código de 6 dígitos",
+        value = state.totpCode,
+        onChange = viewModel::onTotpCode,
+        placeholder = "123456",
+        icon = Lucide.ShieldCheck,
+        keyboardType = KeyboardType.Number,
+        imeAction = ImeAction.Done,
+        onDone = viewModel::confirmEnrollment,
+    )
+    state.error?.let {
+        Notice(it)
+        Spacer(Modifier.height(14.dp))
+    }
+    SubmitButton(if (state.busy) "Verificando…" else "Activar y continuar", Lucide.ShieldCheck, state.busy, viewModel::confirmEnrollment)
+    TextLink("Cancelar y volver", viewModel::cancelTotp)
+}
+
+/** Los 8 códigos de respaldo se muestran una sola vez, antes de abrir la sesión. */
+@Composable
+private fun TotpBackupCodesStep(state: LoginState, viewModel: LoginViewModel) {
+    Badge("Códigos de respaldo")
+    Heading("Guarda tus códigos de respaldo", "Cada código sirve una sola vez si pierdes el teléfono. No volverás a verlos.")
+    Spacer(Modifier.height(16.dp))
+    Notice("Escríbelos en un lugar seguro o guárdalos en tu gestor de contraseñas antes de continuar.", error = false)
+    Spacer(Modifier.height(16.dp))
+    val codes = state.backupCodes.orEmpty()
+    BackupCodeList(codes)
+    Spacer(Modifier.height(20.dp))
+    state.error?.let {
+        Notice(it)
+        Spacer(Modifier.height(14.dp))
+    }
+    SubmitButton(if (state.busy) "Entrando…" else "Ya los guardé", Lucide.ArrowRight, state.busy, viewModel::acknowledgeBackupCodes)
+}
+
+/** Verificación al entrar, con código de la app o de respaldo. */
+@Composable
+private fun TotpVerifyStep(state: LoginState, viewModel: LoginViewModel) {
+    Badge("Verificación en dos pasos")
+    Heading(
+        "Confirma que eres tú",
+        if (state.useBackupCode) "Escribe uno de tus códigos de respaldo." else "Escribe el código de 6 dígitos de tu app.",
+    )
+    Spacer(Modifier.height(22.dp))
+    PillField(
+        label = if (state.useBackupCode) "Código de respaldo" else "Código de 6 dígitos",
+        value = state.totpCode,
+        onChange = viewModel::onTotpCode,
+        placeholder = if (state.useBackupCode) "abcd-efgh" else "123456",
+        icon = Lucide.ShieldCheck,
+        keyboardType = if (state.useBackupCode) KeyboardType.Text else KeyboardType.Number,
+        imeAction = ImeAction.Done,
+        onDone = viewModel::verifyTotp,
+    )
+    state.error?.let {
+        Notice(it)
+        Spacer(Modifier.height(14.dp))
+    }
+    SubmitButton(if (state.busy) "Verificando…" else "Entrar", Lucide.LogIn, state.busy, viewModel::verifyTotp)
+    TextLink(if (state.useBackupCode) "Usar el código de la app" else "Usar un código de respaldo", viewModel::toggleBackupCode)
+    TextLink("Volver a iniciar sesión", viewModel::cancelTotp)
 }
 
 @Composable
