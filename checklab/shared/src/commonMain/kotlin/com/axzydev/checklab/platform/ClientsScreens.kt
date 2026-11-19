@@ -1,10 +1,16 @@
 package com.axzydev.checklab.platform
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -12,12 +18,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -25,10 +34,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.core.network.ApiException
+import com.axzydev.checklab.core.time.tenantToday
 import com.axzydev.checklab.design.BentoCard
 import com.axzydev.checklab.design.Brand
 import com.axzydev.checklab.design.ButtonPair
 import com.axzydev.checklab.design.CardSkeleton
+import com.axzydev.checklab.design.DateField
 import com.axzydev.checklab.design.Eyebrow
 import com.axzydev.checklab.design.Field
 import com.axzydev.checklab.design.InfoRow
@@ -192,6 +203,55 @@ class ClientsViewModel(private val api: TenantsApi, private val plansApi: PlansA
         }
     }
 
+    fun saveClientData(tenant: Tenant, draft: ClientDataDraft, onSaved: () -> Unit = {}) {
+        clientDataProblem(draft)?.let { problem ->
+            _state.update { it.copy(error = problem, notice = null) }
+            return
+        }
+        val body = clientDataBody(draft, tenant)
+        if (body.isEmpty()) {
+            _state.update { it.copy(error = "No cambiaste ningún dato del cliente.", notice = null) }
+            return
+        }
+        act("data", "Datos del cliente guardados.") {
+            val updated = api.updateData(tenant.id, body)
+            _state.update { it.copy(detail = Slot.Ready(updated)) }
+            onSaved()
+        }
+    }
+
+    fun toggleModule(tenant: Tenant, module: TenantModule) {
+        val next = moduleNext(tenant.disabledModules, module.id)
+        act("module", if (module.id in next) "Módulo «${module.label}» apagado." else "Módulo «${module.label}» activado.") {
+            val updated = api.update(tenant.id, TenantUpdateInput(disabledModules = next))
+            _state.update { it.copy(detail = Slot.Ready(updated)) }
+        }
+    }
+
+    fun createPayment(tenant: Tenant, draft: PaymentDraft, onSaved: () -> Unit = {}) {
+        paymentDraftProblem(draft)?.let { problem ->
+            _state.update { it.copy(error = problem, notice = null) }
+            return
+        }
+        act("payment-create", "Cargo registrado.") {
+            api.createPayment(tenant.id, paymentDraftInput(draft))
+            _state.update { it.copy(payments = Slot.Ready(api.payments(tenant.id))) }
+            onSaved()
+        }
+    }
+
+    fun savePaymentNotes(tenant: Tenant, payment: TenantPayment, notes: String, onSaved: () -> Unit = {}) {
+        paymentNotesProblem(notes)?.let { problem ->
+            _state.update { it.copy(error = problem, notice = null) }
+            return
+        }
+        act("payment-notes", "Notas del cargo guardadas.") {
+            api.updatePaymentNotes(tenant.id, payment.id, notes)
+            _state.update { it.copy(payments = Slot.Ready(api.payments(tenant.id))) }
+            onSaved()
+        }
+    }
+
     private fun act(key: String, done: String, block: suspend () -> Unit) {
         if (_state.value.busy != null) return
         _state.update { it.copy(busy = key, notice = null, error = null) }
@@ -348,7 +408,9 @@ private fun ColumnScope.ClientDetailView(access: PlatformAccess, state: ClientsS
                 }
             }
 
+            ClientDataCard(access, tenant, state, vm)
             ClientPlanCard(access, tenant, state, vm)
+            ClientModulesCard(access, tenant, state, vm)
             ClientChannelsCard(access, tenant, state, vm)
             ClientPaymentsCard(access, tenant, state, vm)
         }
@@ -430,6 +492,12 @@ private fun ColumnScope.ClientChannelsCard(access: PlatformAccess, tenant: Tenan
 
 @Composable
 private fun ColumnScope.ClientPaymentsCard(access: PlatformAccess, tenant: Tenant, state: ClientsState, vm: ClientsViewModel) {
+    val today = tenantToday(tenant.timezone).toString()
+    var creating by rememberSaveable(tenant.id) { mutableStateOf(false) }
+    var notesFor by rememberSaveable(tenant.id) { mutableStateOf<String?>(null) }
+
+    if (creating) PaymentForm(tenant, state, vm, today, onClose = { creating = false })
+
     BentoCard(Modifier.fillMaxWidth()) {
         Eyebrow("Pagos")
         when (val payments = state.payments) {
@@ -437,30 +505,221 @@ private fun ColumnScope.ClientPaymentsCard(access: PlatformAccess, tenant: Tenan
             Slot.Hidden -> Unit
             is Slot.Failed -> Notice(payments.message)
             is Slot.Ready -> {
-                InfoRow("Pagado", money(payments.value.summary.paid))
-                InfoRow("Por cobrar", money(payments.value.summary.pending))
-                if (payments.value.rows.isEmpty()) {
-                    Text("Aún no hay cargos ni pagos.", color = Brand.Muted)
+                val data = payments.value
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Kpi("Pagado", money(data.summary.paid), Modifier.weight(1f), accent = Brand.MintInk)
+                    Kpi("Por cobrar", money(data.summary.pending), Modifier.weight(1f), accent = Brand.AmberInk)
+                    Kpi("Vencido", money(overdueTotal(data, today)), Modifier.weight(1f), accent = Brand.Rose)
                 }
-                payments.value.rows.take(10).forEach { payment ->
-                    Text(
-                        "${payment.concept} · ${payment.period} · ${money(payment.amount)} · vence ${payment.dueDate.take(10)}",
-                        fontSize = 13.sp,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Pill(
-                            paymentStatusLabel(payment.status),
-                            paymentStatusColor(payment.status),
-                            paymentStatusTint(payment.status),
+                if (data.rows.isEmpty()) Text("Aún no hay cargos ni pagos.", color = Brand.Muted)
+                data.rows.forEach { payment ->
+                    key(payment.id) {
+                        val display = paymentDisplayStatus(payment, today)
+                        Text(
+                            "${payment.concept} · ${payment.period} · ${money(payment.amount)}",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
                         )
-                        if (access.canManageClients && payment.status != PAYMENT_PAID && payment.status != PAYMENT_CANCELLED) {
-                            LinkButton("Registrar pago", { vm.markPaid(tenant, payment) })
+                        Text(
+                            "Vence ${payment.dueDate.take(10)}" + (payment.paidAt?.let { " · pagado ${it.take(10)}" } ?: ""),
+                            color = Brand.Muted,
+                            fontSize = 12.sp,
+                        )
+                        payment.notes?.takeIf { it.isNotBlank() }?.let { Text("Nota: $it", fontSize = 12.sp, color = Brand.Muted) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Pill(paymentStatusLabel(display), paymentStatusColor(display), paymentStatusTint(display))
+                            if (access.canManageClients) {
+                                if (payment.status != PAYMENT_PAID && payment.status != PAYMENT_CANCELLED) {
+                                    LinkButton("Registrar pago", { vm.markPaid(tenant, payment) })
+                                }
+                                LinkButton(
+                                    if (notesFor == payment.id) "Cancelar nota" else "Editar nota",
+                                    { notesFor = if (notesFor == payment.id) null else payment.id },
+                                )
+                            }
+                        }
+                        if (notesFor == payment.id) {
+                            var notes by rememberSaveable(payment.id) { mutableStateOf(payment.notes.orEmpty()) }
+                            Field(notes, { notes = it }, "Nota del cargo")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PrimaryButton(
+                                    "Guardar nota",
+                                    { vm.savePaymentNotes(tenant, payment, notes) { notesFor = null } },
+                                    Modifier.weight(1f),
+                                    busy = state.busy == "payment-notes",
+                                )
+                                LinkButton("Cancelar", { notesFor = null }, Modifier.align(Alignment.CenterVertically))
+                            }
                         }
                     }
                 }
+                if (access.canManageClients && !creating) PrimaryButton("Registrar cargo", { creating = true })
             }
         }
     }
+}
+
+@Composable
+private fun ColumnScope.PaymentForm(tenant: Tenant, state: ClientsState, vm: ClientsViewModel, today: String, onClose: () -> Unit) {
+    var draft by remember { mutableStateOf(paymentDraft(today)) }
+    val problem = paymentDraftProblem(draft)
+    BentoCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Nuevo cargo")
+        Text("Cargos y pagos son manuales: no hay pasarela de cobro.", color = Brand.Muted, fontSize = 12.sp)
+        Field(draft.concept, { draft = draft.copy(concept = it) }, "Concepto")
+        Field(
+            draft.period,
+            { draft = draft.copy(period = it.filter { char -> char.isDigit() || char == '-' }) },
+            "Periodo (AAAA-MM)",
+        )
+        Field(
+            draft.amount,
+            { draft = draft.copy(amount = it.filter { char -> char.isDigit() || char == '.' || char == ',' }) },
+            "Monto (MXN)",
+            keyboardType = KeyboardType.Decimal,
+        )
+        DateField("Vence", draft.dueDate, { draft = draft.copy(dueDate = it) })
+        Field(draft.notes, { draft = draft.copy(notes = it) }, "Notas (opcional)")
+        if (draft.amount.isNotBlank()) problem?.let { Notice(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryButton(
+                "Registrar cargo",
+                { vm.createPayment(tenant, draft, onSaved = onClose) },
+                Modifier.weight(1f),
+                busy = state.busy == "payment-create",
+                enabled = problem == null,
+            )
+            LinkButton("Cancelar", onClose, Modifier.align(Alignment.CenterVertically))
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ClientDataCard(access: PlatformAccess, tenant: Tenant, state: ClientsState, vm: ClientsViewModel) {
+    var editing by rememberSaveable(tenant.id) { mutableStateOf(false) }
+    if (editing) {
+        ClientDataForm(tenant, state, vm, onClose = { editing = false })
+        return
+    }
+    BentoCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Datos y marca")
+        InfoRow("Nombre", tenant.name)
+        InfoRow("Código de empresa", tenant.slug)
+        InfoRow("Zona horaria", tenant.timezone)
+        InfoRow("Remitente propio", tenant.emailFrom ?: "El de CheckLab")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Color de marca", color = Brand.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            brandColorOf(tenant.brandColor)?.let { color ->
+                Box(Modifier.size(14.dp).clip(CircleShape).background(color))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(tenant.brandColor ?: "Marca CheckLab", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        }
+        InfoRow("Logo", if (tenant.logoDataUrl.isNullOrBlank()) "Sin logo (marca CheckLab)" else "Logo del cliente cargado")
+        if (access.canManageClients) {
+            LinkButton("Editar datos y marca", { editing = true })
+            Text("El logo se edita por API como data URL; la app lo muestra en solo lectura.", color = Brand.Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ClientDataForm(tenant: Tenant, state: ClientsState, vm: ClientsViewModel, onClose: () -> Unit) {
+    var draft by remember(tenant.updatedAt) { mutableStateOf(tenant.toDataDraft()) }
+    val zones = if (tenant.timezone in MX_TIMEZONES) MX_TIMEZONES else listOf(tenant.timezone) + MX_TIMEZONES
+    val tzIndex = zones.indexOf(draft.timezone).coerceAtLeast(0)
+    val problem = clientDataProblem(draft)
+    val changed = clientDataChanged(draft, tenant)
+    BentoCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Editar datos y marca")
+        Field(draft.name, { draft = draft.copy(name = it) }, "Nombre del cliente")
+        Field(
+            draft.slug,
+            { draft = draft.copy(slug = it.lowercase().filter { char -> char.isLetterOrDigit() || char == '-' }) },
+            "Código de empresa",
+        )
+        Text(
+            if (draft.slug.trim() != tenant.slug) {
+                "La dirección actual (${tenant.slug}) dejará de funcionar de inmediato. Avisa al cliente: sus enlaces guardados ya no abrirán."
+            } else {
+                "Su personal entra a la app con el código ${tenant.slug}."
+            },
+            color = if (draft.slug.trim() != tenant.slug) Brand.AmberInk else Brand.Muted,
+            fontSize = 12.sp,
+        )
+        Text("Zona horaria", color = Brand.Muted, fontSize = 12.sp)
+        PillTabs(
+            zones.map { it.substringAfterLast('/').replace('_', ' ') },
+            tzIndex,
+            { draft = draft.copy(timezone = zones[it]) },
+        )
+        Field(draft.emailFrom, { draft = draft.copy(emailFrom = it) }, "Remitente propio (opcional)", keyboardType = KeyboardType.Email)
+        Text("Vacío = los correos salen con el remitente de CheckLab.", color = Brand.Muted, fontSize = 12.sp)
+        Field(
+            draft.brandColor,
+            { draft = draft.copy(brandColor = it.filter { char -> char == '#' || char.isLetterOrDigit() }) },
+            "Color de marca #RRGGBB (opcional)",
+        )
+        Text(
+            "Vacío = la marca CheckLab. El logo se sube por API como data URL; la app no permite elegir imagen.",
+            color = Brand.Muted,
+            fontSize = 12.sp,
+        )
+        if (changed) problem?.let { Notice(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryButton(
+                "Guardar datos",
+                { vm.saveClientData(tenant, draft) { onClose() } },
+                Modifier.weight(1f),
+                busy = state.busy == "data",
+                enabled = changed && problem == null,
+            )
+            LinkButton("Cancelar", onClose, Modifier.align(Alignment.CenterVertically))
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ClientModulesCard(access: PlatformAccess, tenant: Tenant, state: ClientsState, vm: ClientsViewModel) {
+    val disabled = tenant.disabledModules
+    BentoCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Módulos habilitados")
+        Text("Apagar un módulo lo quita del menú de este cliente; los datos no se borran.", color = Brand.Muted, fontSize = 12.sp)
+        TENANT_MODULE_GROUPS.forEach { group ->
+            Text(group.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Brand.Muted)
+            TENANT_MODULES.filter { it.group == group }.forEach { module ->
+                val on = !isModuleDisabled(disabled, module.id)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(module.label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(module.description, color = Brand.Muted, fontSize = 12.sp)
+                    }
+                    Text(
+                        if (on) "Activo" else "Apagado",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (on) Brand.MintInk else Brand.AmberInk,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = on,
+                        onCheckedChange = { vm.toggleModule(tenant, module) },
+                        enabled = access.canManageClients && state.busy == null,
+                        colors = SwitchDefaults.colors(checkedTrackColor = Brand.MintInk),
+                    )
+                }
+            }
+        }
+        Text("${activeModuleCount(disabled)} de ${TENANT_MODULES.size} módulos activos.", color = Brand.Muted, fontSize = 12.sp)
+    }
+}
+
+/** Color de marca `#RRGGBB` del muestrario; `null` si no es válido. */
+private fun brandColorOf(hex: String?): Color? {
+    val clean = hex?.trim()?.removePrefix("#") ?: return null
+    if (clean.length != 6) return null
+    val value = clean.toLongOrNull(16) ?: return null
+    return Color(0xFF000000L or value)
 }
 
 @Composable

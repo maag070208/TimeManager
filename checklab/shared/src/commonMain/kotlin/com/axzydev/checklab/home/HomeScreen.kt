@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axzydev.checklab.auth.Me
+import com.axzydev.checklab.clocks.AttendanceIntent
+import com.axzydev.checklab.clocks.AttendanceView
 import com.axzydev.checklab.core.time.formatMinutes
 import com.axzydev.checklab.core.time.timeInZone
 import com.axzydev.checklab.design.BentoCard
@@ -122,10 +124,17 @@ private fun AttendanceHero(data: AttendanceToday, me: Me, onOpen: (String) -> Un
                 )
             }
         }
+        // Los recuadros abren Asistencias ya filtrada por su vista (intento de un solo uso).
+        val openView: (AttendanceView) -> (() -> Unit) = { requested ->
+            {
+                if (target == "attendance") AttendanceIntent.open(requested)
+                onOpen(target)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AttendanceStat("A tiempo", "${c.onTime}", Brand.MintInk, Brand.MintSoft, target, onOpen)
-            AttendanceStat("Con retardo", "${c.late}", Brand.AmberInk, Brand.AmberSoft, target, onOpen)
-            AttendanceStat("Sin llegar", "${c.missing}", Brand.Rose, Brand.RoseSoft, target, onOpen)
+            AttendanceStat("A tiempo", "${c.onTime}", Brand.MintInk, Brand.MintSoft, openView(AttendanceView.OnTime))
+            AttendanceStat("Con retardo", "${c.late}", Brand.AmberInk, Brand.AmberSoft, openView(AttendanceView.Late))
+            AttendanceStat("Sin llegar", "${c.missing}", Brand.Rose, Brand.RoseSoft, openView(AttendanceView.Absent))
         }
         val pending = data.rows.filter { it.status == "NOT_ARRIVED" }.sortedBy { it.scheduledStartAt.orEmpty() } +
             data.rows.filter { it.status == "LATE" }.sortedByDescending { it.lateMin }
@@ -144,15 +153,14 @@ private fun RowScope.AttendanceStat(
     value: String,
     accent: Color,
     tint: Color,
-    target: String,
-    onOpen: (String) -> Unit,
+    onClick: () -> Unit,
 ) {
     Column(
         Modifier
             .weight(1f)
             .clip(RoundedCornerShape(Radius.Control))
             .background(tint)
-            .clickable(role = Role.Button, onClickLabel = "Abrir asistencias") { onOpen(target) }
+            .clickable(role = Role.Button, onClickLabel = "Abrir asistencias", onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
         Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

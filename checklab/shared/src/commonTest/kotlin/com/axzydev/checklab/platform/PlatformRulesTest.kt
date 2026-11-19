@@ -3,9 +3,12 @@ package com.axzydev.checklab.platform
 import com.axzydev.checklab.auth.Me
 import com.axzydev.checklab.auth.PermissionScope
 import com.axzydev.checklab.core.network.ApiJson
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -278,5 +281,191 @@ class TenantUsageRulesTest {
     fun unClienteSuspendidoNoSeOpera() {
         assertNull(tenantOperableProblem(tenant()))
         assertEquals(true, tenantOperableProblem(tenant(status = TENANT_SUSPENDED))?.contains("suspendido") == true)
+    }
+}
+
+class TenantModulesRulesTest {
+    @Test
+    fun elCatalogoEspejaElDeLaWeb() {
+        assertEquals(
+            listOf("employees", "attendance", "schedules", "payroll", "leave", "agreements", "telework", "settings", "roles", "notifications"),
+            TENANT_MODULES.map { it.id },
+        )
+        assertEquals(listOf("Operación", "Nómina y cumplimiento", "Administración"), TENANT_MODULE_GROUPS)
+        assertEquals(TENANT_MODULE_GROUPS.toSet(), TENANT_MODULES.map { it.group }.toSet())
+        TENANT_MODULES.forEach { module ->
+            assertTrue(module.label.isNotBlank())
+            assertTrue(module.description.isNotBlank())
+        }
+    }
+
+    @Test
+    fun apagarUnModuloLoSumaYEncenderloLoQuita() {
+        assertEquals(listOf("telework", "payroll"), moduleNext(listOf("telework"), "payroll"))
+        assertEquals(listOf("telework"), moduleNext(listOf("telework", "payroll"), "payroll"))
+        assertTrue(moduleNext(emptyList(), "telework").contains("telework"))
+        assertTrue(isModuleDisabled(listOf("telework"), "telework"))
+        assertFalse(isModuleDisabled(emptyList(), "telework"))
+        assertEquals(9, activeModuleCount(listOf("telework")))
+        assertEquals(TENANT_MODULES.size, activeModuleCount(emptyList()))
+    }
+}
+
+class ClientDataRulesTest {
+    private val base = tenant().copy(emailFrom = "rh@altamira.test", brandColor = "#1D2636")
+
+    @Test
+    fun elBorradorSeCargaConLosDatosActuales() {
+        val draft = base.toDataDraft()
+        assertEquals("Altamira Logística", draft.name)
+        assertEquals("altamira", draft.slug)
+        assertEquals("America/Mexico_City", draft.timezone)
+        assertEquals("rh@altamira.test", draft.emailFrom)
+        assertEquals("#1D2636", draft.brandColor)
+        assertFalse(clientDataChanged(draft, base))
+        assertTrue(clientDataBody(draft, base).isEmpty())
+    }
+
+    @Test
+    fun elCorreoDelRemitenteSeValidaComoElApi() {
+        assertTrue(isValidEmailFrom("rh@altamira.test"))
+        assertTrue(isValidEmailFrom("  pagos@altamira.test  "))
+        assertFalse(isValidEmailFrom("rh@altamira"))
+        assertFalse(isValidEmailFrom("@altamira.test"))
+        assertFalse(isValidEmailFrom(""))
+    }
+
+    @Test
+    fun elColorDeMarcaVaComoHexDeSeis() {
+        assertTrue(isValidBrandColor("#1D2636"))
+        assertTrue(isValidBrandColor(" #0e9f6e "))
+        assertFalse(isValidBrandColor("1D2636"))
+        assertFalse(isValidBrandColor("#12345"))
+        assertFalse(isValidBrandColor("#GGGGGG"))
+    }
+
+    @Test
+    fun validaNombreCodigoCorreoYColor() {
+        assertNull(clientDataProblem(base.toDataDraft()))
+        assertNotNull(clientDataProblem(base.toDataDraft().copy(name = "A")))
+        assertNotNull(clientDataProblem(base.toDataDraft().copy(slug = "admin")))
+        assertNotNull(clientDataProblem(base.toDataDraft().copy(slug = "Con Mayúsculas")))
+        assertNotNull(clientDataProblem(base.toDataDraft().copy(emailFrom = "sin arroba")))
+        assertNotNull(clientDataProblem(base.toDataDraft().copy(brandColor = "#12345")))
+        assertNull(clientDataProblem(base.toDataDraft().copy(emailFrom = "", brandColor = "")))
+    }
+
+    @Test
+    fun elCuerpoLlevaSoloCambiosYElBrandingVacioVaNull() {
+        val body = clientDataBody(
+            base.toDataDraft().copy(name = "Altamira Logística Norte", slug = "altamira-norte", emailFrom = "", brandColor = ""),
+            base,
+        )
+        assertEquals(setOf("name", "slug", "emailFrom", "brandColor"), body.keys)
+        assertEquals(JsonPrimitive("Altamira Logística Norte"), body["name"])
+        assertEquals(JsonPrimitive("altamira-norte"), body["slug"])
+        assertEquals(JsonNull, body["emailFrom"])
+        assertEquals(JsonNull, body["brandColor"])
+
+        val color = clientDataBody(base.toDataDraft().copy(brandColor = "#0E9F6E"), base)
+        assertEquals(setOf("brandColor"), color.keys)
+        assertEquals(JsonPrimitive("#0E9F6E"), color["brandColor"])
+    }
+
+    @Test
+    fun elMismoColorEnOtraCajaNoCuentaComoCambio() {
+        assertFalse(clientDataChanged(base.toDataDraft().copy(brandColor = "#1d2636"), base))
+    }
+}
+
+class PaymentRulesTest {
+    private fun payment(
+        status: String = PAYMENT_PENDING,
+        dueDate: String = "2026-10-15T00:00:00.000Z",
+        amount: Double = 500.0,
+    ) = TenantPayment(
+        id = "p1",
+        tenantId = "t-altamira",
+        concept = "Suscripción mensual",
+        period = "2026-10",
+        amount = amount,
+        dueDate = dueDate,
+        status = status,
+    )
+
+    @Test
+    fun elAltaProponeElPeriodoYElVencimientoDeHoy() {
+        val draft = paymentDraft("2026-11-19")
+        assertEquals("2026-11", draft.period)
+        assertEquals("2026-11-19", draft.dueDate)
+        assertEquals("Suscripción mensual", draft.concept)
+        assertEquals("2026-11", currentPeriod("2026-11-19"))
+    }
+
+    @Test
+    fun elAltaValidaComoElApi() {
+        assertNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(amount = "500")))
+        assertNotNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(concept = "ab")))
+        assertNotNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(period = "noviembre")))
+        assertNotNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(amount = "0")))
+        assertNotNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(amount = "-5")))
+        assertNotNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(dueDate = "19/11/2026")))
+        assertNotNull(paymentDraftProblem(paymentDraft("2026-11-19").copy(notes = "x".repeat(501))))
+    }
+
+    @Test
+    fun elCuerpoDelAltaRecortaYConvierteElMonto() {
+        val input = paymentDraftInput(
+            PaymentDraft(
+                concept = "  Suscripción mensual ",
+                period = "2026-11",
+                amount = "500.50",
+                dueDate = "2026-11-15",
+                notes = "  Factura A-12  ",
+            ),
+        )
+        assertEquals("Suscripción mensual", input.concept)
+        assertEquals("2026-11", input.period)
+        assertEquals(500.5, input.amount)
+        assertEquals("2026-11-15", input.dueDate)
+        assertEquals("Factura A-12", input.notes)
+
+        val sinNotas = paymentDraftInput(PaymentDraft(concept = "Suscripción mensual", period = "2026-11", amount = "500", dueDate = "2026-11-15", notes = "  "))
+        assertNull(sinNotas.notes)
+    }
+
+    @Test
+    fun lasNotasDelCargoNoPasanDe500() {
+        assertNull(paymentNotesProblem(""))
+        assertNull(paymentNotesProblem("x".repeat(500)))
+        assertNotNull(paymentNotesProblem("x".repeat(501)))
+    }
+
+    @Test
+    fun unCargoPendienteConVencimientoPasadoSeMuestraVencido() {
+        assertTrue(paymentOverdue(payment(dueDate = "2026-10-15T00:00:00.000Z"), "2026-11-19"))
+        assertFalse(paymentOverdue(payment(dueDate = "2026-11-19T00:00:00.000Z"), "2026-11-19"))
+        assertFalse(paymentOverdue(payment(dueDate = "2026-12-01T00:00:00.000Z"), "2026-11-19"))
+        assertTrue(paymentOverdue(payment(status = PAYMENT_OVERDUE, dueDate = "2026-12-01T00:00:00.000Z"), "2026-11-19"))
+        assertFalse(paymentOverdue(payment(status = PAYMENT_PAID, dueDate = "2026-01-01T00:00:00.000Z"), "2026-11-19"))
+        assertFalse(paymentOverdue(payment(status = PAYMENT_CANCELLED, dueDate = "2026-01-01T00:00:00.000Z"), "2026-11-19"))
+        assertEquals(PAYMENT_OVERDUE, paymentDisplayStatus(payment(dueDate = "2026-10-15T00:00:00.000Z"), "2026-11-19"))
+        assertEquals(PAYMENT_PENDING, paymentDisplayStatus(payment(dueDate = "2026-12-15T00:00:00.000Z"), "2026-11-19"))
+        assertEquals(PAYMENT_PAID, paymentDisplayStatus(payment(status = PAYMENT_PAID), "2026-11-19"))
+    }
+
+    @Test
+    fun elResumenSumaLosVencidos() {
+        val payments = TenantPayments(
+            rows = listOf(
+                payment(dueDate = "2026-10-15T00:00:00.000Z", amount = 500.0),
+                payment(dueDate = "2026-11-15T00:00:00.000Z", amount = 300.0),
+                payment(status = PAYMENT_PAID, dueDate = "2026-09-01T00:00:00.000Z", amount = 1000.0),
+                payment(status = PAYMENT_OVERDUE, dueDate = "2026-12-01T00:00:00.000Z", amount = 200.0),
+            ),
+            summary = TenantPaymentSummary(paid = 1000.0, pending = 1000.0),
+        )
+        assertEquals(1000.0, overdueTotal(payments, "2026-11-19"))
+        assertEquals(0.0, overdueTotal(TenantPayments(), "2026-11-19"))
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axzydev.checklab.approvals.ListFrame
+import com.axzydev.checklab.core.share.rememberFileSharer
 import com.axzydev.checklab.core.share.rememberSharer
 import com.axzydev.checklab.design.BentoCard
 import com.axzydev.checklab.design.Brand
@@ -55,6 +56,7 @@ import com.axzydev.checklab.design.Notice
 import com.axzydev.checklab.design.Pill
 import com.axzydev.checklab.design.PillTabs
 import com.axzydev.checklab.design.Radius
+import com.axzydev.checklab.design.SecondaryButton
 import com.axzydev.checklab.design.Skeleton
 import com.axzydev.checklab.home.Slot
 import com.axzydev.checklab.navigation.Avatar
@@ -73,6 +75,7 @@ fun ColumnScope.AttendanceContent(vm: AttendanceViewModel = koinViewModel()) {
     val detail by vm.detail.collectAsState()
     val share by vm.share.collectAsState()
     val sharer = rememberSharer()
+    val fileSharer = rememberFileSharer()
     var search by rememberSaveable { mutableStateOf(vm.query) }
 
     LaunchedEffect(Unit) { vm.load() }
@@ -83,11 +86,12 @@ fun ColumnScope.AttendanceContent(vm: AttendanceViewModel = koinViewModel()) {
         vm.setQuery(search)
     }
     LaunchedEffect(share.seq) {
-        val payload = share.payload ?: return@LaunchedEffect
-        if (!sharer.share(payload)) {
-            vm.shareFailed("Este equipo no tiene una app para compartir. Intenta de nuevo o comparte el resumen desde otro dispositivo.")
-        } else {
-            vm.clearShare()
+        share.payload?.let { payload ->
+            if (sharer.share(payload)) vm.clearShare() else vm.shareFailed(NO_SHARE_APP)
+            return@LaunchedEffect
+        }
+        share.file?.let { file ->
+            if (fileSharer.share(file)) vm.clearShare() else vm.shareFailed(NO_SHARE_FILE)
         }
     }
 
@@ -161,6 +165,7 @@ fun ColumnScope.AttendanceContent(vm: AttendanceViewModel = koinViewModel()) {
             shareBusy = share.busy,
             onCsv = vm::shareCsv,
             onSummary = vm::shareSummary,
+            onPdf = vm::sharePdf,
             hasMore = data.hasMore,
             onMore = vm::more,
         )
@@ -203,6 +208,7 @@ private fun AttendanceSummaryCard(
     shareBusy: Boolean,
     onCsv: () -> Unit,
     onSummary: () -> Unit,
+    onPdf: () -> Unit,
     hasMore: Boolean,
     onMore: () -> Unit,
 ) {
@@ -261,6 +267,7 @@ private fun AttendanceSummaryCard(
             )
         }
         ButtonPair("Compartir CSV", onCsv, "Compartir resumen", onSummary, busy = shareBusy)
+        SecondaryButton("Exportar PDF del periodo", onPdf)
         if (hasMore) LinkButton("Cargar más personas", onMore)
     }
 }
@@ -508,3 +515,8 @@ private fun AttendanceDaySheet(detail: AttendanceDetail, timezone: String, onClo
         }
     }
 }
+
+private const val NO_SHARE_APP =
+    "Este equipo no tiene una app para compartir. Intenta de nuevo o comparte el resumen desde otro dispositivo."
+private const val NO_SHARE_FILE =
+    "No se pudo abrir el menú para compartir el PDF. Intenta de nuevo; el CSV sigue disponible."

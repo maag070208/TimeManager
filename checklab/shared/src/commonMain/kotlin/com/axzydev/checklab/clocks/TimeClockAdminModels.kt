@@ -463,6 +463,55 @@ data class RosterRemovalInput(val categoryId: String, val reason: String, val no
 @Serializable
 data class RemovalCategory(val id: String = "", val key: String = "", val name: String = "", val active: Boolean = true)
 
+
+// ── Biometría del reloj (huellas de la persona) ─────────────────────────────
+
+/** `GET /time-clock/fingerprint-station`: estación de enrolamiento efectiva (sin contraseña). */
+@Serializable
+data class FingerprintStationInfo(
+    val configured: Boolean = false,
+    val url: String? = null,
+    val username: String? = null,
+    val hasPassword: Boolean = false,
+    /** `tenant` (override del cliente) · `platform` (central) · `env` · `none`. */
+    val source: String = "none",
+    val scopeTenantId: String? = null,
+)
+
+/** `GET /time-clock/employees/:userId/fingerprint/status`: dedos ocupados en un reloj. */
+@Serializable
+data class FingerprintStatus(
+    val employeeNumber: String = "",
+    val fingerIds: List<Int> = emptyList(),
+    val fingerprints: Int = 0,
+    val max: Int = 10,
+)
+
+/** Paso 1: captura con la estación (`POST .../fingerprint/capture`). */
+@Serializable
+data class FingerprintCaptureInput(val serial: String, val fingerNo: Int)
+
+@Serializable
+data class FingerprintCapture(
+    val captureId: String = "",
+    val fingerNo: Int = 0,
+    val quality: Int = 0,
+    val minQuality: Int = 60,
+    val acceptable: Boolean = false,
+)
+
+/** Paso 2: alta de la plantilla capturada en el reloj (`POST .../fingerprint/apply`). */
+@Serializable
+data class FingerprintApplyInput(val serial: String, val captureId: String)
+
+@Serializable
+data class FingerprintApply(
+    val applied: Boolean = false,
+    val serial: String = "",
+    val fingerNo: Int = 0,
+    val fingerprints: Int = 0,
+)
+
 /** Cliente del API de relojes para el administrador del cliente. */
 class TimeClockAdminApi(private val client: HttpClient) {
 
@@ -528,6 +577,20 @@ class TimeClockAdminApi(private val client: HttpClient) {
     suspend fun removeCard(serial: String, cardNo: String): ClockCardResult =
         apiCall { client.delete("time-clock/clocks/${serial.encoded()}/cards/${cardNo.encoded()}") }
     suspend fun unifiedPeople(): UnifiedPeople = apiCall { client.get("time-clock/people/unified") }
+
+    // Huellas de la persona en el reloj (biometría; capturar/guardar exige `time_clock.write`)
+    suspend fun fingerprintStationInfo(): FingerprintStationInfo =
+        apiCall { client.get("time-clock/fingerprint-station") }
+    suspend fun fingerprintStatus(userId: String, serial: String): FingerprintStatus =
+        apiCall { client.get("time-clock/employees/${userId.encoded()}/fingerprint/status") { parameter("serial", serial) } }
+    suspend fun fingerprintCapture(userId: String, serial: String, fingerNo: Int): FingerprintCapture =
+        apiCall {
+            client.post("time-clock/employees/${userId.encoded()}/fingerprint/capture") { setBody(FingerprintCaptureInput(serial, fingerNo)) }
+        }
+    suspend fun fingerprintApply(userId: String, serial: String, captureId: String): FingerprintApply =
+        apiCall {
+            client.post("time-clock/employees/${userId.encoded()}/fingerprint/apply") { setBody(FingerprintApplyInput(serial, captureId)) }
+        }
 
     // Padrón
     suspend fun roster(): TimeClockRoster = apiCall { client.get("time-clock/roster") }

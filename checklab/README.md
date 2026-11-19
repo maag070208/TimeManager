@@ -53,10 +53,11 @@ permite (mismos permisos que la web) y cada ruta vuelve a validar el permiso.
 | `people/` | Personal completo (búsqueda/filtros/KPIs, alta y edición, cuenta con rol/contraseña/baja/reactivación, importación por pegado, historial con excepciones por persona) y ficha con pestañas Actividad/Documentos/Reloj/Datos, historial de checadas con mapa externo, descuentos, foto y tablero de expedientes; departamentos y actas administrativas |
 | `schedules/` | Horarios (editor semanal) y asignación |
 | `payroll/` | Pre-nómina semanal por departamento con snapshot, cierre/reapertura, historial de cierres, puestos de nómina, configuración de nómina y asignación de personal (CSV/resumen compartido en vez de PDF) |
-| `clocks/` | Relojes (dashboard, alta/edición/baja, importación por rango, personas y tarjetas, vinculación con sugerencias, padrón e inspección de solo lectura) y Asistencias del admin (periodo día/semana/quincena/mes, 7 vistas, filtros, rejilla por persona con entrada/comida/regreso/salida, detalle del día con sesiones, export CSV y resumen compartido) |
+| `clocks/` | Relojes (dashboard, alta/edición/baja, importación por rango, personas y tarjetas, vinculación con sugerencias, padrón, inspección de solo lectura y **huellas por persona** con la estación) y Asistencias del admin (periodo día/semana/quincena/mes, 7 vistas, filtros, rejilla por persona con entrada/comida/regreso/salida, detalle del día con sesiones, filtro desde el inicio, export CSV, **PDF del periodo** y resumen compartido) |
 | `settings/` | Acuerdos de jornada (los 4 temas: jornada, forma de registro con firma patronal, correcciones de checadas con aprobación/rechazo e historial, aviso de privacidad), configuración del sistema, teletrabajo NOM-037, roles y auditoría |
 | `platform/` | **Solo app interna**: consola de plataforma (clientes con alta/ficha/estado/plan/canales/pagos, planes con alta/edición/baja, operar cliente con auditoría y banner "Operando X · Salir") |
-| `auth/` | Login (dos apps: con código de empresa o sin él), cambio de contraseña y Mi perfil con la credencial y su QR (mismo JSON v2 que la web, librería [qrose](https://github.com/alexzhirkevich/qrose)) |
+| `auth/` | Login (dos apps: con código de empresa o sin él), **2FA TOTP del equipo de plataforma** (enrolar con QR + códigos de respaldo, verificar en el login, ajustes de seguridad en Mi perfil), cambio de contraseña y Mi perfil con la credencial y su QR (mismo JSON v2 que la web, librería [qrose](https://github.com/alexzhirkevich/qrose)) |
+| `core/files`, `core/pdf`, `core/share` | Selector de archivos/fotos nativo (Android `OpenDocument`, iOS `UIDocumentPicker`/`PHPicker`), generación de PDF del reporte de Asistencias (Android `PdfDocument`, iOS UIKit) y compartir archivos (FileProvider / `UIActivityViewController`) además de texto |
 
 Pantalla de arranque navy nativa en Android (`Theme.CheckLab`) e iOS (`UILaunchScreen` +
 `LaunchBackground`), seguida del splash de Compose.
@@ -64,11 +65,15 @@ Pantalla de arranque navy nativa en Android (`Theme.CheckLab`) e iOS (`UILaunchS
 CI: los jobs `app-android` (pruebas + APK debug de las dos variantes) y `app-ios` (pruebas +
 `xcodebuild` de los dos targets) de `.github/workflows/ci.yml`.
 
-Pendiente: mapa nativo (hoy abre el mapa externo), push FCM/APNs, selector de archivos nativo
-(importar `.xlsx` y subir foto/documentos del expediente), PDF nativo del reporte de Asistencias
-(hoy se comparte CSV y resumen en texto), alta de cargos y branding/módulos por cliente en la
-consola, filtro de Asistencias por estado desde el inicio, Lottie en el splash, traducción al inglés
-y screenshot tests. Biometría (huellas) y alta/baja de personas del sistema en el reloj también quedan pendientes. Ver la tabla de estado en
+Pendiente: mapa nativo (hoy abre el mapa externo), push FCM/APNs, Lottie en el splash, traducción
+al inglés y screenshot tests. De la ronda de cierre de pendientes quedan detalles menores: subir el
+logo del cliente desde la consola (no hay endpoint de subida; hoy solo lectura), cámara directa para
+la foto del empleado (se elige de galería/archivos), editar monto/cancelar cargos y fecha de pago
+(la consola registra, marca pagado al momento y edita notas), abrir el PDF de Asistencias en un
+visor real (no verificable sin dispositivo), `.xls` antiguo en la importación (solo `.xlsx`) y
+borrado de huellas individuales (el API solo captura/aplica/consulta). El 2FA TOTP obligatorio del
+equipo de plataforma está implementado en API, web y app interna (ver
+[docs/modules/auth.md](../docs/modules/auth.md)). Ver la tabla de estado en
 [docs/PLAN_PARIDAD_WEB_APP.md](docs/PLAN_PARIDAD_WEB_APP.md).
 
 ### Fase 0

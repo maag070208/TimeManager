@@ -2,11 +2,18 @@ package com.axzydev.checklab.clocks
 
 import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.approvals.ListViewModel
+import com.axzydev.checklab.auth.TenantInfo
 import com.axzydev.checklab.core.network.ApiException
+import com.axzydev.checklab.core.pdf.pdfLayout
+import com.axzydev.checklab.core.pdf.renderPdf
+import com.axzydev.checklab.core.share.FileSharePayload
 import com.axzydev.checklab.core.share.SharePayload
 import com.axzydev.checklab.home.Slot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +44,7 @@ data class AttendanceShareState(
     val seq: Int = 0,
     val busy: Boolean = false,
     val payload: SharePayload? = null,
+    val file: FileSharePayload? = null,
     val error: String? = null,
 )
 
@@ -49,6 +57,7 @@ data class AttendanceShareState(
 class AttendanceViewModel(
     private val api: AttendanceApi,
     private val today: () -> LocalDate,
+    private val tenant: () -> TenantInfo? = { null },
 ) : ListViewModel<AttendanceData>() {
     var period: String = "WEEK"
         private set
@@ -76,6 +85,7 @@ class AttendanceViewModel(
     private var appending = false
 
     override suspend fun fetch(): AttendanceData {
+        applyRequestedView()
         val wasAppending = appending
         try {
             return coroutineScope {
@@ -108,6 +118,15 @@ class AttendanceViewModel(
         } finally {
             appending = false
         }
+    }
+
+    /** Aplica (una sola vez) la vista pedida desde el inicio y limpia el intento. */
+    private fun applyRequestedView() {
+        val requested = AttendanceIntent.consume()?.code ?: return
+        if (view == requested) return
+        view = requested
+        page = 1
+        appending = false
     }
 
     fun setPeriod(value: String) {
@@ -208,6 +227,52 @@ class AttendanceViewModel(
         )
     }
 
+    /** PDF real del periodo: arma el contenido con los filtros vigentes y lo dibuja nativo. */
+    fun sharePdf() {
+        if (_share.value.busy) return
+        _share.value = AttendanceShareState(seq = _share.value.seq, busy = true)
+        viewModelScope.launch {
+            try {
+                val filters = attendanceFilters(period, date, view, departmentId, query, includeInactive)
+                val full = api.page(1, PDF_PEOPLE_LIMIT, filters)
+                val truncated = if (full.total > full.data.size) {
+                    "Mostrando ${full.data.size} de ${full.total} personas con estos filtros."
+                } else {
+                    null
+                }
+                val report = attendancePdfReport(
+                    rows = full.data,
+                    summary = full.summary,
+                    period = period,
+                    view = view,
+                    client = tenant()?.name ?: "Mi empresa",
+                    generatedAt = pdfGeneratedAt(full.summary.range.timezone),
+                    truncatedNote = truncated,
+                )
+                val bytes = withContext(Dispatchers.Default) { renderPdf(pdfLayout(report)) }
+                val payload = FileSharePayload(
+                    fileName = attendancePdfFileName(period, date),
+                    bytes = bytes,
+                    mimeType = "application/pdf",
+                    subject = "Asistencias ${periodName(period)}",
+                )
+                _share.update { it.copy(busy = false, file = payload, seq = it.seq + 1) }
+            } catch (e: ApiException) {
+                _share.update { it.copy(busy = false, error = e.message, seq = it.seq + 1) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _share.update {
+                    it.copy(
+                        busy = false,
+                        error = "No se pudo generar el PDF: ${e.message ?: "intenta de nuevo."}",
+                        seq = it.seq + 1,
+                    )
+                }
+            }
+        }
+    }
+
     fun clearShare() {
         _share.value = AttendanceShareState(seq = _share.value.seq)
     }
@@ -232,3 +297,6 @@ class AttendanceViewModel(
     private fun departmentName(): String? =
         _departments.value.firstOrNull { it.id == departmentId }?.name
 }
+
+/** Tope del API para una página de la tabla (el PDF lleva a todas las personas del filtro). */
+private const val PDF_PEOPLE_LIMIT = 200

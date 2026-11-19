@@ -16,6 +16,7 @@ val relojesAdminModule = module {
     viewModel { ClockEmployeesViewModel(get(), get<SessionRepository>()::tenantTimezone) }
     viewModel { ClockRosterViewModel(get(), get<SessionRepository>()::tenantTimezone) }
     viewModel { ClockInspectViewModel(get(), get<SessionRepository>()::tenantTimezone) }
+    viewModel { ClockFingerprintViewModel(get()) }
 }
 
 /** Zona del cliente de la sesión para pintar fechas (la misma que usan los reportes). */

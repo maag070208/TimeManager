@@ -13,8 +13,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -236,6 +238,90 @@ class TenantsApiTest {
                     admin = TenantAdminInput(name = "Ana", username = "ana.altamira"),
                 ),
             )
+        }
+        assertEquals("TENANT_SLUG_TAKEN", e.code)
+        assertEquals("Ese código de empresa ya está en uso.", e.message)
+    }
+
+    @Test
+    fun elCargoConNotasSeMandaComoLoEsperaElApi() = runTest {
+        val api = api()
+        api.createPayment(
+            "t-altamira",
+            TenantPaymentInput(
+                concept = "Suscripción mensual",
+                period = "2026-12",
+                amount = 500.0,
+                dueDate = "2026-12-15",
+                notes = "Factura A-12",
+            ),
+        )
+        val mock = lastMock!!
+        assertEquals(HttpMethod.Post, mock.last.method)
+        assertEquals("tenants/t-altamira/payments", mock.last.route)
+        val body = mock.last.bodyJson()
+        assertEquals(JsonPrimitive("Factura A-12"), body["notes"])
+        assertEquals(500.0, body["amount"]?.jsonPrimitive?.double)
+        assertEquals(JsonPrimitive("2026-12-15"), body["dueDate"])
+    }
+
+    @Test
+    fun editarLaNotaDeUnCargoMandaSoloLasNotas() = runTest {
+        api().updatePaymentNotes("t-altamira", "pay1", "  Transferencia  ")
+        val mock = lastMock!!
+        assertEquals(HttpMethod.Patch, mock.last.method)
+        assertEquals("tenants/t-altamira/payments/pay1", mock.last.route)
+        assertEquals("""{"notes":"Transferencia"}""", mock.last.bodyText())
+    }
+
+    @Test
+    fun quitarLaNotaMandaNullExplicito() = runTest {
+        api().updatePaymentNotes("t-altamira", "pay1", "   ")
+        assertEquals("""{"notes":null}""", lastMock!!.last.bodyText())
+    }
+
+    @Test
+    fun elPatchDeDatosMandaSoloLoQueCambio() = runTest {
+        val api = api()
+        val tenant = api.get("t-altamira")
+        val draft = ClientDataDraft(
+            name = tenant.name,
+            slug = "altamira-norte",
+            timezone = tenant.timezone,
+            emailFrom = "pagos@altamira.test",
+            brandColor = "#0E9F6E",
+        )
+        api.updateData(tenant.id, clientDataBody(draft, tenant))
+        val mock = lastMock!!
+        assertEquals(HttpMethod.Patch, mock.last.method)
+        assertEquals("tenants/t-altamira", mock.last.route)
+        val body = mock.last.bodyJson()
+        assertEquals(setOf("slug", "emailFrom", "brandColor"), body.keys)
+        assertEquals(JsonPrimitive("altamira-norte"), body["slug"])
+        assertEquals(JsonPrimitive("pagos@altamira.test"), body["emailFrom"])
+        assertEquals(JsonPrimitive("#0E9F6E"), body["brandColor"])
+    }
+
+    @Test
+    fun quitarElBrandingMandaNullExplicito() = runTest {
+        val api = api()
+        val tenant = api.get("t-altamira").copy(emailFrom = "rh@altamira.test", brandColor = "#1D2636")
+        val draft = tenant.toDataDraft().copy(emailFrom = "", brandColor = "")
+        api.updateData(tenant.id, clientDataBody(draft, tenant))
+        assertEquals("""{"emailFrom":null,"brandColor":null}""", lastMock!!.last.bodyText())
+    }
+
+    @Test
+    fun losModulosApagadosSeGuardanComoListaCompleta() = runTest {
+        api().update("t-altamira", TenantUpdateInput(disabledModules = listOf("telework", "payroll")))
+        assertEquals("""{"disabledModules":["telework","payroll"]}""", lastMock!!.last.bodyText())
+    }
+
+    @Test
+    fun elSlugRepetidoAlEditarLlegaConSuCodigo() = runTest {
+        val mock = MockApi { fail(409, "TENANT_SLUG_TAKEN", "Ese código de empresa ya está en uso.") }
+        val e = assertFailsWith<ApiException> {
+            TenantsApi(mock.client).updateData("t-altamira", buildJsonObject { put("slug", "otro") })
         }
         assertEquals("TENANT_SLUG_TAKEN", e.code)
         assertEquals("Ese código de empresa ya está en uso.", e.message)

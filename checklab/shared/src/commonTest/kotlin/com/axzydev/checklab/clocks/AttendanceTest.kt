@@ -48,7 +48,7 @@ private fun attendanceMock(): MockApi =
         }
     }
 
-private fun attendanceVm(api: MockApi) = AttendanceViewModel(AttendanceApi(api.client)) { LocalDate(2026, 11, 5) }
+private fun attendanceVm(api: MockApi) = AttendanceViewModel(AttendanceApi(api.client), { LocalDate(2026, 11, 5) }) { null }
 
 /** Última petición de la tabla (las de departamentos y export van por otra ruta). */
 private fun MockApi.lastPage() = requests.last { it.route == "schedules/attendance/time-clock" }

@@ -1,5 +1,6 @@
 package com.axzydev.checklab.people
 
+import com.axzydev.checklab.core.files.PickedFile
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.network.apiCall
 import com.axzydev.checklab.core.network.apiCallUnit
@@ -7,6 +8,8 @@ import com.axzydev.checklab.core.network.networkFailure
 import com.axzydev.checklab.core.network.throwIfError
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
@@ -14,6 +17,8 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsBytes
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -363,6 +368,10 @@ data class DiscountsBody(val discounts: List<EmployeeDiscount>)
 @Serializable
 data class DeactivateBody(val reason: String, val notifyUser: Boolean)
 
+/** Respuesta de `POST /hr/:id/photo` (ruta firmada de la foto nueva). */
+@Serializable
+data class PhotoUpload(val photoUrl: String? = null)
+
 /** Número de resultados de la carga masiva, con el formato que devuelve la web. */
 @Serializable
 data class ImportResult(
@@ -490,6 +499,38 @@ class PeopleApi(private val client: HttpClient) {
                 com.axzydev.checklab.core.network.SupportCode.UNEXPECTED,
             )
         }
+    }
+
+    /** Importación masiva real: `POST /users/import` (multipart, campo `file`). */
+    suspend fun importUsers(file: PickedFile): ImportResult = apiCall {
+        client.post("users/import") { setBody(fileBody("file", file)) }
+    }
+
+    /** Foto del expediente: `POST /hr/:id/photo` (multipart, campo `file`). */
+    suspend fun uploadPhoto(id: String, file: PickedFile): PhotoUpload = apiCall {
+        client.post("hr/$id/photo") { setBody(fileBody("file", file)) }
+    }
+
+    /** Documento del expediente: `POST /hr/:id/documents` (multipart: `file` + `documentTypeId`). */
+    suspend fun uploadDocument(id: String, documentTypeId: String, file: PickedFile): EmployeeDocument = apiCall {
+        client.post("hr/$id/documents") {
+            setBody(
+                MultiPartFormDataContent(
+                    formData {
+                        append("documentTypeId", documentTypeId)
+                        append("file", file.bytes, fileHeaders(file))
+                    },
+                ),
+            )
+        }
+    }
+
+    private fun fileBody(field: String, file: PickedFile): MultiPartFormDataContent =
+        MultiPartFormDataContent(formData { append(field, file.bytes, fileHeaders(file)) })
+
+    private fun fileHeaders(file: PickedFile): Headers = Headers.build {
+        append(HttpHeaders.ContentType, file.mime.ifBlank { "application/octet-stream" })
+        append(HttpHeaders.ContentDisposition, "filename=\"${file.name.replace("\"", "")}\"")
     }
 
     suspend fun departments(): List<Department> = apiCall { client.get("departments") }

@@ -168,6 +168,11 @@ class TenantsApi(private val client: HttpClient) {
         client.patch("tenants/$id") { setBody(buildJsonObject { put("planId", JsonNull) }) }
     }
 
+    /** PATCH de datos y marca con cuerpo explícito (`clientDataBody`): el branding vacío viaja como `null`. */
+    suspend fun updateData(id: String, body: JsonObject): Tenant = apiCall {
+        client.patch("tenants/$id") { setBody(body) }
+    }
+
     suspend fun payments(id: String): TenantPayments = apiCall { client.get("tenants/$id/payments") }
 
     suspend fun createPayment(id: String, input: TenantPaymentInput): TenantPayment = apiCall {
@@ -176,6 +181,11 @@ class TenantsApi(private val client: HttpClient) {
 
     suspend fun updatePayment(id: String, paymentId: String, input: TenantPaymentPatch): TenantPayment = apiCall {
         client.patch("tenants/$id/payments/$paymentId") { setBody(input) }
+    }
+
+    /** Edita solo las notas de un cargo; en blanco se manda `null` para quitarlas. */
+    suspend fun updatePaymentNotes(id: String, paymentId: String, notes: String): TenantPayment = apiCall {
+        client.patch("tenants/$id/payments/$paymentId") { setBody(paymentNotesBody(notes)) }
     }
 
     /** "Entrar como cliente": deja el evento de auditoría `TENANT_IMPERSONATED`. */
@@ -196,4 +206,10 @@ internal fun tenantCreateBody(input: TenantCreateInput): JsonObject = buildJsonO
         if (input.admin.email == null) put("email", JsonNull) else put("email", input.admin.email)
         input.admin.password?.takeIf { it.isNotBlank() }?.let { put("password", it) }
     }
+}
+
+/** Cuerpo para editar solo las notas de un cargo: en blanco se quita (`notes: null`). */
+internal fun paymentNotesBody(notes: String): JsonObject = buildJsonObject {
+    val clean = notes.trim()
+    if (clean.isEmpty()) put("notes", JsonNull) else put("notes", clean)
 }

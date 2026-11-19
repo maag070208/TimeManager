@@ -22,6 +22,15 @@ hoy tiene unas 17 pantallas de ~30 y casi todas de solo lectura.
 | 3F | Configuración del sistema por tabs con guardado, teletrabajo NOM-037 (registros, checklist, política), roles, auditoría con filtros y detalle; pre-nómina (snapshot, cierre/reapertura, historial, CSV), config de nómina y asignación de puestos, tiempo extra por periodo con constancia semanal LFT | Hecho |
 | 3G | Inicio del admin: KPIs, asistencia de hoy, pendientes con acción, accesos rápidos y fechas próximas | Hecho · filtro de Asistencias por estado pendiente |
 
+**Ronda de cierre de pendientes (2026-11-19):** cerrados el PDF nativo de Asistencias, el selector de
+archivos nativo (importar `.xlsx`, subir foto y documentos), el filtro de Asistencias por vista desde
+el inicio, la alta de cargos y edición de datos/marca/módulos del cliente en la consola, la biometría
+del reloj (huellas por persona) y el **2FA TOTP obligatorio del equipo de plataforma** (API, web y
+app interna; ver [`docs/modules/auth.md`](../../docs/modules/auth.md)). Detalles menores que siguen
+abiertos: subir el logo del cliente desde la consola (el API no tiene endpoint de subida), cámara
+directa para la foto, editar monto/cancelar cargos y fecha de pago, `.xls` antiguo, borrado
+individual de huellas (sin endpoint) y abrir el PDF en un visor real (requiere dispositivo).
+
 Fuera de alcance y pendiente (como en el README): mapa nativo, push FCM/APNs, inglés y screenshot
 tests.
 

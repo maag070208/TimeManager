@@ -4,6 +4,10 @@ import com.axzydev.checklab.auth.Me
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.tenancy.TenantContext
 import com.axzydev.checklab.core.tenancy.TenantSummary
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
@@ -283,3 +287,142 @@ fun Plan.toDraft(): PlanDraft = PlanDraft(
     clockLimit = clockLimit.toString(),
     monthlyPrice = planPrice(monthlyPrice)?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }.orEmpty(),
 )
+
+// ── Módulos por cliente (plataforma los enciende y apaga) ─────────────────
+
+/** Un módulo que la plataforma puede apagar por cliente (`web/src/shared/lib/tenant-modules.ts`). */
+data class TenantModule(val id: String, val label: String, val description: String, val group: String)
+
+val TENANT_MODULE_GROUPS = listOf("Operación", "Nómina y cumplimiento", "Administración")
+
+val TENANT_MODULES = listOf(
+    TenantModule("employees", "Personal y expedientes", "Personal, departamentos, subáreas, expedientes y reportes.", "Operación"),
+    TenantModule("attendance", "Asistencia y relojes", "Checadas, reportes, roster, relojes y vinculación.", "Operación"),
+    TenantModule("schedules", "Horarios y tiempo extra", "Horarios, asignación, tiempo extra e historial de pre-nómina.", "Operación"),
+    TenantModule("payroll", "Nómina", "Configuración de nómina, perfiles y cálculo.", "Nómina y cumplimiento"),
+    TenantModule("leave", "Vacaciones y permisos", "Solicitudes, aprobación y tipos de permiso.", "Operación"),
+    TenantModule("agreements", "Acuerdos con el personal", "Jornada acordada (art. 58) y forma de registro.", "Nómina y cumplimiento"),
+    TenantModule("telework", "Teletrabajo NOM-037", "Política, teletrabajadores, checklists y desconexión.", "Operación"),
+    TenantModule("settings", "Configuración del cliente", "Semana, tolerancias, límites y checada web.", "Administración"),
+    TenantModule("roles", "Roles y permisos", "Roles, matriz de permisos y políticas.", "Administración"),
+    TenantModule("notifications", "Notificaciones", "Centro de avisos y alertas.", "Administración"),
+)
+
+fun isModuleDisabled(disabled: List<String>, moduleId: String): Boolean = moduleId in disabled
+
+/** Alterna un módulo; conserva los ids que la app no conoce para no borrarlos al guardar. */
+fun moduleNext(disabled: List<String>, moduleId: String): List<String> =
+    if (moduleId in disabled) disabled.filter { it != moduleId } else disabled + moduleId
+
+fun activeModuleCount(disabled: List<String>): Int = TENANT_MODULES.count { it.id !in disabled }
+
+// ── Datos y marca del cliente ─────────────────────────────────────────────
+
+private val BRAND_COLOR_PATTERN = Regex("^#[0-9a-fA-F]{6}$")
+
+/** Mismo formato que `BrandColorSchema` del API (`#RRGGBB`). */
+fun isValidBrandColor(value: String): Boolean = BRAND_COLOR_PATTERN.matches(value.trim())
+
+/** Mismo formato que `EmailFromSchema` del API. */
+fun isValidEmailFrom(value: String): Boolean {
+    val email = value.trim()
+    return email.length in 3..320 && EMAIL_PATTERN.matches(email)
+}
+
+/** Datos y marca del cliente en edición; correo y color vacíos = quitarlos. */
+data class ClientDataDraft(
+    val name: String = "",
+    val slug: String = "",
+    val timezone: String = MX_TIMEZONES.first(),
+    val emailFrom: String = "",
+    val brandColor: String = "",
+)
+
+fun Tenant.toDataDraft(): ClientDataDraft = ClientDataDraft(
+    name = name,
+    slug = slug,
+    timezone = timezone.ifBlank { MX_TIMEZONES.first() },
+    emailFrom = emailFrom.orEmpty(),
+    brandColor = brandColor.orEmpty(),
+)
+
+/** Primer problema de los datos del cliente con las reglas del API; `null` cuando se puede enviar. */
+fun clientDataProblem(draft: ClientDataDraft): String? = when {
+    draft.name.trim().length !in 2..120 -> "Escribe el nombre del cliente (entre 2 y 120 caracteres)."
+    !isValidSlug(draft.slug.trim()) -> "El código de empresa usa minúsculas, números y guiones; no puede ser una palabra reservada."
+    draft.emailFrom.isNotBlank() && !isValidEmailFrom(draft.emailFrom) -> "Revisa el correo del remitente propio."
+    draft.brandColor.isNotBlank() && !isValidBrandColor(draft.brandColor) -> "El color de marca va como #RRGGBB (por ejemplo #1D2636)."
+    else -> null
+}
+
+/** Cuerpo del PATCH de datos: solo lo que cambió; correo o color vacíos se mandan `null` (quita el branding). */
+internal fun clientDataBody(draft: ClientDataDraft, tenant: Tenant): JsonObject = buildJsonObject {
+    val name = draft.name.trim()
+    if (name != tenant.name) put("name", name)
+    val slug = draft.slug.trim()
+    if (slug != tenant.slug) put("slug", slug)
+    if (draft.timezone != tenant.timezone) put("timezone", draft.timezone)
+    val email = draft.emailFrom.trim()
+    if (email != tenant.emailFrom.orEmpty()) {
+        if (email.isEmpty()) put("emailFrom", JsonNull) else put("emailFrom", email)
+    }
+    val color = draft.brandColor.trim()
+    if (!color.equals(tenant.brandColor.orEmpty(), ignoreCase = true)) {
+        if (color.isEmpty()) put("brandColor", JsonNull) else put("brandColor", color)
+    }
+}
+
+/** `true` si el borrador cambia algún dato del cliente. */
+fun clientDataChanged(draft: ClientDataDraft, tenant: Tenant): Boolean = clientDataBody(draft, tenant).isNotEmpty()
+
+// ── Cargos y pagos del cliente ────────────────────────────────────────────
+
+private val PERIOD_PATTERN = Regex("^\\d{4}-\\d{2}$")
+private val PAYMENT_DATE_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+
+/** Alta de cargo en curso; los campos van como texto porque así se capturan. */
+data class PaymentDraft(
+    val concept: String = "Suscripción mensual",
+    val period: String = "",
+    val amount: String = "",
+    val dueDate: String = "",
+    val notes: String = "",
+)
+
+/** Borrador con el periodo y el vencimiento de hoy ya propuestos. */
+fun paymentDraft(today: String): PaymentDraft = PaymentDraft(period = currentPeriod(today), dueDate = today)
+
+/** `AAAA-MM` de la fecha de hoy en la zona del cliente. */
+fun currentPeriod(today: String): String = today.take(7)
+
+fun paymentDraftProblem(draft: PaymentDraft): String? = when {
+    draft.concept.trim().length !in 3..120 -> "Escribe el concepto del cargo (entre 3 y 120 caracteres)."
+    !PERIOD_PATTERN.matches(draft.period.trim()) -> "El periodo va como AAAA-MM (por ejemplo 2026-11)."
+    (draft.amount.replace(',', '.').toDoubleOrNull() ?: 0.0) <= 0.0 -> "El monto debe ser mayor que cero."
+    !PAYMENT_DATE_PATTERN.matches(draft.dueDate.trim()) -> "Elige la fecha de vencimiento."
+    draft.notes.trim().length > 500 -> "Las notas no pueden pasar de 500 caracteres."
+    else -> null
+}
+
+fun paymentDraftInput(draft: PaymentDraft): TenantPaymentInput = TenantPaymentInput(
+    concept = draft.concept.trim(),
+    period = draft.period.trim(),
+    amount = draft.amount.replace(',', '.').toDoubleOrNull() ?: 0.0,
+    dueDate = draft.dueDate.trim(),
+    notes = draft.notes.trim().ifBlank { null },
+)
+
+fun paymentNotesProblem(notes: String): String? =
+    if (notes.trim().length > 500) "Las notas no pueden pasar de 500 caracteres." else null
+
+/** Un cargo sin pagar cuya fecha de vencimiento ya pasó (o que el API marcó vencido). */
+fun paymentOverdue(payment: TenantPayment, today: String): Boolean =
+    payment.status != PAYMENT_PAID && payment.status != PAYMENT_CANCELLED &&
+        (payment.status == PAYMENT_OVERDUE || payment.dueDate.take(10) < today)
+
+/** Estado a mostrar en el kardex: pendiente vencido se enseña como vencido. */
+fun paymentDisplayStatus(payment: TenantPayment, today: String): String =
+    if (paymentOverdue(payment, today)) PAYMENT_OVERDUE else payment.status
+
+fun overdueTotal(payments: TenantPayments, today: String): Double =
+    payments.rows.filter { paymentOverdue(it, today) }.sumOf { it.amount }

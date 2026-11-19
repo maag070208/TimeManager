@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.auth.Me
+import com.axzydev.checklab.core.files.DOCUMENT_MIME_TYPES
+import com.axzydev.checklab.core.files.IMAGE_MIME_TYPES
+import com.axzydev.checklab.core.files.rememberFilePicker
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.time.dateTimeInZone
 import com.axzydev.checklab.core.time.tenantToday
@@ -180,6 +183,47 @@ class EmployeeViewModel(private val api: PeopleApi) : ViewModel() {
         }
     }
 
+    /** Sube la foto del expediente y recarga la ficha para mostrar la nueva. */
+    fun uploadPhoto(file: com.axzydev.checklab.core.files.PickedFile) {
+        if (id.isBlank() || _state.value.busy) return
+        val problem = photoUploadProblem(file)
+        if (problem != null) {
+            _state.update { it.copy(error = problem) }
+            return
+        }
+        _state.update { it.copy(busy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            try {
+                api.uploadPhoto(id, file)
+                val profile = api.profile(id)
+                _state.update { it.copy(busy = false, profile = profile, notice = "Foto actualizada.") }
+            } catch (e: ApiException) {
+                _state.update { it.copy(busy = false, error = e.message) }
+            }
+        }
+    }
+
+    /** Sube un documento al tipo elegido del expediente. */
+    fun uploadDocument(documentTypeId: String, file: com.axzydev.checklab.core.files.PickedFile) {
+        if (id.isBlank() || _state.value.busy) return
+        val problem = documentUploadProblem(file)
+        if (problem != null) {
+            _state.update { it.copy(error = problem) }
+            return
+        }
+        _state.update { it.copy(busy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            try {
+                val document = api.uploadDocument(id, documentTypeId, file)
+                _state.update {
+                    it.copy(busy = false, notice = "Documento subido.", documents = listOf(document) + it.documents)
+                }
+            } catch (e: ApiException) {
+                _state.update { it.copy(busy = false, error = e.message) }
+            }
+        }
+    }
+
     fun saveProfile(input: ProfileUpdate, discounts: List<EmployeeDiscount>, onSaved: () -> Unit) {
         if (id.isBlank() || _state.value.busy) return
         _state.update { it.copy(busy = true, error = null, notice = null) }
@@ -239,11 +283,20 @@ fun ColumnScope.EmployeeDetailContent(
     val state by vm.state.collectAsState()
     var tab by rememberSaveable(id) { mutableStateOf(0) }
     var askDeactivate by rememberSaveable { mutableStateOf(false) }
+    var photoProblem by remember { mutableStateOf<String?>(null) }
+    val openPhotoPicker = rememberFilePicker(IMAGE_MIME_TYPES) { file ->
+        if (file != null) {
+            val problem = photoUploadProblem(file)
+            photoProblem = problem
+            if (problem == null) vm.uploadPhoto(file)
+        }
+    }
     LaunchedEffect(id) { vm.setTimezone(timezone); vm.open(id) }
 
     LinkButton("‹ Volver al personal", onBack)
     state.notice?.let { Notice(it, error = false) }
     state.error?.let { Notice(it) }
+    photoProblem?.let { Notice(it) }
     if (state.error != null && state.profile == null) SecondaryButton("Reintentar", vm::refresh)
     if (state.loading && state.profile == null) {
         CardSkeleton(Modifier.fillMaxWidth())
@@ -262,7 +315,7 @@ fun ColumnScope.EmployeeDetailContent(
     val canPunch = allowed(me, "time_clock.view")
     val canDeactivate = allowed(me, "hr.records", fallback = true) || allowed(me, "users.edit")
 
-    EmployeeHeader(profile, canEdit, canAccount, canHistory, onEditProfile, onAccount, onHistory)
+    EmployeeHeader(profile, canEdit, canAccount, canHistory, onEditProfile, onAccount, onHistory, onChangePhoto = { photoProblem = null; openPhotoPicker() })
     state.overview?.let { o ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Kpi("Documentos", "${o.summary.documents}", Modifier.weight(1f))
@@ -309,6 +362,7 @@ private fun ColumnScope.EmployeeHeader(
     onEditProfile: () -> Unit,
     onAccount: () -> Unit,
     onHistory: () -> Unit,
+    onChangePhoto: () -> Unit,
 ) {
     BentoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -330,11 +384,12 @@ private fun ColumnScope.EmployeeHeader(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canEdit) SmallLink("Cambiar foto", onClick = onChangePhoto)
             if (canEdit) SmallLink("Editar datos", onClick = onEditProfile)
             if (canAccount) SmallLink("Cuenta", onClick = onAccount)
             if (canHistory) SmallLink("Historial", onClick = onHistory)
         }
-        Text("La foto se muestra; cambiarla requiere selector de archivos nativo (pendiente).", color = Brand.Muted, fontSize = 11.5.sp)
+        Text("Foto: JPG, PNG o WEBP, máximo 10 MB.", color = Brand.Muted, fontSize = 11.5.sp)
     }
 }
 
@@ -384,6 +439,17 @@ private fun ColumnScope.ActivityTab(state: EmployeeState, vm: EmployeeViewModel,
 private fun ColumnScope.DocumentsTab(state: EmployeeState, vm: EmployeeViewModel) {
     val uri = LocalUriHandler.current
     val delivered = state.documents.groupBy { it.documentTypeId }
+    var uploadType by remember { mutableStateOf<DocumentType?>(null) }
+    var documentProblem by remember { mutableStateOf<String?>(null) }
+    val openDocumentPicker = rememberFilePicker(DOCUMENT_MIME_TYPES) { file ->
+        val type = uploadType
+        uploadType = null
+        if (file != null && type != null) {
+            val problem = documentUploadProblem(file)
+            documentProblem = problem
+            if (problem == null) vm.uploadDocument(type.id, file)
+        }
+    }
     BentoCard(Modifier.fillMaxWidth()) {
         Eyebrow("Documentos del expediente")
         if (state.documentTypes.isEmpty()) Text("El catálogo de documentos está vacío.", color = Brand.Muted)
@@ -399,6 +465,7 @@ private fun ColumnScope.DocumentsTab(state: EmployeeState, vm: EmployeeViewModel
                     )
                 }
                 if (type.required) Pill("Obligatorio", Brand.Rose, Brand.RoseSoft)
+                SmallLink("Subir") { uploadType = type; documentProblem = null; openDocumentPicker() }
             }
             files.forEach { file ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -411,7 +478,8 @@ private fun ColumnScope.DocumentsTab(state: EmployeeState, vm: EmployeeViewModel
                 }
             }
         }
-        PendingNotice("Subir documentos requiere selector de archivos nativo; queda pendiente. Mientras tanto, documenta la carga desde el expediente de la web.")
+        documentProblem?.let { Notice(it) }
+        Text("Puedes subir PDF o imagen (JPG, PNG, WEBP), máximo 15 MB.", color = Brand.Muted, fontSize = 11.5.sp)
     }
 }
 

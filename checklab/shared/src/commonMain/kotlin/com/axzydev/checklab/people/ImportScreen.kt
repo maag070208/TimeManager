@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.axzydev.checklab.core.files.MAX_UPLOAD_BYTES
+import com.axzydev.checklab.core.files.PickedFile
+import com.axzydev.checklab.core.files.XLSX_MIME_TYPES
+import com.axzydev.checklab.core.files.humanFileSize
+import com.axzydev.checklab.core.files.rememberFilePicker
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.design.BentoCard
 import com.axzydev.checklab.design.Brand
@@ -26,6 +31,7 @@ import com.axzydev.checklab.design.LinkButton
 import com.axzydev.checklab.design.Notice
 import com.axzydev.checklab.design.Pill
 import com.axzydev.checklab.design.PrimaryButton
+import com.axzydev.checklab.design.SecondaryButton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,10 +46,9 @@ data class ImportState(
 )
 
 /**
- * Carga masiva con el mismo formato de tres columnas de la plantilla web
- * (`Nombre del empleado, Nombre de usuario, Contraseña`). La app no puede leer
- * `.xlsx` sin selector de archivos nativo, así que el archivo se pega como
- * texto y cada fila se crea con `POST /users`.
+ * Carga masiva: sube el `.xlsx` real a `POST /users/import` (mismo endpoint y
+ * formato de tres columnas que la web). El pegado de filas queda como
+ * alternativa y crea una persona por fila con `POST /users`.
  */
 class ImportViewModel(private val api: PeopleApi) : ViewModel() {
     private val _state = MutableStateFlow(ImportState())
@@ -83,6 +88,26 @@ class ImportViewModel(private val api: PeopleApi) : ViewModel() {
         }
     }
 
+    /** Sube el archivo .xlsx y deja el resultado con creados/omitidos como la web. */
+    fun importFile(file: PickedFile, onImported: () -> Unit = {}) {
+        if (_state.value.busy) return
+        val problem = importFileProblem(file)
+        if (problem != null) {
+            _state.update { it.copy(error = problem) }
+            return
+        }
+        _state.update { it.copy(busy = true, error = null, result = null) }
+        viewModelScope.launch {
+            try {
+                val result = api.importUsers(file)
+                _state.update { it.copy(busy = false, result = result) }
+                onImported()
+            } catch (e: ApiException) {
+                _state.update { it.copy(busy = false, error = e.message) }
+            }
+        }
+    }
+
     fun dismiss() = _state.update { it.copy(error = null) }
 }
 
@@ -94,26 +119,42 @@ fun ColumnScope.ImportPeopleContent(
 ) {
     val state by vm.state.collectAsState()
     var text by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf<PickedFile?>(null) }
+    var pickProblem by remember { mutableStateOf<String?>(null) }
+    val openPicker = rememberFilePicker(XLSX_MIME_TYPES) { file ->
+        picked = file
+        pickProblem = importFileProblem(file)
+    }
 
     LinkButton("‹ Volver al personal", onBack)
     state.error?.let { Notice(it) }
     BentoCard(Modifier.fillMaxWidth()) {
         Eyebrow("Carga masiva de personal")
         Text(
-            "Mismo formato que la plantilla de la web: una fila por persona con tres columnas " +
-                "— Nombre del empleado, Nombre de usuario, Contraseña (mínimo 12 caracteres). " +
-                "La primera fila puede ser el encabezado.",
+            "Sube la plantilla .xlsx de la web: tres columnas — Nombre del empleado, Nombre de usuario, " +
+                "Contraseña (mínimo 12 caracteres). También puedes pegar las filas como texto, más abajo.",
             color = Brand.Muted,
             fontSize = 13.sp,
         )
         Text("Ejemplo:\nAna López, ana.lopez, Clave-Segura-2026\nLuis Pérez, luis.perez, Otra-Clave-2026", fontSize = 12.sp, color = Brand.Ink)
-        PendingNotice(
-            "La web sube el archivo .xlsx; en la app se pega el contenido como texto y cada fila se crea con " +
-                "POST /users. El selector de archivos nativo (para leer el .xlsx directamente) queda pendiente.",
+    }
+    BentoCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Archivo de Excel")
+        Text("Formato .xlsx, máximo ${humanFileSize(MAX_UPLOAD_BYTES.toLong())}.", color = Brand.Muted, fontSize = 12.sp)
+        picked?.let { file ->
+            Text("Elegido: ${file.name} · ${humanFileSize(file.sizeBytes)}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        }
+        pickProblem?.let { Notice(it) }
+        SecondaryButton("Elegir archivo .xlsx", openPicker)
+        PrimaryButton(
+            if (state.busy) "Importando…" else "Importar archivo",
+            { picked?.let { vm.importFile(it) { picked = null } } },
+            enabled = picked != null && pickProblem == null,
+            busy = state.busy,
         )
     }
     BentoCard(Modifier.fillMaxWidth()) {
-        Eyebrow("Filas a importar")
+        Eyebrow("Alternativa: pegar filas")
         LongField("Pega aquí las filas", text, { text = it })
         PrimaryButton(
             if (state.busy) "Importando…" else "Importar personas",
