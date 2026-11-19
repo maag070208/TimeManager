@@ -37,6 +37,24 @@ describe("login multi-tenant", () => {
     assert.equal(me.body?.photoUrl, null);
   });
 
+  test("la app de clientes no puede pedir el login de plataforma", async () => {
+    const response = await api("POST", "/auth/login", {
+      body: { username: "quien-sea", password: DEFAULT_PASSWORD },
+      headers: { "X-Client-Version": "app/1.0.0 (10000)" },
+    });
+    expectError(response, 403, "PLATFORM_LOGIN_WEB_ONLY", "login de plataforma desde la app de clientes");
+  });
+
+  test("la app interna entra sin empresa identificándose como plataforma", async () => {
+    const user = await createUser({ tenantId: null, role: "ADMIN" });
+    const response = await api("POST", "/auth/login", {
+      body: { username: user.username, password: DEFAULT_PASSWORD },
+      headers: { "X-Client-Version": "app/1.0.0 (10000)", "X-App-Variant": "platform" },
+    });
+    expectStatus(response, 200, "login de plataforma desde la app interna");
+    assert.ok(response.body?.token, "la app interna recibe su token");
+  });
+
   test("cliente: con slug entra el personal y la sesión trae su cliente", async () => {
     const tenant = await createTenant();
     const session = await clientSession("CLIENT_ADMIN", { tenant });

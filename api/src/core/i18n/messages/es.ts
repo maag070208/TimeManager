@@ -16,6 +16,7 @@ export const es = {
     ROLE_NOT_FOR_CLIENT: "El rol {{role}} es del equipo de CheckLab: no se puede dar a personal de un cliente",
     TENANT_NOT_FOUND: "Cliente no encontrado",
     TENANT_REQUIRED: "Esta operación requiere un cliente en contexto (entra como personal del cliente o elige un cliente)",
+    PLATFORM_LOGIN_WEB_ONLY: "El acceso del equipo CheckLab se hace desde la web o desde la app CheckLab Admin.",
     TENANT_SLUG_TAKEN: "Ya existe un cliente con el subdominio \"{{slug}}\"",
     TENANT_SUSPENDED: "El cliente está suspendido. Contacta a soporte.",
     PLAN_NOT_FOUND: "Plan no encontrado",

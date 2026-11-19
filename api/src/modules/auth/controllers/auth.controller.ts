@@ -2,12 +2,23 @@ import { Request, Response } from "express";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { ChangePasswordInputSchema, LoginInputSchema, RefreshInputSchema } from "../models/dto/auth.dto";
 import { AuthService } from "../services/auth.service";
+import { platformLoginAllowed } from "../services/platform-access";
 
 export class AuthController {
   constructor(private readonly service: AuthService) {}
 
   login = async (req: Request, res: Response) => {
     const { username, password, tenant } = LoginInputSchema.parse(req.body);
+    // El login sin empresa es de la plataforma: la app de clientes no lo pide.
+    if (
+      !platformLoginAllowed({
+        tenant,
+        clientVersion: req.headers["x-client-version"] as string | undefined,
+        appVariant: req.headers["x-app-variant"] as string | undefined,
+      })
+    ) {
+      throw new HttpError(403, "PLATFORM_LOGIN_WEB_ONLY");
+    }
     const result = await this.service.login(username, password, tenant);
     res.json(result);
   };

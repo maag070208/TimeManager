@@ -18,6 +18,7 @@ export const en: Messages = {
     ROLE_NOT_FOR_CLIENT: "The {{role}} role belongs to the CheckLab team: it cannot be given to a client's staff",
     TENANT_NOT_FOUND: "Client not found",
     TENANT_REQUIRED: "This operation requires a client context (sign in as client staff or pick a client)",
+    PLATFORM_LOGIN_WEB_ONLY: "CheckLab team access is done from the web or from the CheckLab Admin app.",
     TENANT_SLUG_TAKEN: "A client with the subdomain \"{{slug}}\" already exists",
     TENANT_SUSPENDED: "This client account is suspended. Contact support.",
     PLAN_NOT_FOUND: "Plan not found",
