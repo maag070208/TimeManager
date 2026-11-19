@@ -4,10 +4,21 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import { authApi } from "../api/userApi";
-import type { AuthMe, AuthUser } from "../model/types";
+import {
+  isTotpChallenge,
+  type AuthMe,
+  type AuthUser,
+  type LoginResponse,
+} from "../model/types";
 import i18n from "@shared/i18n";
 import { setSelectedTenant } from "@shared/api/tenant";
 import { errorMessage } from "@shared/api/errors";
+
+/** Paso de 2FA pendiente: se completa con `POST /auth/totp/*` (token de 5 min). */
+export interface TotpPending {
+  stage: "enroll" | "verify";
+  token: string;
+}
 
 interface State {
   token: string | null;
@@ -15,6 +26,8 @@ interface State {
   user: AuthUser | null;
   loading: boolean;
   error: string | null;
+  /** Reto de 2FA pendiente; sin él, el login sigue su curso normal. */
+  totp: TotpPending | null;
 }
 
 const STORAGE_KEY = "tm_auth_v1";
@@ -24,7 +37,8 @@ const loadInitial = (): State => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return JSON.parse(raw) as State;
+    // El reto es de 5 minutos: tras recargar se vuelve a pedir el login.
+    return { ...defaultState(), ...(JSON.parse(raw) as State), totp: null };
   } catch {
     return defaultState();
   }
@@ -36,6 +50,7 @@ const defaultState = (): State => ({
   user: null,
   loading: false,
   error: null,
+  totp: null,
 });
 
 const persist = (state: State) => {
@@ -82,6 +97,7 @@ const slice = createSlice({
       state.refreshToken = null;
       state.user = null;
       state.error = null;
+      state.totp = null;
       persist(state);
     },
     /** Actualiza los tokens (p. ej. tras un refresh) sin tocar al usuario. */
@@ -89,6 +105,24 @@ const slice = createSlice({
       state.token = action.payload.token;
       if (action.payload.refreshToken) state.refreshToken = action.payload.refreshToken;
       persist(state);
+    },
+    /**
+     * Marca la sesión como autenticada solo con la `LoginResponse` final (tras
+     * confirmar el alta o verificar el código). El reto pendiente se limpia.
+     */
+    sessionEstablished(state, action: PayloadAction<LoginResponse>) {
+      setSelectedTenant(null);
+      state.token = action.payload.token;
+      state.refreshToken = action.payload.refreshToken ?? null;
+      state.user = action.payload.user;
+      state.loading = false;
+      state.error = null;
+      state.totp = null;
+      persist(state);
+    },
+    /** Vuelve al formulario de credenciales desde el reto de 2FA. */
+    clearTotp(state) {
+      state.totp = null;
     },
   },
   extraReducers: (builder) => {
@@ -98,11 +132,27 @@ const slice = createSlice({
         state.error = null;
       })
       .addCase(loginThunk.fulfilled, (state, action) => {
-        setSelectedTenant(null);
         state.loading = false;
+        if (isTotpChallenge(action.payload)) {
+          // Todavía no hay sesión: la cuenta de plataforma debe completar el 2FA.
+          state.totp = {
+            stage: action.payload.totpRequired,
+            token:
+              action.payload.totpRequired === "enroll"
+                ? action.payload.enrollmentToken
+                : action.payload.challengeToken,
+          };
+          state.token = null;
+          state.refreshToken = null;
+          state.user = null;
+          persist(state);
+          return;
+        }
+        setSelectedTenant(null);
         state.token = action.payload.token;
         state.refreshToken = action.payload.refreshToken ?? null;
         state.user = action.payload.user;
+        state.totp = null;
         persist(state);
       })
       .addCase(loginThunk.rejected, (state, action) => {
@@ -116,5 +166,5 @@ const slice = createSlice({
   },
 });
 
-export const { logout, setTokens } = slice.actions;
+export const { logout, setTokens, sessionEstablished, clearTotp } = slice.actions;
 export default slice.reducer;

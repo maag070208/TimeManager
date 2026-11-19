@@ -69,4 +69,5 @@ export const userToAuthMeDto = (
     })),
   }),
   language,
+  totpEnabled: user.totpEnabledAt !== null,
 });

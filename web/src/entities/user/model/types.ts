@@ -27,6 +27,11 @@ export interface AuthUser {
   language?: AppLanguage;
   /** Cliente del usuario (`GET /auth/me`); `null` = personal de plataforma. */
   tenant?: TenantInfo | null;
+  /**
+   * Verificación en dos pasos activa. Solo la trae `GET /auth/me`; la respuesta
+   * del login no la incluye.
+   */
+  totpEnabled?: boolean;
 }
 
 /** Alcance efectivo de un permiso (ver ROLES_Y_PERMISOS.md §2). */
@@ -71,6 +76,8 @@ export interface AuthMe extends AuthUser {
   permissions: Partial<Record<Permission, PermissionScope>>;
   /** Idioma del sistema (`sys_config.LANGUAGE`): la interfaz lo adopta. */
   language: AppLanguage;
+  /** Verificación en dos pasos activa (solo aplica al equipo de plataforma). */
+  totpEnabled: boolean;
 }
 
 export interface LoginResponse {
@@ -78,6 +85,32 @@ export interface LoginResponse {
   refreshToken?: string;
   user: AuthUser;
 }
+
+/**
+ * `POST /auth/login` de una cuenta de plataforma (ADMIN/SUPPORT) con la
+ * verificación en dos pasos obligatoria: en vez de la sesión llega el paso que
+ * toca. Los tokens duran 5 minutos y solo sirven para completar ese flujo.
+ */
+export type TotpChallenge =
+  | { totpRequired: "enroll"; enrollmentToken: string }
+  | { totpRequired: "verify"; challengeToken: string };
+
+export type LoginResult = LoginResponse | TotpChallenge;
+
+/** `GET /auth/totp/enroll`: secreto y URI `otpauth://` para el QR. */
+export interface TotpEnrollResponse {
+  secret: string;
+  otpauthUri: string;
+}
+
+/** Respuesta de confirmar el alta: la sesión y los 8 códigos de respaldo (una vez). */
+export interface TotpConfirmedLogin extends LoginResponse {
+  backupCodes: string[];
+}
+
+/** ¿El resultado del login es un reto de 2FA en vez de una sesión? */
+export const isTotpChallenge = (result: LoginResult): result is TotpChallenge =>
+  "totpRequired" in result;
 
 export interface User extends AuthUser {
   active: boolean;

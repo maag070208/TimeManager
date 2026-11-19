@@ -38,7 +38,13 @@ export const signToken = (payload: JwtPayload): string => {
 };
 
 export const verifyToken = (token: string): JwtPayload => {
-  return jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+  const payload = jwt.verify(token, env.JWT_SECRET) as JwtPayload & {
+    purpose?: unknown;
+  };
+  // Tokens de propósito limitado (foto, 2FA) NO son sesiones: si se usan como
+  // access token, se rechazan igual que un refresh.
+  if (payload.purpose !== undefined) throw new Error("NOT_AN_ACCESS_TOKEN");
+  return payload;
 };
 
 /** Payload del refresh token: solo identifica; no lleva rol ni permisos. */
@@ -108,6 +114,43 @@ export class PhotoTokenError extends Error {
     this.name = "PhotoTokenError";
   }
 }
+
+/**
+ * Credencial de corta vida del login en dos pasos (2FA TOTP). Se firma con el
+ * mismo `JWT_SECRET`, pero con `purpose: "totp"` y una etapa:
+ * - `enroll`: permite configurar el TOTP (mostrar secreto y confirmar).
+ * - `verify`: permite completar el login con el código.
+ * `verifyToken` (sesión), el refresh y `authenticate` los rechazan.
+ */
+export const TOTP_TOKEN_EXPIRES_IN = 300;
+
+export type TotpTokenStage = "enroll" | "verify";
+
+export interface TotpTokenPayload {
+  sub: string;
+  purpose: "totp";
+  stage: TotpTokenStage;
+}
+
+export const signTotpToken = (userId: string, stage: TotpTokenStage): string =>
+  jwt.sign({ purpose: "totp", stage }, env.JWT_SECRET, {
+    subject: userId,
+    expiresIn: TOTP_TOKEN_EXPIRES_IN,
+  });
+
+/** Verifica firma, expiración, propósito y, si se indica, la etapa esperada. */
+export const verifyTotpToken = (token: string, stage?: TotpTokenStage): TotpTokenPayload => {
+  const payload = jwt.verify(token, env.JWT_SECRET) as Record<string, unknown>;
+  if (
+    payload.purpose !== "totp" ||
+    typeof payload.sub !== "string" ||
+    (payload.stage !== "enroll" && payload.stage !== "verify")
+  ) {
+    throw new Error("NOT_A_TOTP_TOKEN");
+  }
+  if (stage !== undefined && payload.stage !== stage) throw new Error("NOT_A_TOTP_TOKEN");
+  return { sub: payload.sub, purpose: "totp", stage: payload.stage };
+};
 
 /**
  * Valida el token contra el id de la foto pedida: 401 si la firma/expiración o

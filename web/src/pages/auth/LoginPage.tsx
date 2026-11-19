@@ -3,14 +3,14 @@ import { ITButton, ITText } from "@axzydev/axzy_ui_system";
 import { LuShieldAlert } from "react-icons/lu";
 import { Navigate, useNavigate } from "react-router-dom";
 import type { RootState } from "@app/store";
-import { LoginForm, useLogin } from "@features/auth/login";
+import { LoginForm, TotpEnrollStep, TotpVerifyStep, useLogin } from "@features/auth/login";
 import LoginBrandPanel from "@features/auth/login/ui/LoginBrandPanel";
 import { useLoginBrandingState } from "@features/auth/login/model/useLoginBranding";
 import "@features/auth/login/ui/login.css";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { token } = useSelector((s: RootState) => s.auth);
+  const { token, totp } = useSelector((s: RootState) => s.auth);
   const login = useLogin();
   const tenant = useLoginBrandingState();
   const tenantInvalid = Boolean(tenant.slug) && !tenant.loading && !tenant.branding?.slug;
@@ -22,6 +22,26 @@ export default function LoginPage() {
     const ok = await login.handleSubmit(e);
     if (ok) navigate("/", { replace: true });
   };
+
+  // Un reto de 2FA de plataforma reemplaza el formulario; la sesión se marca
+  // autenticada solo al confirmar el alta o verificar el código.
+  if (totp) {
+    return (
+      <div className="login-canvas flex min-h-screen items-center justify-center p-0 sm:p-8 lg:p-12">
+        <div
+          className="login-card flex w-full flex-col overflow-hidden sm:rounded-[32px] lg:flex-row"
+          style={{ maxWidth: "980px" }}
+        >
+          <LoginBrandPanel branding={tenant.branding} />
+          {totp.stage === "enroll" ? (
+            <TotpEnrollStep enrollmentToken={totp.token} onDone={() => navigate("/", { replace: true })} onCancel={login.cancelTotp} />
+          ) : (
+            <TotpVerifyStep challengeToken={totp.token} onDone={() => navigate("/", { replace: true })} onCancel={login.cancelTotp} />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="login-canvas flex min-h-screen items-center justify-center p-0 sm:p-8 lg:p-12">

@@ -202,6 +202,12 @@ export const es = {
     TIME_CLOCK_CARD_EXISTS: "Esa tarjeta ya está registrada en el reloj",
     TIME_CLOCK_CARD_NOT_FOUND: "Esa tarjeta no está registrada en el reloj",
     TIME_CLOCK_READ_ONLY: "Este reloj es de solo lectura: la escritura no está habilitada para él",
+    // Verificación en dos pasos del equipo de plataforma (TOTP)
+    TOTP_REQUIRED: "Tu cuenta necesita la verificación en dos pasos. Cierra sesión y vuelve a entrar para configurarla.",
+    TOTP_TOKEN_INVALID: "La verificación en dos pasos caducó. Vuelve a iniciar sesión para intentarlo de nuevo.",
+    TOTP_CODE_INVALID: "El código de verificación no es válido o ya expiró. Intenta con el código actual.",
+    TOTP_ALREADY_ENABLED: "La verificación en dos pasos ya está activa en tu cuenta.",
+    TOTP_NOT_ENABLED: "La verificación en dos pasos no está activa en tu cuenta.",
     FINGERPRINT_STATION_REJECTED: "La estación no aceptó la captura: {{detail}}",
     FINGERPRINT_STATION_AUTH: "No se pudo entrar a la estación de huellas: revisa usuario y contraseña en el servidor",
     FINGERPRINT_STATION_INVALID_URL: "La URL de la estación de huellas debe ser http(s)",

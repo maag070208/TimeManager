@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { loginThunk } from "@entities/user";
-import type { AppDispatch } from "@app/store";
+import { clearTotp, isTotpChallenge, loginThunk } from "@entities/user";
+import type { AppDispatch, RootState } from "@app/store";
 import { i18n } from "@shared/i18n";
 import { tenantSlugFromLocation } from "@shared/api/tenant";
 
 export const useLogin = () => {
   const dispatch = useDispatch<AppDispatch>();
+  const totp = useSelector((s: RootState) => s.auth.totp);
   const { t: tt } = useTranslation(["auth"]);
   const [tenantSlug] = useState(() => tenantSlugFromLocation());
   const [username, setUsername] = useState("");
@@ -37,6 +38,12 @@ export const useLogin = () => {
     setDeactivatedMsg(null);
     const action = await dispatch(loginThunk({ username, password, tenant: tenantSlug }));
     if (loginThunk.fulfilled.match(action)) {
+      // Con un reto de 2FA todavía no hay sesión: la página muestra el paso
+      // (`enroll`/`verify`) y solo se navega al confirmarlo.
+      if (isTotpChallenge(action.payload)) {
+        setIsSubmitting(false);
+        return false;
+      }
       return true;
     }
     setIsSubmitting(false);
@@ -67,8 +74,14 @@ export const useLogin = () => {
   };
 
   const canSubmit = !!username && !!password;
+  const cancelTotp = () => {
+    dispatch(clearTotp());
+    setIsSubmitting(false);
+  };
 
   return {
+    totp,
+    cancelTotp,
     tenantSlug,
     username,
     password,

@@ -6,6 +6,7 @@ import { scopeOf, isPermission } from "@core/permissions";
 import { runWithRlsBypass, runWithTenant } from "@core/tenancy";
 import { setRequestPrincipal } from "@core/observability/request-context";
 import { logger } from "@core/utils/logger";
+import { env as config } from "@core/config/env.config";
 
 declare global {
   namespace Express {
@@ -32,6 +33,10 @@ const passwordChangePendingRoute = (req: Request): boolean => {
     (req.method === "POST" && path.endsWith("/auth/change-password"))
   );
 };
+
+/** Rutas de la propia verificación en dos pasos (quedan abiertas para completarla). */
+const isTotpRoute = (req: Request): boolean =>
+  /(^|\/)auth\/totp(\/|$)/.test((req.originalUrl ?? "").split("?")[0]);
 
 // Verifica la firma del token y, además, que el usuario que dice ser siga
 // existiendo y activo en la base de datos. Sin esto, un usuario borrado o
@@ -75,6 +80,7 @@ export const authenticate = (
         mustChangePassword: true,
         role: true,
         tenantId: true,
+        totpEnabledAt: true,
         departmentId: true,
         tenant: { select: { id: true, status: true } },
         extraRoles: { select: { role: true } },
@@ -104,6 +110,19 @@ export const authenticate = (
     // solo lo hacía la web). Quedan abiertas la sesión y el propio cambio.
     if (user.mustChangePassword && !passwordChangePendingRoute(req)) {
       next(new HttpError(403, "PASSWORD_CHANGE_REQUIRED"));
+      return;
+    }
+    // 2FA de plataforma (defensa en profundidad): un token emitido antes de
+    // activar TOTP_ENFORCED no sirve para operar. El login vuelve a pedir la
+    // configuración; las rutas de /auth/totp quedan abiertas para completarla.
+    if (
+      config.TOTP_ENFORCED &&
+      user.tenantId === null &&
+      (user.role === "ADMIN" || user.role === "SUPPORT") &&
+      user.totpEnabledAt === null &&
+      !isTotpRoute(req)
+    ) {
+      next(new HttpError(403, "TOTP_REQUIRED"));
       return;
     }
 

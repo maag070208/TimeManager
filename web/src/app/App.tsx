@@ -55,6 +55,7 @@ const TenantDetailPage = lazy(() => import("@pages/tenants/TenantDetailPage"));
 const TenantCreatePage = lazy(() => import("@pages/tenants/TenantCreatePage"));
 const TenantsListPage = lazy(() => import("@pages/tenants/TenantsListPage"));
 const PayrollHistoryPage = lazy(() => import("@pages/schedules/PayrollHistoryPage"));
+const SecurityPage = lazy(() => import("@pages/profile/SecurityPage"));
 
 /** Personal se abre con expediente (`hr.records`) o con cuentas (`users.view`). */
 const PEOPLE_PERMISSIONS = ["hr.records", "users.view"] as const;
@@ -207,6 +208,8 @@ export default function App() {
           }
         />
         <Route path="/notifications" element={<NotificationsPage />} />
+        {/* Seguridad de la cuenta: 2FA del equipo de plataforma (ADMIN/SUPPORT). */}
+        <Route path="/profile/security" element={<SecurityPage />} />
         <Route
           path="/audit"
           element={

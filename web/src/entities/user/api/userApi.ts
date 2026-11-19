@@ -6,7 +6,10 @@ import {
 import type {
   AuthMe,
   LoginResponse,
+  LoginResult,
   SetPermissionExceptionInput,
+  TotpConfirmedLogin,
+  TotpEnrollResponse,
   User,
   UserPermissionView,
   UserRole,
@@ -20,10 +23,28 @@ export interface PublicBranding {
 }
 
 export const authApi = {
-  /** `tenant` = slug del subdominio; sin él, login de plataforma. */
+  /**
+   * `tenant` = slug del subdominio; sin él, login de plataforma. La plataforma
+   * con 2FA recibe un reto (`enroll`/`verify`) en vez de la sesión.
+   */
   login: (username: string, password: string, tenant?: string | null) =>
-    api.post<LoginResponse>(`/auth/login`, { username, password, ...(tenant ? { tenant } : {}) }),
+    api.post<LoginResult>(`/auth/login`, { username, password, ...(tenant ? { tenant } : {}) }),
   me: () => api.get<AuthMe>(`/auth/me`),
+  /** Alta del 2FA: secreto y URI del QR (credencial de 5 min, sin sesión). */
+  totpEnroll: (enrollmentToken: string) =>
+    api.post<TotpEnrollResponse>(`/auth/totp/enroll`, { enrollmentToken }),
+  /** Confirma el alta con el primer código y devuelve la sesión + respaldos. */
+  totpConfirm: (enrollmentToken: string, code: string) =>
+    api.post<TotpConfirmedLogin>(`/auth/totp/enroll/confirm`, { enrollmentToken, code }),
+  /** Completa el login con el código TOTP o un código de respaldo. */
+  totpVerify: (challengeToken: string, code: string) =>
+    api.post<LoginResponse>(`/auth/totp/verify`, { challengeToken, code }),
+  /** Desactiva el 2FA de la propia cuenta (sesión + contraseña + código). */
+  totpDisable: (password: string, code: string) =>
+    api.post<void>(`/auth/totp/disable`, { password, code }),
+  /** Rota los códigos de respaldo (sesión + contraseña + código). */
+  totpBackupCodes: (password: string, code: string) =>
+    api.post<{ backupCodes: string[] }>(`/auth/totp/backup-codes`, { password, code }),
   /** Branding público del cliente para la pantalla de login (sin sesión). */
   branding: (tenant?: string | null) =>
     api.get<PublicBranding>(

@@ -344,6 +344,10 @@ export default function PrivateRoutes() {
             onClick: () => navigate("/notifications"),
           },
           { label: tt("nav.about"), onClick: () => setAboutOpen(true) },
+          // La seguridad (2FA) solo aplica al equipo de plataforma.
+          ...(user.tenant === null
+            ? [{ label: tt("nav.security"), onClick: () => navigate("/profile/security") }]
+            : []),
           { label: tt("nav.logout"), onClick: handleLogout },
         ],
       }

@@ -54,6 +54,17 @@ export const queryRateLimiter = rateLimit({
   limit: config.RATE_LIMIT_QUERY_MAX,
 });
 
+/**
+ * 2FA del equipo de plataforma: confirmar el alta y verificar el código son
+ * intentos de adivinar 6 dígitos, así que van a 10 por minuto por IP (más
+ * estricto que el login).
+ */
+export const totpRateLimiter = rateLimit({
+  ...baseOptions,
+  windowMs: 60_000,
+  limit: config.RATE_LIMIT_TOTP_MAX,
+});
+
 /** Rutas caras/ingesta con tope además del de IP: /query, sync, import, ingest y push del agente. */
 const RATE_LIMITED_SUFFIXES = ["/query", "/sync", "/import", "/ingest", "/punches"];
 

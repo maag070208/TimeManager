@@ -61,7 +61,8 @@
     "staffList": "Empleados",
     "attendanceGroup": "Asistencia",
     "schedulesGroup": "Horarios y nómina",
-    "about": "Acerca de CheckLab"
+    "about": "Acerca de CheckLab",
+    "security": "Seguridad"
   },
   "files": {
     "access": "accesos",

@@ -57,6 +57,8 @@ export const AuthMeSchema = AuthUserSchema.extend({
   photoUrl: z.string().nullable(),
   permissions: z.record(z.string(), ScopeSchema),
   language: z.enum(LANGUAGES),
+  /** Verificación en dos pasos activa (solo aplica a la plataforma). */
+  totpEnabled: z.boolean(),
 }).openapi("AuthMe");
 
 export type AuthMe = z.infer<typeof AuthMeSchema>;
@@ -86,6 +88,75 @@ export const LoginResponseSchema = z
 
 export type LoginResponse = z.infer<typeof LoginResponseSchema>;
 
+// ── Verificación en dos pasos del equipo de plataforma (TOTP) ───────────────
+
+/**
+ * `POST /auth/login` de una cuenta de plataforma (ADMIN/SUPPORT) con 2FA
+ * obligatorio: en vez de tokens devuelve el paso que toca. Los tokens de
+ * `enroll`/`verify` son JWT de propósito `totp` que caducan en 5 minutos.
+ */
+export const TotpChallengeSchema = z
+  .union([
+    z.object({ totpRequired: z.literal("enroll"), enrollmentToken: z.string() }),
+    z.object({ totpRequired: z.literal("verify"), challengeToken: z.string() }),
+  ])
+  .openapi("TotpChallenge");
+
+export type TotpChallenge = z.infer<typeof TotpChallengeSchema>;
+
+/** El login devuelve la sesión o el reto de 2FA. */
+export const LoginResultSchema = z.union([LoginResponseSchema, TotpChallengeSchema]).openapi("LoginResult");
+
+export type LoginResult = z.infer<typeof LoginResultSchema>;
+
+export const TotpEnrollInputSchema = z
+  .object({ enrollmentToken: z.string().min(1) })
+  .openapi("TotpEnrollInput");
+
+export const TotpEnrollResponseSchema = z
+  .object({
+    secret: z.string(),
+    /** `otpauth://totp/...` para el QR del autenticador. */
+    otpauthUri: z.string(),
+  })
+  .openapi("TotpEnrollResponse");
+
+export type TotpEnrollResponse = z.infer<typeof TotpEnrollResponseSchema>;
+
+export const TotpConfirmInputSchema = z
+  .object({
+    enrollmentToken: z.string().min(1),
+    code: z.string().min(1),
+  })
+  .openapi("TotpConfirmInput");
+
+/** Confirmar el alta devuelve la sesión y los códigos de respaldo (una sola vez). */
+export const TotpConfirmedLoginSchema = LoginResponseSchema.extend({
+  backupCodes: z.array(z.string()),
+}).openapi("TotpConfirmedLogin");
+
+export type TotpConfirmedLogin = z.infer<typeof TotpConfirmedLoginSchema>;
+
+export const TotpVerifyInputSchema = z
+  .object({
+    challengeToken: z.string().min(1),
+    /** TOTP de 6 dígitos o un código de respaldo (`xxxx-xxxx`). */
+    code: z.string().min(1),
+  })
+  .openapi("TotpVerifyInput");
+
+/** Desactivar o regenerar respaldos: exige la contraseña y un código vigente. */
+export const TotpPasswordCodeInputSchema = z
+  .object({
+    password: z.string().min(1),
+    code: z.string().min(1),
+  })
+  .openapi("TotpPasswordCodeInput");
+
+export const TotpBackupCodesResponseSchema = z
+  .object({ backupCodes: z.array(z.string()) })
+  .openapi("TotpBackupCodesResponse");
+
 /** Cambio de la propia contraseña (obligatorio con una provisional). */
 export const ChangePasswordInputSchema = z
   .object({
@@ -114,5 +185,14 @@ registry.register("PermissionScope", ScopeSchema);
 registry.register("AuthMe", AuthMeSchema);
 registry.register("LoginInput", LoginInputSchema);
 registry.register("LoginResponse", LoginResponseSchema);
+registry.register("LoginResult", LoginResultSchema);
+registry.register("TotpChallenge", TotpChallengeSchema);
+registry.register("TotpEnrollInput", TotpEnrollInputSchema);
+registry.register("TotpEnrollResponse", TotpEnrollResponseSchema);
+registry.register("TotpConfirmInput", TotpConfirmInputSchema);
+registry.register("TotpConfirmedLogin", TotpConfirmedLoginSchema);
+registry.register("TotpVerifyInput", TotpVerifyInputSchema);
+registry.register("TotpPasswordCodeInput", TotpPasswordCodeInputSchema);
+registry.register("TotpBackupCodesResponse", TotpBackupCodesResponseSchema);
 registry.register("RefreshInput", RefreshInputSchema);
 registry.register("RefreshResponse", RefreshResponseSchema);

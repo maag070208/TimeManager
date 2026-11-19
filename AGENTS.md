@@ -30,6 +30,7 @@ Monorepo con **pnpm workspaces**: `package.json` y `pnpm-workspace.yaml` en la r
   - Bots de QA (flujos completos con admin, RH y 6 empleados contra un API local): `pnpm qa:bots` con el API `api-qa` de `.claude/launch.json` y la base local `tm_qa` (ver `api/qa/README.md`)
   - Personas de prueba y simulador de semana: fichas en `bots/` (quién es cada bot y qué flujos recorre); `pnpm --filter timemanager-api qa:simular -- --tenant=<slug> --weeks=2` llena de entradas y salidas la semana de un cliente en la base de `api/.env`
   - Aislamiento entre clientes: `TENANCY_CHECK_DATABASE_URL=<BD de prueba> pnpm tenancy-check` (nunca contra la nube)
+  - **2FA TOTP obligatorio del equipo de plataforma** (ADMIN/SUPPORT): `TOTP_ENFORCED` lo enciende/apaga; en `NODE_ENV=test` viene apagado salvo `TOTP_ENFORCED=1`. Para bots/QA locales usar `TOTP_ENFORCED=0`. Detalle en `docs/modules/auth.md`
 
 ### Reglas de base de datos
 

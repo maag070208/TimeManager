@@ -224,6 +224,12 @@ model User {
   mustChangePassword     Boolean                    @default(false)
   /// Sube con cada reseteo/cambio de contraseña o baja: invalida los tokens emitidos antes.
   sessionVersion         Int                        @default(0)
+  /// Verificación en dos pasos del equipo de plataforma (ADMIN/SUPPORT):
+  /// secreto TOTP cifrado con `core/utils/crypto` y fecha de activación.
+  totpSecret             String?
+  totpEnabledAt          DateTime?
+  /// Códigos de respaldo de un solo uso, hasheados con sha256 (arreglo JSON).
+  totpBackupCodes        Json?
   name                   String
   role                   String                     @default("EMPLOYEE")
   roleRef                Role                       @relation(fields: [role], references: [key])

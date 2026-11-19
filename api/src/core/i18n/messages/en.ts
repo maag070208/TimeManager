@@ -204,6 +204,12 @@ export const en: Messages = {
     TIME_CLOCK_CARD_EXISTS: "That card is already registered on the clock",
     TIME_CLOCK_CARD_NOT_FOUND: "That card is not registered on the clock",
     TIME_CLOCK_READ_ONLY: "This clock is read-only: writing is not enabled for it",
+    // Platform team two-step verification (TOTP)
+    TOTP_REQUIRED: "Your account needs two-step verification. Sign out and sign in again to set it up.",
+    TOTP_TOKEN_INVALID: "Two-step verification expired. Sign in again to try again.",
+    TOTP_CODE_INVALID: "The verification code is not valid or has expired. Try the current code.",
+    TOTP_ALREADY_ENABLED: "Two-step verification is already enabled on your account.",
+    TOTP_NOT_ENABLED: "Two-step verification is not enabled on your account.",
     FINGERPRINT_STATION_REJECTED: "The fingerprint station did not accept the capture: {{detail}}",
     FINGERPRINT_STATION_AUTH: "Could not sign in to the fingerprint station: check the user and password on the server",
     FINGERPRINT_STATION_INVALID_URL: "The fingerprint station URL must be http(s)",

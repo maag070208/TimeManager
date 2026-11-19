@@ -95,6 +95,13 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Cuenta de plataforma que se quedó sin 2FA activo: no puede operar, así que
+    // se cierra la sesión y el login la lleva a configurarla de nuevo.
+    if (code === "TOTP_REQUIRED") {
+      handleUnauthorized();
+      return Promise.reject(error);
+    }
+
     // Un access token vencido se renueva una sola vez por petición.
     if (
       status === 401 &&

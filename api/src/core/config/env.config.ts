@@ -29,6 +29,17 @@ export const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "7d",
   /** Vida del refresh token (endurecimiento). */
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN ?? "30d",
+  /**
+   * Verificación en dos pasos (TOTP) del equipo de plataforma (ADMIN/SUPPORT).
+   * Obligatoria por defecto; en `NODE_ENV=test` queda apagada salvo que se
+   * fuerce con `TOTP_ENFORCED=1` (la suite de integración del flujo 2FA lo
+   * hace). Los bots/QA locales pueden apagarla con `TOTP_ENFORCED=0`.
+   */
+  TOTP_ENFORCED: process.env.TOTP_ENFORCED === "1"
+    ? true
+    : process.env.TOTP_ENFORCED === "0"
+      ? false
+      : process.env.NODE_ENV !== "test",
   INITIAL_ADMIN_USERNAME: process.env.INITIAL_ADMIN_USERNAME ?? "admin",
   INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD ?? "admin123",
   ABLY_API_KEY: process.env.ABLY_API_KEY!,
@@ -132,6 +143,8 @@ export const env = {
   RATE_LIMIT_QUERY_MAX: parseInt(process.env.RATE_LIMIT_QUERY_MAX ?? "600", 10),
   /** Tope por cliente (tenant) en endpoints caros/ingesta; anónimos van por IP. */
   RATE_LIMIT_PER_TENANT: parseInt(process.env.RATE_LIMIT_PER_TENANT ?? "2000", 10),
+  /** Intentos por minuto y por IP en confirmar/verificar el código de 2FA. */
+  RATE_LIMIT_TOTP_MAX: parseInt(process.env.RATE_LIMIT_TOTP_MAX ?? "10", 10),
   RATE_LIMIT_WINDOW_MS: parseInt(process.env.RATE_LIMIT_WINDOW_MS ?? "900000", 10),
   /** Logs estructurados (JSON) con request-id/tenant/user cuando true. */
   LOG_JSON: process.env.LOG_JSON ?? (process.env.NODE_ENV === "production" ? "true" : "false"),

@@ -1,18 +1,22 @@
 import type { PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
+import { env } from "@core/config/env.config";
 import {
   comparePassword,
   hashPassword,
   signToken,
   signRefreshToken,
+  signTotpToken,
   verifyRefreshToken,
   type JwtPayload,
 } from "@core/utils/security";
 import { systemLanguage } from "@core/i18n";
 import { runWithRlsBypass } from "@core/tenancy";
 import { HttpError } from "@core/middlewares/error.middleware";
-import { userToEntity, entityToAuthUserDto, userToAuthMeDto } from "../mappers/auth.mapper";
-import type { AuthMe, LoginResponse } from "../models/dto/auth.dto";
+import { userToEntity, userToAuthMeDto } from "../mappers/auth.mapper";
+import type { AuthMe, LoginResult } from "../models/dto/auth.dto";
+import { issueSession } from "./session";
+import { totpLoginStage } from "./totp-policy";
 
 /**
  * Hash bcrypt de relleno (coste 10, como `hashPassword`): se compara contra él
@@ -30,7 +34,7 @@ export class AuthService {
    * - Sin slug: solo usuarios de plataforma (`tenantId IS NULL`: ADMIN/SUPPORT).
    * Un slug inexistente responde 401 genérico (no revela qué clientes hay).
    */
-  async login(username: string, password: string, tenantSlug?: string): Promise<LoginResponse> {
+  async login(username: string, password: string, tenantSlug?: string): Promise<LoginResult> {
     let tenantId: string | null = null;
     if (tenantSlug) {
       const slug = tenantSlug.trim().toLowerCase();
@@ -65,22 +69,20 @@ export class AuthService {
       throw new HttpError(403, "ACCOUNT_DEACTIVATED", {}, reason ? { reason } : undefined);
     }
 
-    const entity = userToEntity(user);
-    const payload: JwtPayload = {
-      id: entity.id,
-      username: entity.username,
-      role: entity.role,
-      roles: entity.roles,
-      departmentId: entity.departmentId,
-      tenantId: entity.tenantId,
-    };
-    const token = signToken(payload);
+    // 2FA del equipo de plataforma (ADMIN/SUPPORT): con TOTP_ENFORCED, el login
+    // devuelve el paso que toca en vez de una sesión. Los clientes no cambian.
+    const stage = totpLoginStage(
+      { tenantId: user.tenantId, role: user.role, enabledAt: user.totpEnabledAt },
+      env.TOTP_ENFORCED
+    );
+    if (stage === "enroll") {
+      return { totpRequired: "enroll", enrollmentToken: signTotpToken(user.id, "enroll") };
+    }
+    if (stage === "verify") {
+      return { totpRequired: "verify", challengeToken: signTotpToken(user.id, "verify") };
+    }
 
-    return {
-      token,
-      refreshToken: signRefreshToken({ id: entity.id, username: entity.username, tenantId: entity.tenantId }),
-      user: entityToAuthUserDto(entity),
-    };
+    return issueSession(user);
   }
 
   /** Renueva el access token a partir de un refresh token vigente. */
