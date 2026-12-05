@@ -66,6 +66,17 @@ export const setSelectedTenant = (tenant: SelectedTenant | null): void => {
 };
 
 /**
+ * El sitio del cliente vive en otro origen (su subdominio, o `*.localhost` en
+ * local) con su propia sesión. En modo ruta comparte origen y sesión con la
+ * consola: abrirlo en otra pestaña regresa al personal de plataforma a la consola.
+ */
+export const tenantSiteIsSeparate = (): boolean => {
+  if (TENANT_BASE_DOMAIN) return true;
+  const { hostname } = window.location;
+  return hostname === "localhost" || hostname.endsWith(".localhost");
+};
+
+/**
  * URL de entrada de un cliente. En producción (con base domain) es su
  * subdominio; en local-first es el mismo host con su ruta en el hash.
  */

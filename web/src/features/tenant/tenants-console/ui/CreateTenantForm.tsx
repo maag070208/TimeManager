@@ -3,7 +3,7 @@ import { ITAlert, ITButton, ITCard, ITCheckbox, ITInput, ITText } from "@axzydev
 import { LuBuilding2, LuCheck, LuCopy, LuExternalLink, LuGlobe, LuKeyRound, LuLayers, LuPlus, LuRefreshCw, LuUserRound, LuSmartphone } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { dyn } from "@shared/i18n";
-import { tenantHost, tenantUrl } from "@shared/api/tenant";
+import { tenantHost, tenantSiteIsSeparate, tenantUrl } from "@shared/api/tenant";
 import { PUNCH_CHANNELS, PUNCH_CHANNEL_HINT_KEY, PUNCH_CHANNEL_LABEL_KEY } from "@shared/lib/punch-channels";
 import { ContentSkeleton } from "@shared/ui/content-skeleton";
 import { FormSection } from "@shared/ui/form-section";
@@ -138,12 +138,14 @@ export default function CreateTenantForm({ onCancel, onView }: Props) {
                 {t(copied === "all" ? "platform.create.done.copied" : "platform.create.done.copy")}
               </span>
             </ITButton>
-            <ITButton variant="outlined" color="secondary" onClick={() => window.open(tenantUrl(tenant.slug), "_blank", "noopener")}>
-              <span className="flex items-center gap-1.5">
-                <LuExternalLink aria-hidden size={14} />
-                {t("platform.create.done.open")}
-              </span>
-            </ITButton>
+            {tenantSiteIsSeparate() && (
+              <ITButton variant="outlined" color="secondary" onClick={() => window.open(tenantUrl(tenant.slug), "_blank", "noopener")}>
+                <span className="flex items-center gap-1.5">
+                  <LuExternalLink aria-hidden size={14} />
+                  {t("platform.create.done.open")}
+                </span>
+              </ITButton>
+            )}
             <ITButton variant="outlined" color="secondary" onClick={() => onView(tenant.id)}>
               {t("platform.create.done.view")}
             </ITButton>

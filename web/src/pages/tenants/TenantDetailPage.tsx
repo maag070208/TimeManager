@@ -22,7 +22,7 @@ import { useCan } from "@entities/user";
 import type { Tenant, TenantPayment, TenantPaymentStatus, TenantPayments } from "@entities/tenant";
 import { AgentTokenDialog, PlanAssignDialog, TenantEditDialog, useTenantActions } from "@features/tenant/tenants-console";
 import { TicConfirm } from "@shared/ui/tic-confirm";
-import { getSelectedTenant, setSelectedTenant, tenantHost, tenantUrl } from "@shared/api/tenant";
+import { getSelectedTenant, setSelectedTenant, tenantHost, tenantSiteIsSeparate, tenantUrl } from "@shared/api/tenant";
 import { PUNCH_CHANNELS as PUNCH_CHANNEL_IDS, PUNCH_CHANNEL_HINT_KEY, PUNCH_CHANNEL_LABEL_KEY, punchChannelsOf, type PunchChannel } from "@shared/lib/punch-channels";
 import { TENANT_MODULES, type TenantModuleDefinition } from "@shared/lib/tenant-modules";
 import { ITPage } from "@shared/ui/page";
@@ -324,7 +324,14 @@ export default function TenantDetailPage() {
               </ITButton>
             </>
           )}
-          <ITButton variant="outlined" color="secondary" className="tm-row-button" title="Abrir el login del cliente en otra pestaña" onClick={() => window.open(tenantUrl(tenant.slug), "_blank", "noopener")}>
+          <ITButton
+            variant="outlined"
+            color="secondary"
+            className="tm-row-button"
+            title={tenantSiteIsSeparate() ? "Abrir el login del cliente en otra pestaña" : "Operar las pantallas del cliente como soporte (queda en auditoría)"}
+            disabled={!tenantSiteIsSeparate() && tenant.status !== "ACTIVE"}
+            onClick={() => (tenantSiteIsSeparate() ? window.open(tenantUrl(tenant.slug), "_blank", "noopener") : void actions.enter(tenant))}
+          >
             <span className="inline-flex items-center gap-1.5"><LuExternalLink size={13} /> Abrir sitio</span>
           </ITButton>
           {canManage && (

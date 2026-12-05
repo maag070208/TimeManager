@@ -242,7 +242,7 @@ export default function AccessSimulator({ catalog, actions, initialUserId = null
             placeholder={t("simulator.personPlaceholder")}
             options={members.map((member) => ({ value: member.id, label: `${member.name} · @${member.username}` }))}
             value={person}
-            onChange={(value) => setPerson(String(value ?? ""))}
+            onChange={(event) => setPerson(event.target.value)}
             onClear={() => setPerson("")}
           />
         </DialogSection>
@@ -253,7 +253,7 @@ export default function AccessSimulator({ catalog, actions, initialUserId = null
             placeholder={t("simulator.permissionPlaceholder")}
             options={activeCatalog.map((item) => ({ value: item.key, label: `${item.name} · ${item.module}` }))}
             value={permission}
-            onChange={(value) => setPermission(String(value ?? ""))}
+            onChange={(event) => setPermission(event.target.value)}
             onClear={() => setPermission("")}
           />
         </DialogSection>
