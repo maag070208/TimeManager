@@ -82,6 +82,13 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - Login usuario/password por cliente (slug en la URL), token + sesión
   (`shared/api/session`), `me`, refresh y logout. `PrivateRoutes` redirige sin
   token y fuerza el cambio de contraseña provisional.
+- Acceso general (`/#/login`, sin cliente): si las credenciales fallan, avisa
+  que el personal de una empresa entra con el código de su empresa y abre ese
+  campo. «Buscar» valida el código con `/auth/branding` antes de ir: uno que no
+  existe se queda en la pantalla con el aviso («no es tu usuario»); uno válido
+  recarga en `/#/<código>/login`.
+- Personal (`/employees`): `features/tenant/staff-access` muestra a quien da de
+  alta personal el enlace de acceso y el código de la empresa, con botón de copiar.
 
 ### 2. Inicio
 - Rutas: `/` (entrada), `/home` (inicio explícito)

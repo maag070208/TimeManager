@@ -443,5 +443,12 @@
       "nss": "¿Número de seguridad social?",
       "nssHint": "12345678901"
     }
+  },
+  "access": {
+    "title": "Acceso de tu personal",
+    "text": "Comparte este enlace con tus empleados para que entren a checar. Si entran por checklab.axzy.dev, piden el código de la empresa.",
+    "code": "Código:",
+    "copy": "Copiar",
+    "copied": "Copiado"
   }
 }

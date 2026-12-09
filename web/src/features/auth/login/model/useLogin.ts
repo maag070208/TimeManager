@@ -16,6 +16,8 @@ export const useLogin = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
   const [deactivatedMsg, setDeactivatedMsg] = useState<string | null>(null);
+  /** Falló el acceso de plataforma: quizá es alguien de una empresa cliente. */
+  const [platformMiss, setPlatformMiss] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     type: "error" | "success";
@@ -36,6 +38,7 @@ export const useLogin = () => {
     if (!validate()) return false;
     setIsSubmitting(true);
     setDeactivatedMsg(null);
+    setPlatformMiss(false);
     const action = await dispatch(loginThunk({ username, password, tenant: tenantSlug }));
     if (loginThunk.fulfilled.match(action)) {
       // Con un reto de 2FA todavía no hay sesión: la página muestra el paso
@@ -69,6 +72,7 @@ export const useLogin = () => {
         return false;
       }
     }
+    if (!tenantSlug) setPlatformMiss(true);
     setToast({ message: tt("login.invalidCredentials"), type: "error" });
     return false;
   };
@@ -91,6 +95,7 @@ export const useLogin = () => {
     isSubmitting,
     canSubmit,
     deactivatedMsg,
+    platformMiss,
     toast,
     dismissToast: () => setToast(null),
     handleSubmit,

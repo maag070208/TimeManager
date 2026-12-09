@@ -91,10 +91,10 @@ export default function LoginPage() {
                 <LuShieldAlert size={22} />
               </span>
               <ITText as="h1" className="login-heading mt-3 text-[26px] font-extrabold tracking-tight sm:text-[28px]">
-                Cliente no encontrado
+                {tt("login.company.missingTitle")}
               </ITText>
               <ITText className="login-muted mt-2 block text-[13px] leading-relaxed">
-                La ruta no corresponde a un cliente activo. Revisa la dirección o entra con una cuenta de plataforma.
+                {tt("login.company.missingText", { code: tenant.slug })}
               </ITText>
               <ITButton
                 variant="filled"
@@ -102,7 +102,7 @@ export default function LoginPage() {
                 className="tm-save-button mt-6 w-full"
                 onClick={() => window.location.assign("/#/login")}
               >
-                Ir al acceso de plataforma
+                {tt("login.company.retry")}
               </ITButton>
             </div>
           </section>
@@ -118,6 +118,7 @@ export default function LoginPage() {
           setPassword={login.setPassword}
           errors={login.errors}
           deactivatedMsg={login.deactivatedMsg}
+          platformMiss={login.platformMiss}
           isSubmitting={login.isSubmitting}
           canSubmit={login.canSubmit && !tenantInvalid}
           toast={login.toast}

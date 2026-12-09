@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { authApi } from "@entities/user";
+import { tenantLoginUrl } from "@shared/api/tenant";
 import { ITAlert, ITButton, ITInput, ITToast, ITText } from "@axzydev/axzy_ui_system";
 import { Link, useNavigate } from "react-router-dom";
 import { LuLogIn, LuUser } from "react-icons/lu";
@@ -17,6 +19,8 @@ interface LoginFormProps {
   setPassword: React.Dispatch<React.SetStateAction<string>>;
   errors: { username?: string; password?: string };
   deactivatedMsg?: string | null;
+  /** El acceso de plataforma falló: se sugiere entrar con el código de la empresa. */
+  platformMiss?: boolean;
   isSubmitting: boolean;
   canSubmit: boolean;
   toast: { message: string; type: "error" | "success" } | null;
@@ -35,6 +39,7 @@ export default function LoginForm({
   setPassword,
   errors,
   deactivatedMsg,
+  platformMiss,
   isSubmitting,
   canSubmit,
   toast,
@@ -45,6 +50,28 @@ export default function LoginForm({
   const navigate = useNavigate();
   const [companyCode, setCompanyCode] = useState("");
   const [companyOpen, setCompanyOpen] = useState(false);
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  const [companyChecking, setCompanyChecking] = useState(false);
+  const showCompany = companyOpen || !!platformMiss;
+
+  const goToCompany = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const code = companyCode.trim().toLowerCase();
+    if (!code) return;
+    setCompanyError(null);
+    setCompanyChecking(true);
+    const branding = await authApi.branding(code).catch(() => null);
+    setCompanyChecking(false);
+    if (!branding?.slug) {
+      setCompanyError(tt("login.company.notFound", { code }));
+      return;
+    }
+    // Carga completa: el login toma el cliente de la URL al montar.
+    const url = tenantLoginUrl(branding.slug);
+    const sameDocument = url.split("#")[0] === window.location.href.split("#")[0];
+    window.location.assign(url);
+    if (sameDocument) window.location.reload();
+  };
   const shortTenant = tenantName?.replace(/^Cliente\s+(E2E\s+)?/i, "") ?? tenantName;
   return (
     <>
@@ -155,7 +182,12 @@ export default function LoginForm({
               {tt("login.tenantSwitch")}
             </button>
           ) : (
-            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
+            <div className={`mt-5 rounded-2xl border p-3 ${platformMiss ? "border-amber-300 bg-amber-50/70" : "border-slate-200 bg-slate-50/60"}`}>
+              {platformMiss && (
+                <ITText role="alert" className="mb-2 block !text-[12px] font-semibold !text-amber-800">
+                  {tt("login.company.missHint")}
+                </ITText>
+              )}
               <button
                 type="button"
                 onClick={() => setCompanyOpen((open) => !open)}
@@ -167,26 +199,28 @@ export default function LoginForm({
                 </span>
                 <span aria-hidden className="mt-0.5 text-slate-400">→</span>
               </button>
-              {companyOpen && (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const code = companyCode.trim().toLowerCase();
-                    if (code) navigate(`/${encodeURIComponent(code)}/login`);
-                  }}
-                  className="mt-3 flex gap-2"
-                >
+              {showCompany && (
+                <>
+                <form onSubmit={goToCompany} className="mt-3 flex gap-2">
                   <ITInput
                     name="companyCode"
                     size="sm"
                     placeholder={tt("login.company.placeholder")}
                     value={companyCode}
-                    onChange={(event) => setCompanyCode(event.target.value)}
+                    onChange={(event) => {
+                      setCompanyCode(event.target.value);
+                      setCompanyError(null);
+                    }}
+                    aria-invalid={!!companyError}
                   />
-                  <ITButton type="submit" variant="filled" color="primary" size="sm" disabled={!companyCode.trim()}>
+                  <ITButton type="submit" variant="filled" color="primary" size="sm" disabled={!companyCode.trim() || companyChecking}>
                     {tt("login.company.go")}
                   </ITButton>
                 </form>
+                <ITText as="span" role={companyError ? "alert" : undefined} className={`mt-2 block !text-[11.5px] ${companyError ? "!text-red-600" : "!text-slate-500"}`}>
+                  {companyError ?? tt("login.company.help")}
+                </ITText>
+                </>
               )}
             </div>
           )}

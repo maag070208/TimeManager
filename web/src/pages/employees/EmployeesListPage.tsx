@@ -21,6 +21,7 @@ import { PanelCard } from "@shared/ui/panel-card";
 import { BentoFilterCards } from "@shared/ui/bento-filter-cards";
 import { AccountActionDialogs, useAccountActions } from "@features/user/account-actions";
 import { UserEditDialog } from "@features/user/user-form";
+import { StaffAccessCard } from "@features/tenant/staff-access";
 
 export default function EmployeesListPage() {
   const { t: tt } = useTranslation(["employees", "common", "users"]);
@@ -105,6 +106,8 @@ export default function EmployeesListPage() {
             }))}
           />
         )}
+
+        {canCreateEmployees && <StaffAccessCard />}
 
         {list.stats?.total === 0 ? (
           <PanelCard>

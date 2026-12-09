@@ -443,5 +443,12 @@
       "nss": "Social security number?",
       "nssHint": "12345678901"
     }
+  },
+  "access": {
+    "title": "Your staff's access",
+    "text": "Share this link with your employees so they can sign in and clock in. From the main site they'll need the company code.",
+    "code": "Code:",
+    "copy": "Copy",
+    "copied": "Copied"
   }
 }

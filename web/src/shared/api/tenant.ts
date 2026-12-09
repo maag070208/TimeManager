@@ -85,6 +85,10 @@ export const tenantUrl = (slug: string): string => {
   return `${window.location.origin}/#/${slug}/home`;
 };
 
+/** Login del personal del cliente: su subdominio o la ruta `/#/<código>/login`. */
+export const tenantLoginUrl = (slug: string): string =>
+  TENANT_BASE_DOMAIN ? tenantUrl(slug) : `${window.location.origin}/#/${encodeURIComponent(slug)}/login`;
+
 /**
  * Entrada legible del cliente, sin protocolo: su subdominio cuando hay dominio
  * base (o en local, donde `*.localhost` siempre resuelve) y, sin dominio
