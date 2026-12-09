@@ -3,7 +3,6 @@ export { default as OvertimeExportActions } from "./ui/OvertimeExportActions";
 export {
   useOvertimeApproval,
   type UseOvertimeApproval,
-  type Period,
-  type StatusTab,
+  type PersonWeek,
 } from "./model/useOvertimeApproval";
 export type { DownloadOvertimePdf } from "./model/types";

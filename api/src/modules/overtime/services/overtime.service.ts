@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
+import { HttpError } from "@core/middlewares/error.middleware";
 import {
   filterDateRange,
   filterDayRange,
@@ -95,6 +96,7 @@ export class OvertimeService {
     });
     const byKey = new Map<string, ScheduleOvertimeDay>();
     for (const d of days) byKey.set(`${d.userId}|${d.date}`, d);
+    await this.assertWeeksOpen(input.items);
 
     const decidedAt = new Date();
     let updated = 0;
@@ -177,6 +179,31 @@ export class OvertimeService {
     });
 
     return { updated, skipped };
+  }
+
+  /**
+   * Una semana confirmada en el ledger semanal ya está congelada: sus días no
+   * se vuelven a decidir (cambiaría lo que se pagó sin dejar rastro).
+   */
+  private async assertWeeksOpen(items: { userId: string; date: string }[]): Promise<void> {
+    if (items.length === 0) return;
+    const dates = items.map((item) => item.date).sort();
+    const from = toUtcDate(dates[0]);
+    from.setUTCDate(from.getUTCDate() - 6);
+    const frozen = await this.db.weeklyOvertimeLedger.findMany({
+      where: {
+        userId: { in: [...new Set(items.map((item) => item.userId))] },
+        status: { not: "DRAFT" },
+        weekStart: { gte: from, lte: toUtcDate(dates[dates.length - 1]) },
+      },
+      select: { userId: true, weekStart: true },
+    });
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const closed = items.some((item) => {
+      const at = toUtcDate(item.date).getTime();
+      return frozen.some((week) => week.userId === item.userId && at >= week.weekStart.getTime() && at < week.weekStart.getTime() + 7 * DAY_MS);
+    });
+    if (closed) throw new HttpError(409, "OVERTIME_WEEK_CONFIRMED");
   }
 
   /** Días con extra calculado o con decisión guardada, con su estado. */

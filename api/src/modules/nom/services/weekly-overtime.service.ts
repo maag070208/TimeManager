@@ -24,10 +24,17 @@ const streakWithinWeek = (days: ScheduleOvertimeDay[]): number => {
   return worked.size >= 7 ? 7 : worked.size;
 };
 
+/** Minutos extra del día que sí cuentan: solo lo aprobado (con su snapshot). */
+const countedExtraMin = (approval: { status: string; extraMin: number } | undefined): number =>
+  approval?.status === "APPROVED" ? approval.extraMin : 0;
+
 /**
  * Ledger semanal de horas extra (F1): toma el cálculo diario que ya usa
  * Horarios, lo clasifica con el motor legal y guarda un snapshot auditable por
- * persona/semana. Mientras está DRAFT se recalcula; al confirmarse se congela.
+ * persona/semana. Solo cuenta el extra aprobado día por día en Tiempo extra:
+ * cada día vale su jornada (o menos, si trabajó menos) más lo aprobado. Mientras está DRAFT se
+ * recalcula; se confirma (y congela) cuando la persona ya no tiene días por
+ * aprobar.
  */
 export class WeeklyOvertimeService {
   constructor(
@@ -73,7 +80,7 @@ export class WeeklyOvertimeService {
     const weekStart = toUtcDate(weekStartKey);
     const userIds = [...new Set(days.map((day) => day.userId))];
     if (userIds.length === 0) return weekStartKey;
-    const [users, agreements, holidayDates, existingRows] = await Promise.all([
+    const [users, agreements, holidayDates, existingRows, approvals] = await Promise.all([
       this.usersById(userIds),
       this.db.workdayDistributionAgreement.findMany({
         where: {
@@ -96,6 +103,7 @@ export class WeeklyOvertimeService {
         where: { tenantId, weekStart, userId: { in: userIds } },
         select: { id: true, userId: true, status: true },
       }),
+      this.approvalsOf(userIds, range),
     ]);
     const agreementUsers = new Set<string>();
     for (const agreement of agreements) if (agreement.userId) agreementUsers.add(agreement.userId);
@@ -119,7 +127,7 @@ export class WeeklyOvertimeService {
         .sort((a, b) => a.date.localeCompare(b.date))
         .map<WeeklyOvertimeDayInput>((day) => ({
           date: day.date,
-          workedMin: day.workedMin,
+          workedMin: Math.min(day.workedMin, day.scheduledMin) + countedExtraMin(approvals.get(`${userId}|${day.date}`)),
           scheduledMin: day.scheduledMin,
           shiftType: day.shiftType ?? "DIURNA",
           restDay: day.restDay,
@@ -159,6 +167,30 @@ export class WeeklyOvertimeService {
     return weekStartKey;
   }
 
+  /** Decisiones de Tiempo extra de la semana, por `userId|YYYY-MM-DD`. */
+  private async approvalsOf(userIds: string[], range: { start: Date; end: Date; timezone: string }) {
+    const rows = await this.db.overtimeApproval.findMany({
+      where: {
+        userId: { in: userIds },
+        date: {
+          gte: toUtcDate(localDateKey(range.start, range.timezone)),
+          lte: toUtcDate(localDateKey(new Date(range.end.getTime() - 1), range.timezone)),
+        },
+      },
+      select: { userId: true, date: true, status: true, extraMin: true },
+    });
+    return new Map(rows.map((row) => [`${row.userId}|${row.date.toISOString().slice(0, 10)}`, row]));
+  }
+
+  /** Días de la persona en esa semana con extra calculado y sin decisión. */
+  private async pendingDaysOf(userId: string, computed: Awaited<ReturnType<WorkdayCalculator["computeOvertimeDays"]>>): Promise<number> {
+    const { days, range } = computed;
+    const withExtra = days.filter((day) => day.userId === userId && day.extraMin > 0);
+    if (withExtra.length === 0) return 0;
+    const approvals = await this.approvalsOf([userId], range);
+    return withExtra.filter((day) => !approvals.has(`${userId}|${day.date}`)).length;
+  }
+
   async list(tenantId: string, weekStartKey?: string): Promise<unknown[]> {
     return this.db.weeklyOvertimeLedger.findMany({
       where: {
@@ -176,6 +208,19 @@ export class WeeklyOvertimeService {
     const ledger = await this.db.weeklyOvertimeLedger.findFirst({ where: { id, tenantId } });
     if (!ledger) throw new HttpError(404, "WEEKLY_LEDGER_NOT_FOUND");
     if (ledger.status !== "DRAFT") return ledger;
+    const weekStartKey = ledger.weekStart.toISOString().slice(0, 10);
+    const computed = await this.calculator.computeOvertimeDays({
+      page: 1,
+      limit: 100000,
+      filters: { period: "WEEK", date: weekStartKey },
+      sort: undefined,
+    });
+    if ((await this.pendingDaysOf(ledger.userId, computed)) > 0) {
+      throw new HttpError(409, "WEEKLY_OVERTIME_PENDING_DAYS");
+    }
+    await this.refreshWeek(tenantId, weekStartKey, computed);
+    const fresh = await this.db.weeklyOvertimeLedger.findFirst({ where: { id, tenantId } });
+    if (!fresh || fresh.status !== "DRAFT") return fresh ?? ledger;
     const updated = await this.db.weeklyOvertimeLedger.update({
       where: { id: ledger.id },
       data: {
@@ -191,7 +236,7 @@ export class WeeklyOvertimeService {
       userId: actor.id,
       userName: actor.name,
       previousState: { status: ledger.status },
-      newState: { status: "CONFIRMED", otDoubleMin: ledger.otDoubleMin, otTripleMin: ledger.otTripleMin },
+      newState: { status: "CONFIRMED", otDoubleMin: fresh.otDoubleMin, otTripleMin: fresh.otTripleMin },
     });
     return updated;
   }

@@ -293,6 +293,8 @@ export const es = {
     PAYMENT_NOT_FOUND: "Pago del cliente no encontrado",
     INVALID_WEEKLY_LIMIT: "El límite semanal debe estar entre {{min}} y {{max}} minutos",
     WEEKLY_LEDGER_NOT_FOUND: "Ledger semanal de horas extra no encontrado",
+    WEEKLY_OVERTIME_PENDING_DAYS: "La persona todavía tiene días de tiempo extra por aprobar o rechazar esta semana",
+    OVERTIME_WEEK_CONFIRMED: "Esa semana ya está confirmada: sus horas extra ya no se pueden cambiar",
     INVALID_RETENTION_MONTHS: "La retención debe estar entre {{min}} y {{max}} meses (vacío desactiva el archivado)",
     REMOTE_PUNCH_DISABLED: "El marcaje remoto está deshabilitado para este cliente",
     PUNCH_CHANNEL_DISABLED: "El canal de checada no está habilitado para este cliente",

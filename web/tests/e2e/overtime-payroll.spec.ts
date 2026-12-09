@@ -29,6 +29,15 @@ const weeklyConfirm = (page: Page) =>
   );
 
 test.describe("tiempo extra (acme.admin)", () => {
+  const review = async (page: Page) => {
+    const row = page.getByRole("row").filter({ hasText: /\d+ días? por revisar/ }).first();
+    await expect(row).toBeVisible({ timeout: 20_000 });
+    await row.getByRole("button", { name: "Revisar" }).click();
+    const person = dialog(page, "Horas extra de");
+    await expect(person).toBeVisible();
+    return person;
+  };
+
   test("[OT-01][OT-M01][ACT-24] aprueba un día pendiente y rechaza otro con motivo", async ({ page }) => {
     await loginAcme(page, "admin");
     const query = overtimeQuery(page);
@@ -36,23 +45,18 @@ test.describe("tiempo extra (acme.admin)", () => {
     expect((await query).ok()).toBe(true);
 
     await expect(page.getByText("Consulta y aprobación de horas extra del personal.")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Por aprobar/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Aprobado/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Rechazado/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Todas/ })).toBeVisible();
+    for (const kpi of ["Por aprobar", "Aprobado", "Horas dobles", "Triples y excedente"]) {
+      await expect(page.getByText(kpi, { exact: true }).first()).toBeVisible();
+    }
 
-    // El seed trae al menos dos días pendientes: uno se aprueba y otro se rechaza.
-    await expect(page.getByRole("button", { name: "Aprobar", exact: true }).first()).toBeVisible({ timeout: 20_000 });
-
-    // Aprobar es directo (sin modal).
+    const person = await review(page);
     const approveResponse = waitForApi(page, "/overtime/approvals");
-    await page.getByRole("button", { name: "Aprobar", exact: true }).first().click();
+    await person.getByRole("button", { name: "Aprobar", exact: true }).first().click();
     expect((await approveResponse).ok()).toBe(true);
     await expect(page.getByText(/1 día\(s\) aprobado\(s\)/)).toBeVisible();
 
-    // Rechazar abre el modal con motivo opcional.
-    await expect(page.getByRole("button", { name: "Rechazar", exact: true }).first()).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Rechazar", exact: true }).first().click();
+    await expect(person.getByRole("button", { name: "Rechazar", exact: true }).first()).toBeVisible({ timeout: 20_000 });
+    await person.getByRole("button", { name: "Rechazar", exact: true }).first().click();
     const rejectDialog = dialog(page, "Rechazar tiempo extra");
     await expect(rejectDialog).toBeVisible();
     await expect(rejectDialog).toContainText("No se contabilizará");
@@ -61,12 +65,7 @@ test.describe("tiempo extra (acme.admin)", () => {
     await rejectDialog.getByRole("button", { name: "Rechazar", exact: true }).click();
     expect((await rejectResponse).ok()).toBe(true);
     await expect(page.getByText(/1 día\(s\) rechazado\(s\)/)).toBeVisible();
-
-    // La pestaña Rechazadas muestra el motivo capturado.
-    const rejectedQuery = overtimeQuery(page);
-    await page.getByRole("button", { name: /^Rechazado/ }).click();
-    expect((await rejectedQuery).ok()).toBe(true);
-    await expect(page.getByText("Motivo E2E")).toBeVisible();
+    await expect(person.getByText("Rechazada").first()).toBeVisible({ timeout: 20_000 });
   });
 
   test("[OT-01] el RH entra en solo lectura (sin decidir ni confirmar)", async ({ page }) => {
@@ -75,34 +74,33 @@ test.describe("tiempo extra (acme.admin)", () => {
     await gotoRoute(page, "/schedules/overtime/approval");
     expect((await query).ok()).toBe(true);
 
-    // Solo ve lo aprobado: una tarjeta de filtro y sin botones de decisión.
-    await expect(page.getByRole("button", { name: /^Aprobado/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Por aprobar/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Rechazado/ })).toHaveCount(0);
+    await expect(page.getByText("Aprobado", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Por aprobar", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Aprobar", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Rechazar", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Confirmar semana", exact: true })).toHaveCount(0);
   });
 
-  test("[OT-01][ACT-25] confirma la semana LFT (dobles/triples/excedente) y la congela", async ({ page }) => {
+  test("[OT-01][ACT-25] confirma la semana LFT cuando ya no hay días por revisar y la congela", async ({ page }) => {
     await loginAcme(page, "admin");
     const ledger = weeklyOvertimeGet(page);
     await gotoRoute(page, "/schedules/overtime/approval");
     expect((await ledger).ok()).toBe(true);
 
-    // Clasificación legal por persona y semana.
-    await expect(page.getByText(/Horas extra por semana/)).toBeVisible();
-    for (const kpi of ["Horas ordinarias", "Horas dobles", "Horas triples", "Excedente ilegal"]) {
-      await expect(page.getByText(kpi, { exact: true })).toBeVisible();
-    }
+    const person = await review(page);
+    const confirm = person.getByRole("button", { name: "Confirmar semana", exact: true });
+    await expect(confirm).toBeDisabled();
 
-    // El seed deja la semana en Borrador: se confirma y queda congelada.
-    await expect(page.getByText("Borrador").first()).toBeVisible({ timeout: 20_000 });
+    const approveAll = waitForApi(page, "/overtime/approvals");
+    await person.getByRole("button", { name: "Aprobar pendientes" }).click();
+    expect((await approveAll).ok()).toBe(true);
+    await expect(confirm).toBeEnabled({ timeout: 20_000 });
+
     const confirmResponse = weeklyConfirm(page);
-    await page.getByRole("button", { name: "Confirmar semana", exact: true }).first().click();
+    await confirm.click();
     expect((await confirmResponse).ok()).toBe(true);
     await expect(page.getByText("Semana confirmada y congelada.")).toBeVisible();
-    await expect(page.getByText("Confirmada").first()).toBeVisible();
+    await expect(person.getByText("Semana confirmada: sus días ya no cambian.")).toBeVisible();
   });
 });
 

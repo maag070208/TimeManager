@@ -5,7 +5,7 @@ Flujo de aprobación/rechazo del tiempo extra calculado por `schedules`. Es deli
 ## Qué hace
 
 - `POST /query`: consulta de solicitudes/aprobaciones con filtros.
-- `POST /approvals`: aprobar o rechazar tiempo extra (`OvertimeApproval`).
+- `POST /approvals`: aprobar o rechazar tiempo extra (`OvertimeApproval`). Un día de una semana ya confirmada en el ledger semanal ([nom](nom.md)) no se vuelve a decidir: `409 OVERTIME_WEEK_CONFIRMED`.
 
 ## Modelos
 
@@ -17,7 +17,7 @@ Flujo de aprobación/rechazo del tiempo extra calculado por `schedules`. Es deli
 
 ## Frontend
 
-`pages/overtime/*`, `features/schedule/overtime-approval`, `entities/overtime`. Pantalla "Tiempo extra" (`/schedules/overtime/approval`).
+`pages/overtime/*`, `features/schedule/overtime-approval`, `entities/overtime`. Pantalla "Tiempo extra" (`/schedules/overtime/approval`): una sola semana (flechas, departamento y búsqueda) y una tabla por persona con lo que tiene por aprobar, lo aprobado, sus dobles y triples del ledger y el estado de su semana. «Revisar» abre sus días para aprobar o rechazar (con motivo) y, sin pendientes, confirmar la semana (`time_clock.write`). La selección de personas aprueba o rechaza todos sus pendientes. RH (sin `overtime.approve`) solo ve lo aprobado.
 
 ## Dependencias
 

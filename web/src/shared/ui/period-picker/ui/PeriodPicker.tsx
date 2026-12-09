@@ -25,6 +25,8 @@ export interface PeriodPickerProps {
   labels: PeriodPickerLabels;
   /** Prefijo de los `name` de los campos (único por pantalla). */
   name?: string;
+  /** `false` cuando la pantalla tiene un solo periodo: se oculta el segmentado. */
+  showPeriods?: boolean;
 }
 
 type PickerChange =
@@ -42,6 +44,7 @@ export default function PeriodPicker({
   onNext,
   labels,
   name = "period",
+  showPeriods = true,
 }: PeriodPickerProps) {
   const periodOptions = useMemo(
     () => REPORT_PERIODS.map((value) => ({ id: value, label: labels.periods[value] })),
@@ -60,11 +63,13 @@ export default function PeriodPicker({
 
   return (
     <>
-      <FilterPills
-        items={periodOptions}
-        value={period}
-        onChange={(value) => onPeriodChange(value as ReportPeriod)}
-      />
+      {showPeriods && (
+        <FilterPills
+          items={periodOptions}
+          value={period}
+          onChange={(value) => onPeriodChange(value as ReportPeriod)}
+        />
+      )}
       <ITFlex align="end" gap={2} className="min-w-[280px] flex-1">
         <ITButton variant="outlined" color="secondary" className="tm-icon-button" onClick={onPrevious} title={labels.previous}>
           <FaChevronLeft size={12} />

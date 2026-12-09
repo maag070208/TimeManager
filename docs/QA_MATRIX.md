@@ -314,7 +314,7 @@ Esta tabla es la lista de acciones que **deben** tener prueba de efecto, no sól
 | `personal.mobile.spec.ts` | 1 | Personal móvil |
 | `departments.spec.ts` | 5 | Departamentos, subárea, desactivación, subáreas |
 | `schedules.spec.ts` | 4 | Horarios, alta, edición, asignación |
-| `overtime-payroll.spec.ts` | 3 | Tiempo extra y pre-nómina |
+| `overtime-payroll.spec.ts` | 4 | Tiempo extra (aprobar, rechazar, confirmar semana, RH solo lectura) y pre-nómina |
 | `payroll-verification.spec.ts` | 1 | Verificar/cerrar/reabrir |
 | `access-time-clock.spec.ts` | 5 | Resumen, entradas/salidas, roster, empleados, diferencias |
 | `time-clocks.spec.ts` | 6 | Relojes, dashboard, personas, inspect, edición, alta |
@@ -334,7 +334,6 @@ Auth, tenancy, platform guard, tenants, pagos, planes, personal, importación, e
 | E2E Horarios | Spec desactualizado (Tic) | Reescribir `schedules.spec.ts` con formulario de 7 días y modales SCH-M01..M03 |
 | E2E Horarios | Sin prueba de asignación con reemplazo | Añadir a `schedules.spec.ts` el modal actual→nuevo y una sola vigente |
 | E2E Nómina | Sin `payroll/settings`, `payroll/assign` | Nuevo `payroll-settings.spec.ts` |
-| E2E Nómina | Sin rechazo de HE ni confirmación semanal | Añadir a `overtime-payroll.spec.ts` |
 | E2E Personal | Sin documentos, credencial, huella, actas, historial | Nuevos specs por pantalla |
 | E2E Plataforma | Sin `/tenants/:id`, `/audit`, `/settings/catalogs`, roles avanzados | Nuevos specs y fixtures de plataforma |
 | E2E Relojes | Sin roster apply/dismiss, sync 409/503, link lote, dashboard offline | Ampliar `access-time-clock`/`time-clocks` con mock |

@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ITDataTableFetchParams } from "@axzydev/axzy_ui_system";
 import {
   overtimeApi,
   type OvertimeDayRow,
   type OvertimeSummary,
 } from "@entities/overtime";
+import { scheduleApi, type WeeklyOvertimeRow } from "@entities/schedule";
 import { useDepartmentOptions } from "@entities/department";
 import { useWeekStartDay } from "@entities/sys-config";
 import { useDebouncedValue } from "@shared/lib/useDebouncedValue";
-import { periodRangeOf, shiftPeriod, toDateInput, type ReportPeriod } from "@shared/lib/reportPeriod";
+import { periodRangeOf, shiftPeriod, toDateInput } from "@shared/lib/reportPeriod";
 import { dateAtNoonFromKey } from "@shared/utils/dates";
 import { useTenantTodayKey } from "@entities/user";
 import { formatDateTime, formatMinutesAsHhMm } from "@shared/utils/dates";
@@ -17,18 +17,25 @@ import { fileName } from "@shared/i18n";
 import type { DownloadOvertimePdf } from "./types";
 import { errorMessage } from "@shared/api/errors";
 
-export type Period = ReportPeriod;
-/** Pestaña de la tabla = filtro de estatus (`ALL` = todas). */
-export type StatusTab = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
-
-/** Día seleccionado para aprobar/rechazar. */
+/** Día que se aprueba o rechaza. */
 export interface SelectedDay {
   userId: string;
   date: string;
 }
 
-/** Llave estable de un día (persona + fecha). */
-export const dayKeyOf = (r: { userId: string; date: string }): string => `${r.userId}|${r.date}`;
+/** Semana de una persona: sus días con extra y su clasificación legal. */
+export interface PersonWeek {
+  userId: string;
+  employeeName: string;
+  employeeNumber: string | null;
+  departmentName: string | null;
+  days: OvertimeDayRow[];
+  pendingDays: number;
+  pendingMin: number;
+  approvedMin: number;
+  rejectedMin: number;
+  ledger: WeeklyOvertimeRow | null;
+}
 
 const BROWSER_TIMEZONE =
   Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Mexico_City";
@@ -45,39 +52,38 @@ export interface RejectDraft {
 }
 
 interface UseOvertimeApprovalOptions {
-  /** ADMIN/GERENTE deciden; el resto (RH) entra en modo solo lectura. */
+  /** Quien aprueba decide día por día; el resto (RH) solo ve lo aprobado. */
   canApprove: boolean;
-  /** Generador del PDF de aprobados, inyectado desde la página. */
+  /** Quien puede congelar la semana de una persona. */
+  canConfirm: boolean;
+  /** Generador del PDF, inyectado desde la página. */
   downloadPdf: DownloadOvertimePdf;
 }
 
+const pendingOf = (days: OvertimeDayRow[]): SelectedDay[] =>
+  days.filter((d) => d.status === "PENDING").map((d) => ({ userId: d.userId, date: d.date }));
+
 /**
- * Estado de la pantalla de tiempo extra: periodo, filtros, pestañas por
- * estatus, selección múltiple, aprobar/rechazar y exportación. El cálculo de
- * los pendientes lo hace la API al vuelo; aquí solo se guardan las decisiones.
- * Quien no puede aprobar (RH) queda en modo solo lectura: el servidor además le
- * devuelve únicamente lo aprobado.
+ * Tiempo extra de una semana: los días con extra por persona (aprobar o
+ * rechazar cada uno) y la clasificación legal de la semana (dobles, triples,
+ * excedente), que solo cuenta lo aprobado y se confirma cuando la persona ya no
+ * tiene días por aprobar.
  */
-export const useOvertimeApproval = ({
-  canApprove,
-  downloadPdf,
-}: UseOvertimeApprovalOptions) => {
+export const useOvertimeApproval = ({ canApprove, canConfirm, downloadPdf }: UseOvertimeApprovalOptions) => {
   const { t } = useTranslation("overtime");
-  // El periodo arranca en el HOY del cliente (zona del tenant), no en el del
-  // navegador: la API resuelve el rango con la zona del tenant.
   const tenantTodayKey = useTenantTodayKey();
-  const [period, setPeriod] = useState<Period>("WEEK");
   const [date, setDate] = useState<Date>(() => dateAtNoonFromKey(tenantTodayKey));
   const [departmentId, setDepartmentId] = useState("");
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 350);
-  const [tab, setTab] = useState<StatusTab>("PENDING");
 
+  const [days, setDays] = useState<OvertimeDayRow[]>([]);
   const [summary, setSummary] = useState<OvertimeSummary | null>(null);
-  const [rows, setRows] = useState<OvertimeDayRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [selected, setSelected] = useState<Map<string, SelectedDay>>(new Map());
-  const [reloadKey, setReloadKey] = useState(0);
+  const [ledgers, setLedgers] = useState<WeeklyOvertimeRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [reviewUserId, setReviewUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [saving, setSaving] = useState(false);
@@ -86,108 +92,136 @@ export const useOvertimeApproval = ({
   const [exportingCsv, setExportingCsv] = useState(false);
   const departments = useDepartmentOptions();
   const weekStart = useWeekStartDay();
-  /** Filtros/orden vigentes de la tabla (barra + columnas), para el export. */
-  const tableParamsRef = useRef<ITDataTableFetchParams | null>(null);
+  /** Solo la última carga pinta: una respuesta vieja no pisa a una nueva. */
+  const loadSeq = useRef(0);
 
-  const periodRange = useMemo(() => periodRangeOf(date, period, weekStart), [date, period, weekStart]);
+  const weekRange = useMemo(() => periodRangeOf(date, "WEEK", weekStart), [date, weekStart]);
+  const dateKey = toDateInput(date);
 
-  /** Filtros base (sin `status`): los que se usan para recalcular los días al decidir. */
-  const baseFilters = useMemo<Record<string, string | number | boolean>>(() => {
-    const f: Record<string, string | number | boolean> = {
-      period,
-      date: toDateInput(date),
-    };
+  /** Filtros con los que la API arma (y recalcula al decidir) los días de la semana. */
+  const filters = useMemo<Record<string, string | number | boolean>>(() => {
+    const f: Record<string, string | number | boolean> = { period: "WEEK", date: dateKey, status: "ALL" };
     if (departmentId) f.departmentId = departmentId;
     if (q) f.q = q;
     return f;
-  }, [period, date, departmentId, q]);
+  }, [dateKey, departmentId, q]);
 
-  /** Filtros externos de la tabla. Quien no aprueba queda fijo en APROBADO. */
-  const effectiveTab: StatusTab = canApprove ? tab : "APPROVED";
-  const externalFilters = useMemo<Record<string, string | number | boolean>>(
-    () => ({ ...baseFilters, status: effectiveTab }),
-    [baseFilters, effectiveTab]
-  );
-
-  const tableKey = useMemo(() => JSON.stringify(externalFilters), [externalFilters]);
-
-  // Otro filtro u otra pestaña = otra lista: la selección no se arrastra.
-  useEffect(() => {
-    setSelected(new Map());
-  }, [tableKey]);
-
-  const fetchTableData = useCallback(
-    async (params: ITDataTableFetchParams) => {
-      tableParamsRef.current = params;
-      try {
-        const res = await overtimeApi.query({
-          page: params.page,
-          limit: params.limit,
-          filters: params.filters,
-          ...(params.sort ? { sort: params.sort } : {}),
-        });
-        setSummary(res.summary);
-        setRows(res.data);
-        setTotal(res.total);
-        setError(null);
-        return { data: res.data as unknown as Record<string, unknown>[], total: res.total };
-      } catch (e) {
-        setError(errorMessage(e, t("toast.error")));
-        return { data: [], total: 0 };
+  const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    setLoading(true);
+    try {
+      const allDays: OvertimeDayRow[] = [];
+      let lastSummary: OvertimeSummary | null = null;
+      for (let page = 1; ; page += 1) {
+        const res = await overtimeApi.query({ page, limit: 200, filters });
+        lastSummary = res.summary;
+        allDays.push(...res.data);
+        if (allDays.length >= res.total || res.data.length === 0) break;
       }
-    },
-    [t]
+      const weekly = await scheduleApi.weeklyOvertime(dateKey);
+      if (seq !== loadSeq.current) return;
+      setDays(allDays);
+      setSummary(lastSummary);
+      setLedgers(weekly);
+      setVersion((v) => v + 1);
+      setError(null);
+    } catch (e) {
+      if (seq === loadSeq.current) setError(errorMessage(e, t("weekly.loadError")));
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
+    }
+  }, [filters, dateKey, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    setSelected(new Set());
+  }, [filters]);
+
+  const people = useMemo<PersonWeek[]>(() => {
+    const ledgerByUser = new Map(ledgers.map((l) => [l.userId, l]));
+    const byUser = new Map<string, PersonWeek>();
+    for (const day of days) {
+      const person =
+        byUser.get(day.userId) ??
+        {
+          userId: day.userId,
+          employeeName: day.employeeName,
+          employeeNumber: day.employeeNumber,
+          departmentName: day.departmentName,
+          days: [],
+          pendingDays: 0,
+          pendingMin: 0,
+          approvedMin: 0,
+          rejectedMin: 0,
+          ledger: ledgerByUser.get(day.userId) ?? null,
+        };
+      person.days.push(day);
+      if (day.status === "PENDING") {
+        person.pendingDays += 1;
+        person.pendingMin += day.extraMin;
+      } else if (day.status === "APPROVED") {
+        person.approvedMin += day.approvedExtraMin;
+      } else {
+        person.rejectedMin += day.extraMin;
+      }
+      byUser.set(day.userId, person);
+    }
+    for (const person of byUser.values()) person.days.sort((a, b) => a.date.localeCompare(b.date));
+    return [...byUser.values()].sort(
+      (a, b) => b.pendingMin - a.pendingMin || a.employeeName.localeCompare(b.employeeName)
+    );
+  }, [days, ledgers]);
+
+  const totals = useMemo(
+    () =>
+      people.reduce(
+        (acc, p) => ({
+          pendingMin: acc.pendingMin + p.pendingMin,
+          pendingPeople: acc.pendingPeople + (p.pendingDays > 0 ? 1 : 0),
+          approvedMin: acc.approvedMin + p.approvedMin,
+          doubleMin: acc.doubleMin + (p.ledger?.otDoubleMin ?? 0),
+          tripleMin: acc.tripleMin + (p.ledger?.otTripleMin ?? 0),
+          illegalMin: acc.illegalMin + (p.ledger?.otIllegalMin ?? 0),
+        }),
+        { pendingMin: 0, pendingPeople: 0, approvedMin: 0, doubleMin: 0, tripleMin: 0, illegalMin: 0 }
+      ),
+    [people]
   );
 
-  const changePeriod = useCallback((value: Period) => {
-    setPeriod(value);
-    // Cada periodo arranca en el que contiene el HOY del cliente.
-    setDate(dateAtNoonFromKey(tenantTodayKey));
-  }, [tenantTodayKey]);
+  const reviewing = useMemo(
+    () => people.find((p) => p.userId === reviewUserId) ?? null,
+    [people, reviewUserId]
+  );
 
-  const previousPeriod = useCallback(() => setDate((d) => shiftPeriod(d, period, -1)), [period]);
-  const nextPeriod = useCallback(() => setDate((d) => shiftPeriod(d, period, 1)), [period]);
+  const previousWeek = useCallback(() => setDate((d) => shiftPeriod(d, "WEEK", -1)), []);
+  const nextWeek = useCallback(() => setDate((d) => shiftPeriod(d, "WEEK", 1)), []);
 
-  const toggleRow = useCallback((row: OvertimeDayRow) => {
+  const togglePerson = useCallback((userId: string) => {
     setSelected((prev) => {
-      const next = new Map(prev);
-      const key = dayKeyOf(row);
-      if (next.has(key)) next.delete(key);
-      else next.set(key, { userId: row.userId, date: row.date });
+      const next = new Set(prev);
+      if (next.has(userId)) next.delete(userId);
+      else next.add(userId);
       return next;
     });
   }, []);
+  const clearSelection = useCallback(() => setSelected(new Set()), []);
+  const withPending = useMemo(() => people.filter((p) => p.pendingDays > 0), [people]);
+  const allSelected = withPending.length > 0 && withPending.every((p) => selected.has(p.userId));
+  const toggleAll = useCallback(() => {
+    setSelected(allSelected ? new Set() : new Set(withPending.map((p) => p.userId)));
+  }, [allSelected, withPending]);
 
-  const clearSelection = useCallback(() => setSelected(new Map()), []);
-
-  /** Pendientes de la página visible (los únicos que se pueden seleccionar). */
-  const visiblePending = useMemo(() => rows.filter((r) => r.status === "PENDING"), [rows]);
-  const allVisibleSelected =
-    visiblePending.length > 0 && visiblePending.every((r) => selected.has(dayKeyOf(r)));
-
-  /** Casilla de la cabecera: selecciona (o quita) los pendientes visibles. */
-  const toggleVisiblePending = useCallback(() => {
-    setSelected((prev) => {
-      const next = new Map(prev);
-      if (visiblePending.every((r) => next.has(dayKeyOf(r)))) {
-        for (const r of visiblePending) next.delete(dayKeyOf(r));
-      } else {
-        for (const r of visiblePending) next.set(dayKeyOf(r), { userId: r.userId, date: r.date });
-      }
-      return next;
-    });
-  }, [visiblePending]);
-
-  /** Guarda la decisión sobre los días indicados y refresca la lista. */
   const decide = useCallback(
     async (items: SelectedDay[], status: "APPROVED" | "REJECTED", note?: string): Promise<boolean> => {
       if (!canApprove || items.length === 0) return false;
       setSaving(true);
-      setError(null);
       try {
         const res = await overtimeApi.decide({
-          filters: baseFilters,
-          items: items.map((i) => ({ userId: i.userId, date: i.date })),
+          filters,
+          items,
           status,
           ...(note ? { note } : {}),
         });
@@ -198,8 +232,8 @@ export const useOvertimeApproval = ({
               : t("toast.rejected", { count: res.updated }),
           type: "success",
         });
-        setSelected(new Map());
-        setReloadKey((k) => k + 1);
+        setSelected(new Set());
+        void load();
         return true;
       } catch (e) {
         setToast({ message: errorMessage(e, t("toast.error")), type: "error" });
@@ -208,25 +242,27 @@ export const useOvertimeApproval = ({
         setSaving(false);
       }
     },
-    [canApprove, baseFilters, t]
+    [canApprove, filters, load, t]
   );
 
-  const approveItems = useCallback((items: SelectedDay[]) => decide(items, "APPROVED"), [decide]);
-  const approveSelected = useCallback(() => decide([...selected.values()], "APPROVED"), [decide, selected]);
+  const approveDays = useCallback((items: SelectedDay[]) => decide(items, "APPROVED"), [decide]);
+  const approveSelected = useCallback(
+    () => decide(people.filter((p) => selected.has(p.userId)).flatMap((p) => pendingOf(p.days)), "APPROVED"),
+    [decide, people, selected]
+  );
+  const approvePending = useCallback((person: PersonWeek) => decide(pendingOf(person.days), "APPROVED"), [decide]);
 
-  /** Abre el diálogo de rechazo (motivo opcional) para los días dados. */
   const startReject = useCallback(
     (items: SelectedDay[]) => {
-      if (!canApprove || items.length === 0) return;
-      setRejectDraft({ items, note: "" });
+      if (canApprove && items.length > 0) setRejectDraft({ items, note: "" });
     },
     [canApprove]
   );
-  const startRejectSelected = useCallback(() => startReject([...selected.values()]), [startReject, selected]);
-  const setRejectNote = useCallback(
-    (note: string) => setRejectDraft((d) => (d ? { ...d, note } : d)),
-    []
+  const startRejectSelected = useCallback(
+    () => startReject(people.filter((p) => selected.has(p.userId)).flatMap((p) => pendingOf(p.days))),
+    [startReject, people, selected]
   );
+  const setRejectNote = useCallback((note: string) => setRejectDraft((d) => (d ? { ...d, note } : d)), []);
   const cancelReject = useCallback(() => {
     if (!saving) setRejectDraft(null);
   }, [saving]);
@@ -236,54 +272,35 @@ export const useOvertimeApproval = ({
     if (ok) setRejectDraft(null);
   }, [decide, rejectDraft]);
 
-  /**
-   * Todas las filas del filtro vigente de la tabla (barra + columnas), sin
-   * paginar: recorre las páginas de a 200 (tope del API). Lo comparten PDF y CSV
-   * para que exporten exactamente lo que se ve.
-   */
-  const fetchAllForExport = useCallback(async (): Promise<{
-    rows: OvertimeDayRow[];
-    summary: OvertimeSummary;
-  } | null> => {
-    const base = tableParamsRef.current;
-    const filters = base?.filters ?? externalFilters;
-    const sort = base?.sort;
-    const rows: OvertimeDayRow[] = [];
-    let summary: OvertimeSummary | null = null;
-    let page = 1;
-    for (;;) {
-      const res = await overtimeApi.query({
-        page,
-        limit: 200,
-        filters,
-        ...(sort ? { sort } : {}),
-      });
-      summary = res.summary;
-      rows.push(...res.data);
-      if (rows.length >= res.total || res.data.length === 0) break;
-      page += 1;
-    }
-    return summary ? { rows, summary } : null;
-  }, [externalFilters]);
-
-  /** Exporta a PDF la tabla tal cual: los días del filtro vigente con su estado. */
-  const exportPdf = useCallback(async () => {
-    setExportingPdf(true);
-    setError(null);
-    try {
-      const data = await fetchAllForExport();
-      if (!data || data.rows.length === 0) {
-        setToast({ message: t("exportEmpty"), type: "error" });
-        return;
+  /** Congela la semana de la persona (la API la rechaza si quedan días por aprobar). */
+  const confirmWeek = useCallback(
+    async (person: PersonWeek) => {
+      if (!canConfirm || !person.ledger) return;
+      setSaving(true);
+      try {
+        await scheduleApi.confirmWeeklyOvertime(person.ledger.id);
+        setToast({ message: t("weekly.confirmOk"), type: "success" });
+        await load();
+      } catch (e) {
+        setToast({ message: errorMessage(e, t("weekly.confirmError")), type: "error" });
+      } finally {
+        setSaving(false);
       }
+    },
+    [canConfirm, load, t]
+  );
+
+  const exportPdf = useCallback(async () => {
+    if (!summary || days.length === 0) {
+      setToast({ message: t("exportEmpty"), type: "error" });
+      return;
+    }
+    setExportingPdf(true);
+    try {
       await downloadPdf({
-        rows: data.rows,
-        summary: data.summary,
-        meta: {
-          period,
-          date: toDateInput(date),
-          timezone: data.summary.range.timezone || BROWSER_TIMEZONE,
-        },
+        rows: days,
+        summary,
+        meta: { period: "WEEK", date: dateKey, timezone: summary.range.timezone || BROWSER_TIMEZONE },
         canApprove,
       });
     } catch (e) {
@@ -291,23 +308,16 @@ export const useOvertimeApproval = ({
     } finally {
       setExportingPdf(false);
     }
-  }, [fetchAllForExport, period, date, downloadPdf, t, canApprove]);
+  }, [summary, days, downloadPdf, dateKey, canApprove, t]);
 
-  /** Exporta a CSV las mismas filas que el PDF (la tabla tal cual). */
-  const exportCsv = useCallback(async () => {
+  const exportCsv = useCallback(() => {
+    if (days.length === 0) {
+      setToast({ message: t("exportEmpty"), type: "error" });
+      return;
+    }
     setExportingCsv(true);
-    setError(null);
     try {
-      const data = await fetchAllForExport();
-      if (!data || data.rows.length === 0) {
-        setToast({ message: t("exportEmpty"), type: "error" });
-        return;
-      }
-      const statusKey = {
-        PENDING: "statusPending",
-        APPROVED: "statusApproved",
-        REJECTED: "statusRejected",
-      } as const;
+      const statusKey = { PENDING: "statusPending", APPROVED: "statusApproved", REJECTED: "statusRejected" } as const;
       const header = [
         t("columns.employee"),
         t("columns.department"),
@@ -319,7 +329,7 @@ export const useOvertimeApproval = ({
         t("columns.decidedAt"),
         t("columns.note"),
       ];
-      const lines = data.rows.map((r) => [
+      const lines = days.map((r) => [
         r.employeeNumber ? `${r.employeeName} (#${r.employeeNumber})` : r.employeeName,
         r.departmentName ?? "",
         r.date,
@@ -332,63 +342,63 @@ export const useOvertimeApproval = ({
       ]);
       const escape = (c: unknown) => `"${String(c ?? "").replace(/"/g, '""')}"`;
       const csv = [header, ...lines].map((row) => row.map(escape).join(",")).join("\r\n");
-      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${fileName("overtimeReport")}-${period.toLowerCase()}-${toDateInput(date)}.csv`;
+      a.download = `${fileName("overtimeReport")}-week-${dateKey}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (e) {
-      setError(errorMessage(e));
     } finally {
       setExportingCsv(false);
     }
-  }, [fetchAllForExport, period, date, t, canApprove]);
+  }, [days, dateKey, t, canApprove]);
 
   return {
     t,
     canApprove,
-    period,
-    changePeriod,
+    canConfirm,
     date,
     setDate,
-    periodRange,
-    previousPeriod,
-    nextPeriod,
+    weekRange,
+    previousWeek,
+    nextWeek,
     departmentId,
     setDepartmentId,
     departments,
     search,
     setSearch,
-    tab: effectiveTab,
-    setTab,
-    summary,
-    total,
-    externalFilters,
-    tableKey,
-    fetchTableData,
+    timezone: summary?.range.timezone || BROWSER_TIMEZONE,
+    loading,
+    version,
+    people,
+    totals,
+    total: days.length,
     selected,
     selectedCount: selected.size,
-    toggleRow,
+    togglePerson,
     clearSelection,
-    allVisibleSelected,
-    hasVisiblePending: visiblePending.length > 0,
-    toggleVisiblePending,
+    allSelected,
+    hasPending: withPending.length > 0,
+    toggleAll,
+    reviewing,
+    openReview: setReviewUserId,
+    closeReview: () => setReviewUserId(null),
     saving,
-    approveItems,
+    approveDays,
     approveSelected,
+    approvePending,
     startReject,
     startRejectSelected,
     rejectDraft,
     setRejectNote,
     cancelReject,
     confirmReject,
+    confirmWeek,
     exportPdf,
     exportCsv,
     exportingPdf,
     exportingCsv,
-    reloadKey,
     error,
     setError,
     toast,

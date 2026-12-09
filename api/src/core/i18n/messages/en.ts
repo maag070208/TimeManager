@@ -295,6 +295,8 @@ export const en: Messages = {
     PAYMENT_NOT_FOUND: "Client payment not found",
     INVALID_WEEKLY_LIMIT: "The weekly limit must be between {{min}} and {{max}} minutes",
     WEEKLY_LEDGER_NOT_FOUND: "Weekly overtime ledger not found",
+    WEEKLY_OVERTIME_PENDING_DAYS: "This person still has overtime days to approve or reject this week",
+    OVERTIME_WEEK_CONFIRMED: "That week is already confirmed: its overtime can no longer change",
     INVALID_RETENTION_MONTHS: "Retention must be between {{min}} and {{max}} months (empty disables archiving)",
     REMOTE_PUNCH_DISABLED: "Remote punching is disabled for this client",
     PUNCH_CHANNEL_DISABLED: "This punch channel is not enabled for this client",

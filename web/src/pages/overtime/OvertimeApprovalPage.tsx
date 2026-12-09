@@ -6,7 +6,6 @@ import { useCan } from "@entities/user";
 import {
   OvertimeApprovalTable,
   OvertimeExportActions,
-  WeeklyOvertimePanel,
   useOvertimeApproval,
 } from "@features/schedule";
 import { downloadOvertimePDF } from "@widgets/reports";
@@ -17,7 +16,8 @@ export default function OvertimeApprovalPage() {
   const navigate = useNavigate();
   const goBack = useGoBack();
   const canApprove = useCan("overtime.approve");
-  const fx = useOvertimeApproval({ canApprove, downloadPdf: downloadOvertimePDF });
+  const canConfirm = useCan("time_clock.write");
+  const fx = useOvertimeApproval({ canApprove, canConfirm, downloadPdf: downloadOvertimePDF });
 
   return (
     <ITPage className="m-0! p-0! px-8! min-w-full! pb-12!"
@@ -33,7 +33,6 @@ export default function OvertimeApprovalPage() {
       backAction={() => goBack("/schedules")}
       actions={<OvertimeExportActions fx={fx} />}
     >
-      <WeeklyOvertimePanel canApprove={canApprove} />
       <OvertimeApprovalTable fx={fx} />
     </ITPage>
   );

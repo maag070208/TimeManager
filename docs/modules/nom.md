@@ -149,11 +149,12 @@ Corregidas tras la corrida de los bots de QA (`api/qa/`):
 - Endpoints (permiso `time_clock.view` para leer, `time_clock.write` para recalcular/confirmar):
   - `GET /nom/overtime/weekly?date=YYYY-MM-DD` (calcula/recupera la semana),
   - `POST /nom/overtime/weekly/recalculate` (body `date`),
-  - `POST /nom/overtime/weekly/:id/confirm` (congela el snapshot).
+  - `POST /nom/overtime/weekly/:id/confirm` (recalcula y congela el snapshot; con días de extra sin decidir de esa persona responde `409 WEEKLY_OVERTIME_PENDING_DAYS`).
+- **Solo cuenta lo aprobado:** el ledger toma de cada día su jornada (o lo trabajado, si fue menos) más el extra aprobado en Tiempo extra (`overtime_approvals`, con su snapshot de minutos). El extra pendiente o rechazado no entra a dobles, triples ni descanso laborado.
 - **Tipo de turno (H-01):** `shiftTypeOf` en `schedules/services/workday-rules.ts` clasifica cada día como diurna/nocturna/mixta (art. 60) y viaja en el cálculo diario (`shiftType`); el motor semanal lo usa para el máximo diario de 7/7.5/8 h.
 - **Festivos (H-05):** catálogo `holidays` por cliente con siembra automática de los obligatorios del art. 74 al consultar el año; `GET/POST/DELETE /nom/holidays`. El motor separa la bolsa `festivoLaborado` y no consume el tope de extra.
 - **Export STPS v1:** `stps-registro-jornada-v1` incluye columnas `extraDoble`, `extraTriple`, `excedenteIlegal`, `descansoLaborado`, `festivoLaborado`, `domingo`, `menor` e `infracciones`, tomadas del ledger semanal; el export asegura el cálculo del ledger de las semanas del periodo.
-- **UI de aprobación semanal:** panel «Horas extra por semana (LFT 2026)» en Tiempo extra; muestra ordinaria/doble/triple/excedente por persona y permite confirmar (congelar) el ledger si el usuario tiene `overtime.approve`.
+- **UI de aprobación semanal:** integrada en la pantalla Tiempo extra (una fila por persona con dobles, triples, infracciones y estado de la semana); «Confirmar semana» se habilita cuando la persona ya no tiene días por revisar y requiere `time_clock.write`.
 - Pendiente de F1: bolsas en la pre-nómina (el export ya las incluye).
 
 ## Prueba plena del registro (F3, R-01)
