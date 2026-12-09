@@ -18,6 +18,10 @@ jobs:
   quality:
     name: Typecheck · lint · unit
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/tm_test
+      PORT: "4001"
+      JWT_SECRET: ci-unit-secret-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -51,6 +55,7 @@ jobs:
       NODE_ENV: test
       PORT: "4001"
       JWT_SECRET: ci-integration-secret-not-for-production
+      RATE_LIMIT_DISABLED: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
