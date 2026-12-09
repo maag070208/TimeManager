@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient, type User } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { comparePassword, verifyTotpToken, type TotpTokenStage } from "@core/utils/security";
-import { openText, sealText } from "@core/utils/crypto";
+import { openText, sealText, SecretDecryptionError } from "@core/utils/crypto";
 import {
   generateBackupCodes,
   generateTotpSecret,
@@ -35,8 +35,21 @@ export class TotpService {
   async enroll(enrollmentToken: string): Promise<TotpEnrollResponse> {
     const user = await this.userFromToken(enrollmentToken, "enroll");
     if (user.totpEnabledAt) throw new HttpError(409, "TOTP_ALREADY_ENABLED");
-    const secret = openText(user.totpSecret) ?? (await this.createSecret(user.id));
+    const secret = this.pendingSecret(user.totpSecret) ?? (await this.createSecret(user.id));
     return { secret, otpauthUri: otpauthUri(secret, user.username) };
+  }
+
+  /**
+   * Secreto aún sin confirmar. Si se cifró con otra clave (otro entorno sobre la
+   * misma base), no sirve a nadie: se descarta y `enroll` genera uno nuevo.
+   */
+  private pendingSecret(sealed: string | null): string | null {
+    try {
+      return openText(sealed);
+    } catch (error) {
+      if (error instanceof SecretDecryptionError) return null;
+      throw error;
+    }
   }
 
   /** `POST /auth/totp/enroll/confirm`: valida el primer código y entrega la sesión. */

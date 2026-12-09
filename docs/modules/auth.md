@@ -43,6 +43,9 @@ Flujo (`services/totp.service.ts` + `services/totp-policy.ts`, algoritmo en `cor
    Las cuentas de cliente y la plataforma con `TOTP_ENFORCED=0` reciben el `LoginResponse` normal.
 2. `POST /auth/totp/enroll` devuelve `{ secret, otpauthUri }`. El secreto es base32 de 160 bits y se
    guarda cifrado con `core/utils/crypto` (`sealText`/`openText`); reabrirlo devuelve el mismo.
+   Si el secreto pendiente (sin confirmar) se cifró con otra clave —otro entorno sobre la misma
+   base, p. ej. el API local con la BD de Railway— se descarta y se genera uno nuevo en vez de
+   responder 500 (`AX-04`).
 3. `POST /auth/totp/enroll/confirm` con el primer código activa `totpEnabledAt`, guarda los 8 códigos
    de respaldo hasheados (sha256) y devuelve el `LoginResponse` **más** `backupCodes` (se muestran una
    sola vez).

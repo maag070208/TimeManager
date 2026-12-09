@@ -105,6 +105,24 @@ describe("2FA TOTP de plataforma", () => {
     assert.equal(row?.totpEnabledAt, null);
   });
 
+  test("un alta pendiente cifrada con otra clave se reemplaza en lugar de fallar", async () => {
+    const user = await platformAdmin();
+    const { encryptSecret } = await import("@core/utils/crypto");
+    const foreign = `enc:${encryptSecret("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", { encryptionKey: Buffer.alloc(32, 7).toString("base64") })}`;
+    const client = await (await import("@core/config/database")).prismaClient;
+    await client.user.update({ where: { id: user.id }, data: { totpSecret: foreign } });
+
+    const login = await loginOf(user.username);
+    const enrollmentToken = login.body?.enrollmentToken as string;
+    const enroll = await enrollOf(enrollmentToken);
+    expectStatus(enroll, 200, "enroll con secreto ilegible");
+    const secret = enroll.body?.secret as string;
+    assert.match(secret, /^[A-Z2-7]{32}$/);
+
+    const confirm = await confirmOf(enrollmentToken, totpCode(secret, Date.now()));
+    expectStatus(confirm, 200, "confirm con el secreto nuevo");
+  });
+
   test("un código inválido no confirma el alta", async () => {
     const user = await platformAdmin();
     const login = await loginOf(user.username);
