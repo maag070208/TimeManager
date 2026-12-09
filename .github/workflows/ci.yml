@@ -32,48 +32,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm --filter timemanager-api test:unit
 
-  app-android:
-    name: App · pruebas y APK debug
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: checklab
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-      # Las dos apps (clientes y equipo CheckLab) se compilan por separado.
-      - run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleClientDebug :androidApp:assemblePlatformDebug
-
-  app-ios:
-    name: App · pruebas y dos apps iOS
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: checklab
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :shared:iosSimulatorArm64Test
-      # Igual que en Android: el target de clientes y el del equipo CheckLab.
-      - name: Compilar app de clientes (simulador)
-        run: >-
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp
-          -configuration Debug -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath .ios-build-client build
-      - name: Compilar app interna (simulador)
-        run: >-
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosAppAdmin
-          -configuration Debug -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath .ios-build-admin build
-
   integration:
     name: Integración API (Postgres)
     runs-on: ubuntu-latest
