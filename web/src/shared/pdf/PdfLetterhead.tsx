@@ -6,6 +6,8 @@ import { getTenantBrandColor, getTenantBrandLogo, getTenantBrandName } from "@sh
 
 interface Props {
   title: string;
+  /** Línea bajo el título (p. ej. la semana o el periodo del reporte). */
+  subtitle?: string;
   generatedAt: string;
   /**
    * Números de página cuando el documento declara las páginas manualmente
@@ -17,12 +19,14 @@ interface Props {
   pageCount?: number;
 }
 
-// Membrete institucional compartido por los reportes del sistema (Entregas,
-// Asignados, Dispositivos). Se renderiza igual en cada página para que el
-// documento se lea como una sola pieza profesional, no como una tabla suelta.
-export default function PdfLetterhead({ title, pageIndex, pageCount, generatedAt }: Props) {
+/**
+ * Membrete de los reportes: logo y nombre del cliente, título del documento y
+ * una línea con el color del cliente, sobre blanco como las pantallas de la web.
+ */
+export default function PdfLetterhead({ title, subtitle, pageIndex, pageCount, generatedAt }: Props) {
   const manual =
     pageIndex !== undefined && pageCount !== undefined ? { pageIndex, pageCount } : null;
+  const accent = getTenantBrandColor();
   return (
     <View>
       <View style={pdfTheme.band}>
@@ -33,6 +37,7 @@ export default function PdfLetterhead({ title, pageIndex, pageCount, generatedAt
           <View style={pdfTheme.bandTextWrap}>
             <Text style={pdfTheme.bandHotel}>{getTenantBrandName() ?? "CheckLab"}</Text>
             <Text style={pdfTheme.bandDoc}>{title}</Text>
+            {subtitle ? <Text style={pdfTheme.bandSubtitle}>{subtitle}</Text> : null}
           </View>
         </View>
         <View style={pdfTheme.bandMetaWrap}>
@@ -57,12 +62,9 @@ export default function PdfLetterhead({ title, pageIndex, pageCount, generatedAt
           )}
         </View>
       </View>
-      <View
-        style={[
-          pdfTheme.bandAccentLine,
-          getTenantBrandColor() ? { backgroundColor: getTenantBrandColor()! } : {},
-        ]}
-      />
+      <View style={pdfTheme.bandRule}>
+        <View style={[pdfTheme.bandAccentLine, accent ? { backgroundColor: accent } : {}]} />
+      </View>
     </View>
   );
 }

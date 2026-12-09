@@ -176,7 +176,7 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 | `disciplinary-report` | Preview HTML + PDF del acta administrativa |
 | `employee-credential` | Credencial PNG/QR del empleado (`buildQrPayload`, DPI, cardSpec) |
 | `employee-clock` | Tarjeta/chip del vínculo del empleado con el reloj |
-| `reports` | PDFs de reportes de asistencia |
+| `reports` | PDFs de reportes (Pre Nómina, Tiempo extra, Entradas y salidas, Cierre de pre-nómina) |
 | `time-clock-dashboard` | Tarjetas y estado del reloj en el dashboard |
 
 ## Entidades (capa API/modelo)
@@ -192,6 +192,7 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - Imports por alias: `@app`, `@entities`, `@features`, `@pages`, `@widgets`, `@shared`.
 - i18n namespaces por dominio en `shared/i18n/locales/{es,en}/`.
 - Carga: `ITPage loading` para página completa, `ContentSkeleton` para bloques.
+- PDF: diseño de la web sobre blanco, desde `shared/pdf`. `PdfLetterhead` (logo, cliente, título, subtítulo con el periodo y línea con el color del cliente), `PdfKpis` (tarjetas con franja de tono `info`/`success`/`warning`/`danger`/`neutral`), `PdfFooter` y `pdfTheme` (tabla de encabezado claro, insignias). Nada de bandas oscuras propias en cada reporte.
 - Sin comentarios en código salvo casos no obvios.
 
 ## Landing pública (`/#/landing`)

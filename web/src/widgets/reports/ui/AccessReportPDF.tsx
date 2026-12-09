@@ -10,6 +10,7 @@ import { PDF_COLORS, pdfDay, pdfTheme, pdfTimestamp, badgeStyleFor } from "@shar
 import { formatMinutesAsHhMm, formatTimeInTZ } from "@shared/utils/dates";
 import PdfLetterhead from "@shared/pdf/PdfLetterhead";
 import PdfFooter from "@shared/pdf/PdfFooter";
+import PdfKpis, { type PdfKpi } from "@shared/pdf/PdfKpis";
 
 interface Props {
   rows: AccessReportSessionRow[];
@@ -31,52 +32,15 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: "row", flexWrap: "wrap" },
   badgeGap: { marginRight: 2, marginBottom: 2 },
 
-  rangeBand: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: PDF_COLORS.band,
-    borderRadius: 5,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    marginBottom: 14,
-  },
-  rangeBandLabel: {
-    fontSize: 6.3,
-    color: "#bfe0f0",
-    fontFamily: "Helvetica-Bold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  rangeBandValue: { fontSize: 11, color: PDF_COLORS.white, fontFamily: "Helvetica-Bold" },
-  rangeBandTz: { fontSize: 7.5, color: PDF_COLORS.white, fontFamily: "Helvetica-Bold" },
-
-  kpiCard: {
-    flex: 1,
-    borderRadius: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-    alignItems: "center",
-    borderWidth: 0.5,
-    borderColor: PDF_COLORS.border,
-  },
-  kpiValue: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 3 },
-  kpiLabel: {
-    fontSize: 6.3,
-    fontFamily: "Helvetica-Bold",
-    color: PDF_COLORS.muted,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-    textAlign: "center",
-  },
-
   totalsBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: PDF_COLORS.band,
-    borderRadius: 5,
+    backgroundColor: PDF_COLORS.light,
+    borderWidth: 0.75,
+    borderColor: PDF_COLORS.border,
+    borderStyle: "solid",
+    borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 12,
     marginTop: 12,
@@ -84,12 +48,12 @@ const styles = StyleSheet.create({
   totalsItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   totalsLabel: {
     fontSize: 6.8,
-    color: "#bfe0f0",
+    color: PDF_COLORS.muted,
     fontFamily: "Helvetica-Bold",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
-  totalsValue: { fontSize: 10.5, color: PDF_COLORS.white, fontFamily: "Helvetica-Bold" },
+  totalsValue: { fontSize: 10.5, color: PDF_COLORS.ink, fontFamily: "Helvetica-Bold" },
 });
 
 // Anchos en puntos; suman ~526 (folio LETTER − padding horizontal de 36×2).
@@ -146,12 +110,12 @@ export default function AccessReportPDF({ rows, summary, meta, title }: Props) {
       ? fmtDateInTZ(summary.range.start, tz)
       : `${fmtDateInTZ(summary.range.start, tz)} — ${prevCivilDay(summary.range.end, tz)}`;
 
-  const cards: Array<{ label: string; value: string | number; color: string; bg: string }> = [
-    { label: tt("kpis.withRecords"), value: summary.peopleWithRecords, color: PDF_COLORS.success, bg: PDF_COLORS.successBg },
-    { label: tt("kpis.withoutRecords"), value: summary.peopleWithoutRecords, color: PDF_COLORS.gray, bg: PDF_COLORS.grayBg },
-    { label: tt("kpis.inside"), value: summary.peopleInside, color: PDF_COLORS.band, bg: "#dbeafe" },
-    { label: tt("kpis.workedHours"), value: fmtMinutes(summary.totalWorkedMinutes), color: PDF_COLORS.band, bg: PDF_COLORS.light },
-    { label: tt("kpis.incidents"), value: summary.totalIncidents, color: PDF_COLORS.warning, bg: PDF_COLORS.warningBg },
+  const cards: PdfKpi[] = [
+    { label: tt("kpis.withRecords"), value: String(summary.peopleWithRecords), tone: "success" },
+    { label: tt("kpis.withoutRecords"), value: String(summary.peopleWithoutRecords), tone: "neutral" },
+    { label: tt("kpis.inside"), value: String(summary.peopleInside), tone: "info" },
+    { label: tt("kpis.workedHours"), value: fmtMinutes(summary.totalWorkedMinutes), tone: "info" },
+    { label: tt("kpis.incidents"), value: String(summary.totalIncidents), tone: summary.totalIncidents ? "warning" : "neutral" },
   ];
 
   const renderIncident = (incident: AccessIncidentCode | null) =>
@@ -167,29 +131,11 @@ export default function AccessReportPDF({ rows, summary, meta, title }: Props) {
     <Document title={reportTitle} author="CheckLab">
       <Page size="LETTER" style={pdfTheme.page}>
         <View fixed>
-          <PdfLetterhead title={reportTitle} generatedAt={today} />
+          <PdfLetterhead title={reportTitle} subtitle={`${tt(`periods.${meta.period}`)} ${rangeLabel} · ${summary.range.timezone}`} generatedAt={today} />
         </View>
 
         <View style={pdfTheme.content}>
-          <View style={pdfTheme.summaryRow}>
-            {cards.map((c) => (
-              <View key={c.label} style={[styles.kpiCard, { backgroundColor: c.bg }]}>
-                <Text style={[styles.kpiValue, { color: c.color }]}>{c.value}</Text>
-                <Text style={styles.kpiLabel}>{c.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.rangeBand}>
-            <View>
-              <Text style={styles.rangeBandLabel}>{tt(`periods.${meta.period}`)}</Text>
-              <Text style={styles.rangeBandValue}>{rangeLabel}</Text>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={styles.rangeBandLabel}>{tt("pdf.timezone")}</Text>
-              <Text style={styles.rangeBandTz}>{summary.range.timezone}</Text>
-            </View>
-          </View>
+          <PdfKpis items={cards} />
 
           <View style={pdfTheme.tableHeader} fixed>
             {(

@@ -32,7 +32,7 @@ export default function PdfFooter({ pageIndex, pageCount, note }: Props) {
             render={({ pageNumber, totalPages }) => i18n.t("common:pdf.pageOf", { current: pageNumber, total: totalPages })}
           />
         )}
-        <Text style={pdfTheme.footerPowered}>powered by axzy.dev</Text>
+        <Text style={pdfTheme.footerPowered}>axzy.dev</Text>
       </View>
     </View>
   );

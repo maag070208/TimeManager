@@ -10,8 +10,11 @@ const styles = StyleSheet.create({
   info: {
     flexDirection: "row",
     justifyContent: "space-between",
-    backgroundColor: "#f1f5f9",
-    borderRadius: 5,
+    backgroundColor: PDF_COLORS.light,
+    borderWidth: 0.75,
+    borderColor: PDF_COLORS.border,
+    borderStyle: "solid",
+    borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
     marginBottom: 12,

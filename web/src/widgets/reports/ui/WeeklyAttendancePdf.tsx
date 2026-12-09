@@ -13,37 +13,19 @@ import {
   type WeeklyAttendanceRow,
 } from "@entities/schedule";
 import { PDF_COLORS, pdfDay, pdfTheme, pdfTimestamp } from "@shared/pdf/theme";
+import PdfKpis, { type PdfKpi } from "@shared/pdf/PdfKpis";
 import { dyn } from "@shared/i18n/dyn";
 import PdfLetterhead from "@shared/pdf/PdfLetterhead";
 import PdfFooter from "@shared/pdf/PdfFooter";
 
 const styles = StyleSheet.create({
-  band: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: PDF_COLORS.band,
-    borderRadius: 5,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    marginBottom: 14,
-  },
-  bandLabel: {
-    fontSize: 6.3,
-    color: "#bfe0f0",
-    fontFamily: "Helvetica-Bold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  bandValue: { fontSize: 11, color: PDF_COLORS.white, fontFamily: "Helvetica-Bold" },
   dayCell: {
-    paddingVertical: 5,
     paddingHorizontal: 2,
-    borderBottomWidth: 0.5,
-    borderBottomColor: PDF_COLORS.border,
     alignItems: "center",
+    justifyContent: "center",
   },
+  totalHours: { fontSize: 8.6, fontFamily: "Helvetica-Bold", color: PDF_COLORS.ink },
+  totalLine: { fontSize: 6.6, color: PDF_COLORS.muted, marginTop: 1.5 },
   dayRange: { fontSize: 6.8, color: "#334155" },
   dayStatus: { fontSize: 6.6 },
   incident: { fontSize: 5.6, color: "#d97706", marginTop: 1 },
@@ -76,8 +58,8 @@ const DETAIL_COL = {
 
 /**
  * Pre Nómina semanal: réplica de la tabla de la pantalla (mismas filas y
- * columnas), en estilo de reporte formal: banda institucional, tarjetas grises
- * y texto oscuro, sin los colores ni los chips de la pantalla.
+ * columnas), con el diseño de la web: membrete blanco, indicadores con tono y
+ * tabla de encabezado claro.
  */
 export default function WeeklyAttendancePdf({ report, mode, rows, meta }: WeeklyAttendancePdfPayload) {
   const { t } = useTranslation("weekly-attendance");
@@ -89,13 +71,13 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
   const groupByDepartment = !meta.departmentName;
 
   const s = report.summary;
-  const cards = [
-    { label: t("kpis.people"), value: String(s.people) },
-    { label: t("kpis.worked"), value: hoursDecimal(s.workedMin) },
-    { label: t("kpis.overtime"), value: hoursDecimal(s.extraMin) },
-    { label: t("kpis.approved"), value: hoursDecimal(s.approvedExtraMin) },
-    { label: t("kpis.absences"), value: String(s.absences) },
-    { label: t("kpis.incomplete"), value: String(s.incompleteDays) },
+  const cards: PdfKpi[] = [
+    { label: t("kpis.people"), value: String(s.people), tone: "neutral" },
+    { label: t("kpis.worked"), value: hoursDecimal(s.workedMin), tone: "info" },
+    { label: t("kpis.overtime"), value: hoursDecimal(s.extraMin), tone: "warning" },
+    { label: t("kpis.approved"), value: hoursDecimal(s.approvedExtraMin), tone: "success" },
+    { label: t("kpis.absences"), value: String(s.absences), tone: s.absences ? "danger" : "neutral" },
+    { label: t("kpis.incomplete"), value: String(s.incompleteDays), tone: s.incompleteDays ? "warning" : "neutral" },
   ];
 
   const subOf = (clock: string, departmentName: string | null) =>
@@ -142,37 +124,11 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
     <Document title={title} author="CheckLab">
       <Page size="LETTER" orientation="landscape" style={pdfTheme.page}>
         <View fixed>
-          <PdfLetterhead title={title} generatedAt={pdfTimestamp(new Date(), timezone)} />
+          <PdfLetterhead title={title} subtitle={`${department} · ${week} · ${tt(`view.${mode.toLowerCase()}`)} · ${timezone}`} generatedAt={pdfTimestamp(new Date(), timezone)} />
         </View>
 
         <View style={pdfTheme.content}>
-          <View style={pdfTheme.summaryRow}>
-            {cards.map((c) => (
-              <View key={c.label} style={pdfTheme.summaryCard}>
-                <Text style={pdfTheme.summaryValue}>{c.value}</Text>
-                <Text style={pdfTheme.summaryLabel}>{c.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.band}>
-            <View>
-              <Text style={styles.bandLabel}>{t("pdf.department")}</Text>
-              <Text style={styles.bandValue}>{department}</Text>
-            </View>
-            <View style={{ alignItems: "center" }}>
-              <Text style={styles.bandLabel}>{t("pdf.week")}</Text>
-              <Text style={styles.bandValue}>{week}</Text>
-            </View>
-            <View style={{ alignItems: "center" }}>
-              <Text style={styles.bandLabel}>{t("pdf.view")}</Text>
-              <Text style={styles.bandValue}>{tt(`view.${mode.toLowerCase()}`)}</Text>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={styles.bandLabel}>{t("pdf.timezone")}</Text>
-              <Text style={styles.bandValue}>{timezone}</Text>
-            </View>
-          </View>
+          <PdfKpis items={cards} />
 
           {mode === "SUMMARY" ? (
             <>
@@ -188,7 +144,7 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
                     <Text style={[pdfTheme.tableHeaderText, { textAlign: "center" }]}>{dayHeader(day)}</Text>
                   </View>
                 ))}
-                <View style={{ width: SUMMARY_COL.total }}>
+                <View style={{ width: SUMMARY_COL.total, paddingLeft: 10 }}>
                   <Text style={pdfTheme.tableHeaderText}>{t("columns.total")}</Text>
                 </View>
               </View>
@@ -207,15 +163,18 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
                     )}
                   </View>
                   {row.days.map((_day, di) => summaryDay(row, di))}
-                  <View style={{ width: SUMMARY_COL.total }}>
-                    <Text style={[pdfTheme.cell, { color: TEXT.strong }]}>
-                      {t("columns.hours")}: {hoursDecimal(row.totals.workedMin)}
-                    </Text>
-                    <Text style={[pdfTheme.cell, { color: TEXT.overtime }]}>
-                      {t("columns.approved")}: {hoursDecimal(row.totals.approvedExtraMin)}
-                    </Text>
-                    <Text style={[pdfTheme.cell, { color: TEXT.absence }]}>
-                      {t("columns.absences")}: {row.totals.absences}
+                  <View style={{ width: SUMMARY_COL.total, paddingLeft: 10 }}>
+                    <Text style={styles.totalHours}>{hoursDecimal(row.totals.workedMin)} h</Text>
+                    <Text style={styles.totalLine}>
+                      {t("columns.approved")}{" "}
+                      <Text style={row.totals.approvedExtraMin ? { color: TEXT.overtime, fontFamily: "Helvetica-Bold" } : {}}>
+                        {hoursDecimal(row.totals.approvedExtraMin)}
+                      </Text>
+                      {"  ·  "}
+                      {t("columns.absences")}{" "}
+                      <Text style={row.totals.absences ? { color: TEXT.absence, fontFamily: "Helvetica-Bold" } : {}}>
+                        {row.totals.absences}
+                      </Text>
                     </Text>
                   </View>
                 </View>
@@ -285,7 +244,7 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
                       </Text>
                     </View>
                     <View style={{ width: DETAIL_COL.extra }}>
-                      <Text style={[pdfTheme.cellBold, { textAlign: "right", color: TEXT.overtime }]}>
+                      <Text style={day.extraMin ? [pdfTheme.cellBold, { textAlign: "right", color: TEXT.overtime }] : [pdfTheme.cellMuted, { textAlign: "right" }]}>
                         {hoursDecimal(day.extraMin)}
                       </Text>
                       {day.extraMin > 0 && day.approval && (
@@ -295,7 +254,7 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
                       )}
                     </View>
                     <View style={{ width: DETAIL_COL.missing }}>
-                      <Text style={[pdfTheme.cellBold, { textAlign: "right", color: TEXT.strong }]}>
+                      <Text style={day.missingMin ? [pdfTheme.cellBold, { textAlign: "right", color: TEXT.absence }] : [pdfTheme.cellMuted, { textAlign: "right" }]}>
                         {hoursDecimal(day.missingMin)}
                       </Text>
                     </View>

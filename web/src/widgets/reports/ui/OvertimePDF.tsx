@@ -1,34 +1,12 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Page, Text, View } from "@react-pdf/renderer";
 import { useTranslation } from "react-i18next";
 import type { OvertimeDayStatus, OvertimePdfPayload } from "@entities/overtime";
-import { PDF_COLORS, pdfTimestamp, pdfTheme } from "@shared/pdf/theme";
+import { pdfTimestamp, pdfTheme } from "@shared/pdf/theme";
 import { formatMinutesAsHhMm } from "@shared/utils/dates";
 import { dyn } from "@shared/i18n/dyn";
 import PdfLetterhead from "@shared/pdf/PdfLetterhead";
 import PdfFooter from "@shared/pdf/PdfFooter";
-
-const styles = StyleSheet.create({
-  rangeBand: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: PDF_COLORS.band,
-    borderRadius: 5,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    marginBottom: 14,
-  },
-  rangeBandLabel: {
-    fontSize: 6.3,
-    color: "#bfe0f0",
-    fontFamily: "Helvetica-Bold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  rangeBandValue: { fontSize: 11, color: PDF_COLORS.white, fontFamily: "Helvetica-Bold" },
-  rangeBandTz: { fontSize: 7.5, color: PDF_COLORS.white, fontFamily: "Helvetica-Bold" },
-});
+import PdfKpis, { type PdfKpi } from "@shared/pdf/PdfKpis";
 
 // Anchos en puntos (LETTER apaisado ≈ 720 útiles). Deben sumar ≈ 720.
 const COL = {
@@ -80,8 +58,8 @@ const prevCivilDay = (iso: string, tz?: string): string => {
 
 /**
  * Tiempo extra: réplica de la tabla de la pantalla (una fila por persona y día)
- * con el estado de aprobación, quién decidió y la nota, en estilo de reporte
- * formal (banda institucional, tarjetas grises y texto oscuro, sin chips).
+ * con el estado de aprobación, quién decidió y la nota, con el diseño de los
+ * reportes de CheckLab (`shared/pdf`).
  * ADMIN/GERENTE ven los minutos calculados; RH solo los aprobados.
  */
 export default function OvertimePDF({ rows, summary, meta, canApprove }: OvertimePdfPayload) {
@@ -96,45 +74,27 @@ export default function OvertimePDF({ rows, summary, meta, canApprove }: Overtim
       ? fmtDateInTZ(summary.range.start, tz)
       : `${fmtDateInTZ(summary.range.start, tz)} — ${prevCivilDay(summary.range.end, tz)}`;
 
-  const cards: Array<{ label: string; value: string | number }> = canApprove
+  const cards: PdfKpi[] = canApprove
     ? [
-        { label: t("kpis.pending"), value: formatMinutesAsHhMm(summary.pendingMinutes) },
-        { label: t("kpis.approved"), value: formatMinutesAsHhMm(summary.approvedMinutes) },
-        { label: t("kpis.rejected"), value: formatMinutesAsHhMm(summary.rejectedMinutes) },
-        { label: t("kpis.people"), value: summary.peopleWithPending },
+        { label: t("kpis.pending"), value: formatMinutesAsHhMm(summary.pendingMinutes), tone: "warning" },
+        { label: t("kpis.approved"), value: formatMinutesAsHhMm(summary.approvedMinutes), tone: "success" },
+        { label: t("kpis.rejected"), value: formatMinutesAsHhMm(summary.rejectedMinutes), tone: "danger" },
+        { label: t("kpis.people"), value: String(summary.peopleWithPending), tone: "neutral" },
       ]
     : [
-        { label: t("kpis.approved"), value: formatMinutesAsHhMm(summary.approvedMinutes) },
-        { label: t("kpis.approvedDays"), value: summary.approvedDays },
+        { label: t("kpis.approved"), value: formatMinutesAsHhMm(summary.approvedMinutes), tone: "success" },
+        { label: t("kpis.approvedDays"), value: String(summary.approvedDays), tone: "neutral" },
       ];
 
   return (
     <Document title={t("pdf.title")} author="CheckLab">
       <Page size="LETTER" orientation="landscape" style={pdfTheme.page}>
         <View fixed>
-          <PdfLetterhead title={t("pdf.title")} generatedAt={today} />
+          <PdfLetterhead title={t("pdf.title")} subtitle={`${tt(`periods.${period}`)} ${rangeLabel} · ${summary.range.timezone}`} generatedAt={today} />
         </View>
 
         <View style={pdfTheme.content}>
-          <View style={pdfTheme.summaryRow}>
-            {cards.map((c) => (
-              <View key={c.label} style={pdfTheme.summaryCard}>
-                <Text style={pdfTheme.summaryValue}>{c.value}</Text>
-                <Text style={pdfTheme.summaryLabel}>{c.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.rangeBand}>
-            <View>
-              <Text style={styles.rangeBandLabel}>{tt(`periods.${period}`)}</Text>
-              <Text style={styles.rangeBandValue}>{rangeLabel}</Text>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={styles.rangeBandLabel}>{t("pdf.timezone")}</Text>
-              <Text style={styles.rangeBandTz}>{summary.range.timezone}</Text>
-            </View>
-          </View>
+          <PdfKpis items={cards} />
 
           <View style={pdfTheme.tableHeader} fixed>
             <View style={{ width: COL.employee }}>
