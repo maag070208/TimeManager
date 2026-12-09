@@ -3,6 +3,9 @@ import { tenantApi, type Tenant } from "@entities/tenant";
 import { useCan } from "@entities/user";
 import { errorMessage } from "@shared/api/errors";
 
+/** El alta más reciente arriba: es el cliente con el que se está trabajando. */
+const newestFirst = (a: Tenant, b: Tenant) => b.createdAt.localeCompare(a.createdAt);
+
 export type TenantFilter = "all" | "ACTIVE" | "SUSPENDED";
 
 /** Consola de clientes: lista, totales y búsqueda. */
@@ -43,11 +46,13 @@ export const useTenantsConsole = () => {
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (tenants ?? []).filter(
-      (t) =>
-        (filter === "all" || t.status === filter) &&
-        (!q || t.name.toLowerCase().includes(q) || t.slug.includes(q))
-    );
+    return (tenants ?? [])
+      .filter(
+        (t) =>
+          (filter === "all" || t.status === filter) &&
+          (!q || t.name.toLowerCase().includes(q) || t.slug.includes(q))
+      )
+      .sort(newestFirst);
   }, [tenants, filter, search]);
 
   return {

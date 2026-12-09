@@ -17,3 +17,7 @@ dist-landing
 # Electron
 /dist-electron
 /release
+
+# Gherkin (playwright-bdd)
+/.features-gen
+/playwright-report-bdd

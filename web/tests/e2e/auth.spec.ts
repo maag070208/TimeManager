@@ -65,27 +65,19 @@ test.describe("acceso por ruta de cliente y contraseña provisional", () => {
     await clientPage.locator('input[name="password"]').fill(tenant.password);
     await form.locator('button[type="submit"]').click();
 
-    // Bloqueo no cerrable: no se monta la app privada hasta cambiar la clave.
+    // Pantalla completa sin cierre: la app privada no se monta hasta cambiarla.
+    // La provisional con la que se entró ya se conoce: no se vuelve a pedir.
     await clientPage.waitForLoadState("domcontentloaded");
-    await expect(clientPage.getByRole("heading", { name: "Cambia tu contraseña" })).toBeVisible({ timeout: 30_000 });
-    await expect(clientPage.getByText("Estás usando una contraseña provisional.")).toBeVisible();
+    await expect(clientPage.getByRole("heading", { name: /Crea tu contraseña/ })).toBeVisible({ timeout: 30_000 });
     await expect(clientPage.locator('button[aria-label="Cerrar"]')).toHaveCount(0);
+    await expect(clientPage.locator('input[name="currentPassword"]')).toHaveCount(0);
 
-    const submit = clientPage.getByRole("button", { name: "Cambiar contraseña" });
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      await clientPage.locator('input[name="currentPassword"]').fill("");
-      await clientPage.locator('input[name="currentPassword"]').fill(tenant.password);
-      await clientPage.locator('input[name="newPassword"]').fill("NuevaClave123!");
-      await clientPage.locator('input[name="confirm"]').fill("NuevaClave123!");
-      await expect(clientPage.locator('input[name="currentPassword"]')).toHaveValue(tenant.password);
-      await expect(clientPage.locator('input[name="newPassword"]')).toHaveValue("NuevaClave123!");
-      await expect(clientPage.locator('input[name="confirm"]')).toHaveValue("NuevaClave123!");
-      if (await submit.isEnabled()) break;
-      // Un HMR/rerender pudo remontar el modal: se reintenta el llenado.
-      await clientPage.waitForTimeout(500);
-    }
+    const submit = clientPage.getByRole("button", { name: "Guardar y entrar" });
+    await clientPage.locator('input[name="newPassword"]').fill("NuevaClave123!");
+    await clientPage.locator('input[name="confirm"]').fill("NuevaClave123!");
     await expect(submit).toBeEnabled({ timeout: 10_000 });
     await submit.click();
+    await expect(clientPage.getByRole("heading", { name: /Crea tu contraseña/ })).toHaveCount(0, { timeout: 40_000 });
     await expect(clientPage.getByText(/Hola, Admin/).first()).toBeVisible({ timeout: 40_000 });
     await clientPage.close();
   });

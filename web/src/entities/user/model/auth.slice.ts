@@ -4,6 +4,7 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import { authApi } from "../api/userApi";
+import { rememberProvisionalPassword } from "./provisional-password";
 import {
   isTotpChallenge,
   type AuthMe,
@@ -69,6 +70,9 @@ export const loginThunk = createAsyncThunk(
   ) => {
     try {
       const data = await authApi.login(creds.username, creds.password, creds.tenant);
+      rememberProvisionalPassword(
+        !isTotpChallenge(data) && data.user.mustChangePassword ? creds.password : null
+      );
       return data;
     } catch (e: any) {
       // Reenviamos la causa serializable para que el componente de login
@@ -92,6 +96,7 @@ const slice = createSlice({
   initialState: loadInitial(),
   reducers: {
     logout(state) {
+      rememberProvisionalPassword(null);
       setSelectedTenant(null);
       state.token = null;
       state.refreshToken = null;

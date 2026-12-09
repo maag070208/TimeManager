@@ -77,8 +77,8 @@ export interface CreatedTenant {
 }
 
 /**
- * Alta de cliente por la UI de la consola (`/tenants` → "Nuevo cliente").
- * Devuelve los datos del diálogo de resultado (la contraseña se muestra una vez).
+ * Alta de cliente por la UI de la consola (`/tenants/new`). La contraseña
+ * provisional del administrador se toma del formulario (viene generada).
  */
 export async function createTenantViaUi(
   page: Page,
@@ -89,33 +89,21 @@ export async function createTenantViaUi(
   await gotoPlatform(page, "/tenants");
   await expect(page.getByRole("heading", { level: 1, name: "Clientes" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /Nuevo cliente/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nuevo cliente" })).toBeVisible({ timeout: 30_000 });
 
-  const create = dialog(page);
-  await expect(create.getByText("Nuevo cliente").first()).toBeVisible();
-  await create.locator('input[name="name"]').fill(name);
+  await page.locator('input[name="name"]').fill(name);
   // El slug se deriva del nombre; se fuerza uno único.
   const slug = `qa-${unique("")}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 38);
-  await create.locator('input[name="slug"]').fill(slug);
-  await create.locator('input[name="adminName"]').fill(`Admin ${name}`);
-  await create.locator('input[name="adminUsername"]').fill(admin);
-  await create.locator('input[name="adminEmail"]').fill(options.email ?? `${admin.replace(/\./g, "")}@timemanager.test`);
-  if (options.planLabel) {
-    const planValue = await page
-      .locator('select[name="planId"] option')
-      .evaluateAll((items) => {
-        const match = items.find((item) => (item.textContent ?? "").includes(options.planLabel as string));
-        return match ? (match as HTMLOptionElement).value : "";
-      });
-    if (planValue) await pickSelect(page, "planId", planValue);
-  }
-  await create.getByRole("button", { name: "Crear cliente" }).click();
+  await page.locator('input[name="slug"]').fill(slug);
+  if (options.planLabel) await page.getByText(options.planLabel, { exact: true }).first().click();
+  await page.locator('input[name="adminName"]').fill(`Admin ${name}`);
+  await page.locator('input[name="adminEmail"]').fill(options.email ?? `${admin.replace(/\./g, "")}@timemanager.test`);
+  await page.locator('input[name="adminUsername"]').fill(admin);
+  const password = (await page.locator('input[name="adminPassword"]').inputValue()).trim();
+  expect(password.length).toBeGreaterThanOrEqual(12);
+  await page.getByRole("button", { name: "Crear cliente" }).click();
 
-  await expect(create.getByText(`${name} está listo`)).toBeVisible({ timeout: 40_000 });
-  const values = await create.locator("dd").allInnerTexts();
-  expect(values.length).toBeGreaterThanOrEqual(3);
-  const password = values[2].trim();
-  await create.getByRole("button", { name: "Listo" }).click();
-  await expect(rowOf(page, name)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(`${name} está listo`)).toBeVisible({ timeout: 40_000 });
   return { name, slug, admin, password };
 }
 

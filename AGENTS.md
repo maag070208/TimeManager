@@ -54,6 +54,7 @@ Monorepo con **pnpm workspaces**: `package.json` y `pnpm-workspace.yaml` en la r
 - **Comandos**:
   - Dev: `pnpm dev` (puerto 5006, strictPort)
   - Build: `pnpm build` (dev mode) / `pnpm build:prod` · Lint: `pnpm lint`
+  - Escenarios Gherkin en español (`playwright-bdd`): `tests/features/*.feature` con pasos en `tests/steps/`; corren sobre el mismo stack aislado del E2E (base local `tm_e2e`). `pnpm test:bdd`, `pnpm test:bdd:headed` (navegador visible) y `pnpm test:bdd:ui` (paso a paso). El paso `Y tomo una captura "nombre"` adjunta la pantalla al reporte `playwright-report-bdd/`
 
 ## Reglas de trabajo
 

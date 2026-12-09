@@ -26,7 +26,9 @@ export default function TenantRouteGate() {
   const route = tenantRouteFromLocation();
 
   useEffect(() => {
-    if (!user) return;
+    // El usuario del login aún no trae `tenant` (llega con `/auth/me`): sin
+    // esperarlo, un cliente parecería de plataforma y la URL rebotaría.
+    if (!user || user.tenant === undefined) return;
     // La app de escritorio carga desde `file:` y no tiene rutas por host.
     if (window.location.protocol === "file:") return;
 
