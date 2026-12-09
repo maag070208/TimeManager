@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import JobTitleSelect from "./JobTitleSelect";
 import { DataTable } from "@shared/ui/data-table";
-import { ITAlert, ITBadget, ITButton, ITConfirmDialog, ITDialog, ITInput, ITSearchSelect, ITText, ITToast, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
+import { ITAlert, ITBadget, ITButton, ITConfirmDialog, ITDialog, ITInput, ITText, ITToast, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
 import { LuPencil, LuPlus, LuPower, LuPowerOff, LuUserCheck, LuWallet } from "react-icons/lu";
 import { payrollApi, type PayrollPosition } from "@entities/payroll";
 import { BentoFilterCards } from "@shared/ui/bento-filter-cards";
@@ -112,19 +113,18 @@ export default function PayrollPositionsPanel() {
         />
         <div className="flex flex-col gap-3">
           <ITInput name="payrollProfileName" label="Nombre del perfil" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Operativo, Administrativo…" />
-          <ITSearchSelect
+          <JobTitleSelect
             name="payrollProfileJob"
             label="Cargo"
             value={form.jobTitle}
-            onChange={(value: string | number) => setForm((prev) => ({ ...prev, jobTitle: String(value) }))}
-            options={[...new Set([form.jobTitle, ...jobTitles].filter(Boolean))].map((value) => ({ value, label: value }))}
-            placeholder="Selecciona un puesto del catálogo"
+            onChange={(jobTitle) => setForm((prev) => ({ ...prev, jobTitle }))}
+            known={jobTitles}
           />
           <ITInput name="payrollProfileSalary" label="Salario diario (MXN)" type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: event.target.value }))} />
           <ITInput name="payrollProfileSbc" label="SBC diario (opcional)" type="number" value={form.sbcDaily} onChange={(event) => setForm((prev) => ({ ...prev, sbcDaily: event.target.value }))} />
           <div className="flex justify-end gap-2 pt-2">
             <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setEditing(null)}>Cancelar</ITButton>
-            <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving} onClick={() => void save()}>Guardar</ITButton>
+            <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving || form.name.trim().length < 2 || !(Number(form.dailySalary) > 0)} onClick={() => void save()}>Guardar</ITButton>
           </div>
         </div>
       </ITDialog>

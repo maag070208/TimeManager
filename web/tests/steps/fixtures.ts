@@ -5,6 +5,7 @@ import type { CreatedTenant } from "../e2e/platform-kit";
 interface Escenario {
   cliente?: CreatedTenant;
   concepto?: string;
+  puesto?: string;
 }
 
 export const test = base.extend<{ escenario: Escenario }>({

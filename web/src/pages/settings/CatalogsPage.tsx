@@ -15,6 +15,7 @@ import { personalApi, type DocumentType } from "@entities/hr";
 import { departmentsApi, type Department } from "@entities/department";
 import { payrollApi, type PayrollPosition } from "@entities/payroll";
 import { errorMessage } from "@shared/api/errors";
+import JobTitleSelect from "@features/payroll/payroll-positions/ui/JobTitleSelect";
 
 type CatalogKey = "leave" | "documents" | "departments" | "positions";
 
@@ -267,21 +268,20 @@ export default function CatalogsPage() {
           )}
           {editing?.catalog === "positions" && (
             <>
-              <ITSearchSelect
+              <JobTitleSelect
                 name="catalogJobTitle"
                 label="Puesto de trabajo"
                 value={form.jobTitle}
-                onChange={(value) => setForm((f) => ({ ...f, jobTitle: String(value) }))}
-                options={[...new Set([form.jobTitle, ...jobTitles].filter(Boolean))].map((value) => ({ value, label: value }))}
-                placeholder="Selecciona un puesto del catálogo"
+                onChange={(jobTitle) => setForm((f) => ({ ...f, jobTitle }))}
+                known={jobTitles}
               />
-              <ITInput name="catalogSalary" type="number" label="Salario diario" value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
+              <ITInput name="catalogSalary" type="number" label="Salario diario (MXN)" placeholder="Obligatorio, mayor a 0" value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
             </>
           )}
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <ITButton variant="outlined" color="secondary" className="tm-save-button" onClick={() => setEditing(null)} disabled={saving}>Cancelar</ITButton>
-          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3}>{saving ? "Guardando…" : "Guardar"}</ITButton>
+          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3 || (editing?.catalog === "positions" && !(Number(form.dailySalary) > 0))}>{saving ? "Guardando…" : "Guardar"}</ITButton>
         </div>
       </ITDialog>
 
