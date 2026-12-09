@@ -227,7 +227,13 @@
     "openRecord": "Abrir expediente",
     "save": "Guardar cambios",
     "saved": "Usuario actualizado correctamente",
-    "roleVsPermissions": "El rol da los permisos base. Si a una persona le falta o le sobra algo, se ajusta aparte en Roles y permisos o con una excepción por persona."
+    "roleVsPermissions": "El rol da los permisos base. Si a una persona le falta o le sobra algo, se ajusta aparte en Roles y permisos o con una excepción por persona.",
+    "newDepartment": "Nuevo departamento «{{name}}»",
+    "departmentPlaceholderCreate": "Elige o escribe un departamento",
+    "departmentPlaceholder": "Selecciona un departamento",
+    "departmentMissingHint": "¿No está? Lo da de alta un administrador en Configuración → Catálogos.",
+    "createdWithoutDocs": "Persona creada, pero sus documentos no se subieron; súbelos después desde su expediente",
+    "docsFailed": "No se pudieron subir los documentos"
   },
   "history": {
     "title": "Historial",

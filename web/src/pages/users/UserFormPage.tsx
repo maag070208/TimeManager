@@ -85,6 +85,7 @@ export default function UserFormPage() {
     onFieldChange: userForm.handleField,
     onBlur: userForm.handleBlur,
     onDepartmentChange: userForm.handleDepartmentChange,
+    onCreateDepartment: userForm.createDepartment,
     departments: userForm.departments,
     selectedDept: userForm.selectedDept,
     roleGuidance: userForm.roleGuidance,

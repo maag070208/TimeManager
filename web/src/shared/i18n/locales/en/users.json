@@ -227,7 +227,13 @@
     "openRecord": "Open HR record",
     "save": "Save changes",
     "saved": "User updated successfully",
-    "roleVsPermissions": "The role gives the base permissions. If a person needs more or less, adjust it separately in Roles and permissions or with a per-person exception."
+    "roleVsPermissions": "The role gives the base permissions. If a person needs more or less, adjust it separately in Roles and permissions or with a per-person exception.",
+    "newDepartment": "New department “{{name}}”",
+    "departmentPlaceholderCreate": "Pick or type a department",
+    "departmentPlaceholder": "Select a department",
+    "departmentMissingHint": "Not listed? An administrator adds it in Settings → Catalogs.",
+    "createdWithoutDocs": "Person created, but their documents weren't uploaded; upload them later from their record",
+    "docsFailed": "The documents couldn't be uploaded"
   },
   "history": {
     "title": "History",

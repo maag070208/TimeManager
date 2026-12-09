@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import type { Department } from "@entities/department";
 import { roleLabel } from "@entities/user";
 import { JobTitleSelect } from "@entities/payroll";
+import DepartmentSelect from "./DepartmentSelect";
 import { DialogHeader } from "@shared/ui/dialog-header";
 import type { UserFormValues } from "../model/useUserForm";
 import type { UniqueState, UniqueField } from "../model/useUserForm";
@@ -52,6 +53,8 @@ interface Props {
   onFieldChange: (field: keyof UserFormValues, value: string) => void;
   onBlur?: (field: keyof UserFormValues) => void;
   onDepartmentChange: (value: string) => void;
+  /** Alta del departamento desde el formulario (solo con `departments.manage`). */
+  onCreateDepartment?: (name: string) => Promise<void>;
   departments: Department[];
   selectedDept: Department | undefined;
   roleGuidance: { title: string; summary: string; actions: string[] };
@@ -71,6 +74,7 @@ export default function UserFormFields({
   onFieldChange,
   onBlur,
   onDepartmentChange,
+  onCreateDepartment,
   departments,
   selectedDept,
   roleGuidance,
@@ -79,7 +83,6 @@ export default function UserFormFields({
   onPickDoc,
 }: Props) {
   const { t: tt } = useTranslation(["users", "common"]);
-  const activeDepartments = departments.filter((d) => d.active);
   const fieldError = (key: string) => errors?.[key];
   const blob = (field: keyof UserFormValues) => () => onBlur?.(field);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -150,7 +153,7 @@ export default function UserFormFields({
         <>
           <ITGrid container columns={12} spacing={4}>
             <ITGrid item xs={12} md={6}>
-              <ITSearchSelect name="u_dept" label={tt("form.department")} options={activeDepartments.map((d) => ({ value: d.id, label: d.name }))} value={form.departmentId} onChange={(event) => onDepartmentChange(event.target.value)} />
+              <DepartmentSelect label={tt("form.department")} value={form.departmentId} departments={departments} onChange={onDepartmentChange} onCreate={onCreateDepartment} />
             </ITGrid>
             <ITGrid item xs={12} md={6}>
               <ITSearchSelect name="u_sub" label={tt("form.subarea")} options={(selectedDept?.subareas ?? []).map((s) => ({ value: s.id, label: s.name }))} value={form.subareaId} onChange={(event) => onFieldChange("subareaId", event.target.value)} />

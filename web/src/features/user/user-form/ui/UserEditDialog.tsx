@@ -89,6 +89,7 @@ export default function UserEditDialog({ userId, onClose, onSaved, onDeactivate,
             onFieldChange={fx.handleField}
             onBlur={fx.handleBlur}
             onDepartmentChange={fx.handleDepartmentChange}
+            onCreateDepartment={fx.createDepartment}
             departments={fx.departments}
             selectedDept={fx.selectedDept}
             roleGuidance={fx.roleGuidance}

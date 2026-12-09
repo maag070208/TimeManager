@@ -177,6 +177,16 @@ export const useUserForm = (userId?: string) => {
   /** Cuenta tal como llegó del API (estado activo, nombre visible) para el encabezado y la baja. */
   const [loadedUser, setLoadedUser] = useState<User | null>(null);
 
+  // El catálogo se vuelve a leer al regresar a la ventana: un departamento dado
+  // de alta en Catálogos (otra pestaña) aparece sin recargar el formulario.
+  useEffect(() => {
+    const reload = () => {
+      departmentsApi.list(true).then(setDepartments).catch(() => undefined);
+    };
+    window.addEventListener("focus", reload);
+    return () => window.removeEventListener("focus", reload);
+  }, []);
+
   useEffect(() => {
     departmentsApi
       .list(true)
@@ -342,6 +352,17 @@ export const useUserForm = (userId?: string) => {
     setForm((f) => ({ ...f, departmentId: value, subareaId: "" }));
   };
 
+  const canManageDepartments = useCan("departments.manage");
+  const createDepartment = async (name: string) => {
+    try {
+      const created = await departmentsApi.create({ name });
+      setDepartments((list) => [...list.filter((d) => d.id !== created.id), created]);
+      handleDepartmentChange(created.id);
+    } catch (e) {
+      setError(errorMessage(e, i18n.t("common:errors.save")));
+    }
+  };
+
   /**
    * Campos que edita el expediente (`/employees/:id/edit`): identidad y datos
    * laborales. Este formulario solo los captura al dar de alta o para una cuenta
@@ -419,13 +440,19 @@ export const useUserForm = (userId?: string) => {
           subareaId: form.subareaId || undefined,
         });
         // Documentación del alta (opcional): se sube solo lo que se haya elegido.
+        let docsFailed: string | null = null;
         if (showDocs) {
           let uploaded = 0;
           for (const d of requiredDocs) {
             const file = docsFiles[d.key];
             if (file && d.typeId) {
-              await personalApi.uploadDocument(created.id, d.typeId, file);
-              uploaded += 1;
+              try {
+                await personalApi.uploadDocument(created.id, d.typeId, file);
+                uploaded += 1;
+              } catch (uploadError) {
+                // La persona ya quedó creada: el aviso no debe parecer que no se guardó.
+                docsFailed = errorMessage(uploadError, i18n.t("users:form.docsFailed"));
+              }
             }
           }
           // Correo de alta con los documentos adjuntos (fire-and-forget).
@@ -447,11 +474,11 @@ export const useUserForm = (userId?: string) => {
             clockOk = false;
           }
         }
-        const saved = i18n.t("users:form.created");
+        const saved = docsFailed ? i18n.t("users:form.createdWithoutDocs") : i18n.t("users:form.created");
         dispatch(
           showToast({
-            message: clockMessage ? `${saved} · ${clockMessage}` : saved,
-            type: clockOk ? "success" : "warning",
+            message: [saved, clockMessage, docsFailed].filter(Boolean).join(" · "),
+            type: clockOk && !docsFailed ? "success" : "warning",
           })
         );
       }
@@ -508,6 +535,7 @@ export const useUserForm = (userId?: string) => {
     handleField,
     handleBlur,
     handleDepartmentChange,
+    createDepartment: canManageDepartments ? createDepartment : undefined,
     selectedDept,
     roleGuidance,
     loading,

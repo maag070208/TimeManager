@@ -8,6 +8,8 @@ import {
   type SetupGapsWidget,
 } from "@entities/dashboard";
 import { scheduleApi } from "@entities/schedule";
+import { departmentsApi } from "@entities/department";
+import { payrollApi } from "@entities/payroll";
 import { useCan, useHasPunchChannel } from "@entities/user";
 
 /** Estado de un bloque del inicio: `undefined` = cargando, `null` = falló. */
@@ -33,6 +35,7 @@ export const useClientOverview = () => {
     schedules: useCan("schedules.view"),
     createUsers: useCan("users.create"),
     manageSchedules: useCan("schedules.manage"),
+    companySetup: useCan("departments.manage"),
   };
   const [attendance, setAttendance] = useState<Slot<AttendanceTodayWidget>>();
   const [people, setPeople] = useState<Slot<PeopleWidget>>();
@@ -40,6 +43,8 @@ export const useClientOverview = () => {
   const [overtime, setOvertime] = useState<Slot<OvertimeWeekWidget>>();
   const [setup, setSetup] = useState<Slot<SetupGapsWidget>>();
   const [scheduleCount, setScheduleCount] = useState<Slot<number>>();
+  /** Catálogos propios del cliente: sin departamentos o sin puestos, falta su configuración inicial. */
+  const [catalogsReady, setCatalogsReady] = useState<Slot<boolean>>();
   /** Sin canal CLOCK la vista del cliente no muestra nada de reloj checador. */
   const hasClock = useHasPunchChannel("CLOCK") ?? true;
 
@@ -52,16 +57,26 @@ export const useClientOverview = () => {
     load(can.overtime, dashboardApi.overtimeWeek, setOvertime, alive);
     load(can.setup, dashboardApi.setupGaps, setSetup, alive);
     load(can.schedules, () => scheduleApi.list().then((r) => r.length), setScheduleCount, alive);
+    load(
+      can.companySetup,
+      () =>
+        Promise.all([departmentsApi.list(), payrollApi.positions()]).then(
+          ([departments, positions]) => departments.some((d) => d.active) && positions.some((p) => p.active)
+        ),
+      setCatalogsReady,
+      alive
+    );
     return () => {
       active = false;
     };
-  }, [can.attendance, can.records, can.overtime, can.setup, can.schedules]);
+  }, [can.attendance, can.records, can.overtime, can.setup, can.schedules, can.companySetup]);
 
   // Primeros pasos: solo con los datos para decidirlos y alguien que pueda hacerlos.
   // El alta del reloj checador solo aplica si el cliente tiene canal CLOCK.
   const onboarding =
     people && setup && scheduleCount != null && (can.createUsers || can.manageSchedules)
       ? [
+          ...(can.companySetup && catalogsReady != null ? [{ id: "company", done: catalogsReady, to: "/settings/setup", hintCount: 0 }] : []),
           { id: "staff", done: people.active > 1, to: "/employees/new", hintCount: 0 },
           { id: "schedules", done: scheduleCount > 0, to: "/schedules/new", hintCount: 0 },
           { id: "assign", done: people.active > 1 && setup.personalWithoutSchedule === 0, to: "/schedules/assign", hintCount: setup.personalWithoutSchedule },
@@ -81,5 +96,5 @@ export const useClientOverview = () => {
     (can.setup && setup === undefined) ||
     (can.schedules && scheduleCount === undefined);
 
-  return { can, hasClock, attendance, people, records, overtime, setup, onboarding, hasAny, loading };
+  return { can, hasClock, attendance, people, records, overtime, setup, onboarding, catalogsReady, hasAny, loading };
 };

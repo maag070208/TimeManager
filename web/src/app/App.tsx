@@ -45,6 +45,7 @@ const TeleworkAdminPage = lazy(() => import("@pages/nom/TeleworkAdminPage"));
 const RolesPage = lazy(() => import("@pages/roles/RolesPage"));
 const PlansPage = lazy(() => import("@pages/plans/PlansPage"));
 const GeneralSettingsPage = lazy(() => import("@pages/settings/GeneralSettingsPage"));
+const ClientSetupPage = lazy(() => import("@pages/setup/ClientSetupPage"));
 const AuditLogPage = lazy(() => import("@pages/audit/AuditLogPage"));
 const CatalogsPage = lazy(() => import("@pages/settings/CatalogsPage"));
 const LeaveAdminPage = lazy(() => import("@pages/leave/LeaveAdminPage"));
@@ -223,6 +224,14 @@ export default function App() {
           element={
             <RequiresPermission permission={["time_clock.write", "hr.records"]}>
               <CatalogsPage />
+            </RequiresPermission>
+          }
+        />
+        <Route
+          path="/settings/setup"
+          element={
+            <RequiresPermission permission="departments.manage">
+              <ClientSetupPage />
             </RequiresPermission>
           }
         />

@@ -100,6 +100,13 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - Con cliente (o sesión de cliente) = inicio del cliente
   (`features/home/client-overview`, con esqueleto de la página mientras cargan sus bloques): tableros de personal, expedientes,
   asistencia de hoy, tiempo extra y huecos de configuración.
+- Configuración inicial del cliente (`/settings/setup`, `pages/setup/ClientSetupPage`,
+  `features/tenant/client-setup`, permiso `departments.manage`): asistente de
+  departamentos, puestos (salario opcional) y checada web con o sin comida. Cada
+  alta se guarda al momento. Si el cliente no tiene departamentos o puestos
+  activos, el inicio lo abre solo la primera vez (marca por cliente y navegador
+  en `shared/lib/clientSetupFlag`) y lo deja como primer paso de «Primeros pasos».
+  Escenario: `tests/features/configuracion-inicial.feature`.
 
 ### 3. Mi jornada y teletrabajo (autoservicio)
 - Rutas: `/mi-jornada`, `/teletrabajo`

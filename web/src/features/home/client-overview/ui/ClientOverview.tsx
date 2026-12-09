@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ITBadget, ITButton, ITCard, ITSkeleton, ITText } from "@axzydev/axzy_ui_system";
-import { useCan, useTenantTimezone } from "@entities/user";
+import { useCan, useTenantSlug, useTenantTimezone } from "@entities/user";
 import { LuArrowRight, LuCalendarClock, LuCalendarDays, LuCircleCheck, LuCircle, LuClock3, LuFolderOpen, LuSettings2, LuUsersRound } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import { PanelCard } from "@shared/ui/panel-card";
 import { TicState } from "@shared/ui/tic";
 import { BentoKpiGrid } from "@shared/ui/bento-filter-cards";
 import { useClientOverview } from "../model/useClientOverview";
+import { clientSetupShown } from "@shared/lib/clientSetupFlag";
 
 const hours = (min: number) => (min / 60).toFixed(1).replace(/\.0$/, "");
 
@@ -52,6 +53,12 @@ export default function ClientOverview() {
   const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
   const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone });
   const today = new Date().toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long", timeZone: timezone });
+  const slug = useTenantSlug();
+
+  // Cliente nuevo (sin departamentos o sin puestos): el asistente se abre solo la primera vez.
+  useEffect(() => {
+    if (fx.catalogsReady === false && !clientSetupShown(slug)) navigate("/settings/setup");
+  }, [fx.catalogsReady, slug, navigate]);
 
   if (!fx.hasAny) {
     return (

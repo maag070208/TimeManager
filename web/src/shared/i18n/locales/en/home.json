@@ -218,7 +218,7 @@
     "seeAll": "See all",
     "onboarding": {
       "title": "First steps",
-      "description": "Get your account ready in four steps.",
+      "description": "Get your account ready in a few steps.",
       "done": "Done",
       "go": "Go",
       "staff": "Add your staff",
@@ -228,7 +228,9 @@
       "assign": "Assign a schedule to everyone",
       "assignHint": "{{count}} people without a schedule.",
       "clock": "Link the time clock",
-      "clockHint": "{{count}} people without a clock number."
+      "clockHint": "{{count}} people without a clock number.",
+      "company": "Set up your company",
+      "companyHint": "Departments, job positions and how your staff clocks in."
     },
     "attendance": {
       "title": "Today's attendance",

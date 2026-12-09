@@ -6,6 +6,7 @@ interface Escenario {
   cliente?: CreatedTenant;
   concepto?: string;
   puesto?: string;
+  departamento?: string;
   personaId?: string;
 }
 

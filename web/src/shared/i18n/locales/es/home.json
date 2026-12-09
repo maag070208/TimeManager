@@ -218,7 +218,7 @@
     "seeAll": "Ver todo",
     "onboarding": {
       "title": "Primeros pasos",
-      "description": "Deja tu cuenta lista en cuatro pasos.",
+      "description": "Deja tu cuenta lista en pocos pasos.",
       "done": "Hecho",
       "go": "Ir",
       "staff": "Da de alta a tu personal",
@@ -228,7 +228,9 @@
       "assign": "Asigna un horario a cada persona",
       "assignHint": "{{count}} personas sin horario.",
       "clock": "Vincula el reloj checador",
-      "clockHint": "{{count}} personas sin número de reloj."
+      "clockHint": "{{count}} personas sin número de reloj.",
+      "company": "Configura tu empresa",
+      "companyHint": "Departamentos, puestos y cómo checa tu personal."
     },
     "attendance": {
       "title": "Asistencia de hoy",
