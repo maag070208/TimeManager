@@ -20,6 +20,8 @@ export interface PublicBranding {
   name: string | null;
   brandColor: string | null;
   logoDataUrl: string | null;
+  /** El cliente existe pero está suspendido: el login avisa en vez de pedir datos. */
+  suspended?: boolean;
 }
 
 export const authApi = {

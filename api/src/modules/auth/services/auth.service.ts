@@ -154,21 +154,27 @@ export class AuthService {
   /**
    * Branding público de un cliente para la pantalla de login (F3-05). No
    * revela nada sensible: nombre, color y logo. Con un slug desconocido
-   * devuelve nulls (la UI usa la marca CheckLab).
+   * devuelve nulls (la UI usa la marca CheckLab). Un cliente suspendido se
+   * marca con `suspended` para que el login avise en vez de decir que no
+   * existe (el login ya responde TENANT_SUSPENDED sin pedir contraseña).
    */
   async branding(tenantSlug?: string): Promise<{
     slug: string | null;
     name: string | null;
     brandColor: string | null;
     logoDataUrl: string | null;
+    suspended: boolean;
   }> {
+    const none = { slug: null, name: null, brandColor: null, logoDataUrl: null, suspended: false };
     const slug = (tenantSlug ?? "").trim().toLowerCase();
-    if (!slug) return { slug: null, name: null, brandColor: null, logoDataUrl: null };
+    if (!slug) return none;
     const tenant = await this.db.tenant.findFirst({
-      where: { slug, status: "ACTIVE" },
-      select: { slug: true, name: true, brandColor: true, logoDataUrl: true },
+      where: { slug },
+      select: { slug: true, name: true, brandColor: true, logoDataUrl: true, status: true },
     });
-    return tenant ?? { slug: null, name: null, brandColor: null, logoDataUrl: null };
+    if (!tenant) return none;
+    const { status, ...brand } = tenant;
+    return { ...brand, suspended: status !== "ACTIVE" };
   }
 
   async me(userId: string): Promise<AuthMe> {

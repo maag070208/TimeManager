@@ -134,10 +134,29 @@ describe("F3-05 branding por cliente", () => {
     assert.equal(publicBrand.body?.brandColor, brand.brandColor);
     assert.equal(publicBrand.body?.logoDataUrl, brand.logoDataUrl);
 
+    assert.equal(publicBrand.body?.suspended, false);
+
+    // Un cliente suspendido se reconoce para que el login avise.
+    expectStatus(
+      await api("PATCH", `/tenants/${tenant.id}`, { token: platform.token, body: { status: "SUSPENDED" } }),
+      200,
+      "suspender cliente"
+    );
+    const suspended = await api("GET", `/auth/branding?tenant=${tenant.slug}`);
+    expectStatus(suspended, 200, "branding de cliente suspendido");
+    assert.equal(suspended.body?.slug, tenant.slug);
+    assert.equal(suspended.body?.suspended, true);
+    expectStatus(
+      await api("PATCH", `/tenants/${tenant.id}`, { token: platform.token, body: { status: "ACTIVE" } }),
+      200,
+      "reactivar cliente"
+    );
+
     // Un slug desconocido no revela nada: nulls.
     const unknown = await api("GET", "/auth/branding?tenant=no-existe");
     expectStatus(unknown, 200, "slug desconocido");
     assert.equal(unknown.body?.name, null);
+    assert.equal(unknown.body?.suspended, false);
 
     // La sesión del cliente trae el branding en su tenant (/auth/me).
     const admin = await clientSession("CLIENT_ADMIN", { tenant });

@@ -84,13 +84,26 @@ Característica: Consola de clientes de la plataforma
       Entonces la ficha dice que el cliente está "Activo"
       Y el botón "Entrar como soporte" está habilitado
 
-    Escenario: El personal de un cliente suspendido no puede entrar
+    Escenario: El personal de un cliente suspendido ve el aviso de suspensión
       Dado que doy de alta un cliente nuevo
       Y abro la ficha del cliente
       Y suspendo al cliente
       Cuando su administrador abre el acceso de su empresa
-      Entonces veo el texto "Acceso no disponible"
+      Entonces veo el texto "Acceso suspendido"
+      Y veo el texto "El acceso de esta empresa está suspendido"
+      Y ya no veo el texto "Cliente no encontrado"
       Y no aparece el formulario de acceso
+      Y tomo una captura "cliente-suspendido"
+
+    Escenario: Al reactivar, su personal vuelve a ver el formulario de acceso
+      Dado que doy de alta un cliente nuevo
+      Y abro la ficha del cliente
+      Y suspendo al cliente
+      Cuando pulso el botón "Reactivar"
+      Y confirmo con "Reactivar"
+      Y su administrador abre el acceso de su empresa
+      Entonces sigo en el formulario de acceso
+      Y ya no veo el texto "Acceso suspendido"
 
   Regla: Operar como soporte
 

@@ -11,7 +11,7 @@ export interface LoginTenantState {
 
 /**
  * Contexto público del login: valida el slug del path contra la API. Un slug
- * inexistente o inactivo regresa `branding.slug = null` (la UI bloquea el
+ * inexistente regresa `branding.slug = null`; uno suspendido, `suspended: true` (la UI bloquea el
  * acceso del cliente y ofrece el acceso de plataforma).
  */
 export const useLoginBrandingState = (): LoginTenantState => {

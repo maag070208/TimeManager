@@ -1,6 +1,7 @@
 import { useSelector } from "react-redux";
 import { ITButton, ITText } from "@axzydev/axzy_ui_system";
-import { LuShieldAlert } from "react-icons/lu";
+import { LuCirclePause, LuShieldAlert } from "react-icons/lu";
+import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import type { RootState } from "@app/store";
 import { LoginForm, TotpEnrollStep, TotpVerifyStep, useLogin } from "@features/auth/login";
@@ -11,9 +12,11 @@ import "@features/auth/login/ui/login.css";
 export default function LoginPage() {
   const navigate = useNavigate();
   const { token, totp } = useSelector((s: RootState) => s.auth);
+  const { t: tt } = useTranslation(["auth"]);
   const login = useLogin();
   const tenant = useLoginBrandingState();
   const tenantInvalid = Boolean(tenant.slug) && !tenant.loading && !tenant.branding?.slug;
+  const tenantSuspended = Boolean(tenant.slug) && !tenant.loading && Boolean(tenant.branding?.suspended);
 
   if (token) return <Navigate to="/" replace />;
 
@@ -60,6 +63,22 @@ export default function LoginPage() {
                 Un momento…
               </ITText>
               <ITText className="login-muted mt-2 block text-[13px]">Estamos validando el acceso del cliente.</ITText>
+            </div>
+          </section>
+        ) : tenantSuspended ? (
+          <section className="login-form-panel flex flex-1 items-center justify-center px-[24px] py-[40px] sm:px-[32px] lg:px-[40px] lg:py-[44px]">
+            <div className="w-full max-w-[22rem]">
+              <ITText as="span" className="inline-block rounded-full !bg-amber-50 px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] !text-amber-700">
+                {tt("login.suspended.badge")}
+              </ITText>
+              <span className="mt-6 flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                <LuCirclePause size={22} />
+              </span>
+              <ITText as="h1" className="login-heading mt-3 text-[26px] font-extrabold tracking-tight sm:text-[28px]">
+                {tt("login.suspended.title", { name: tenant.branding?.name ?? tenant.slug })}
+              </ITText>
+              <ITText className="login-muted mt-2 block text-[13px] leading-relaxed">{tt("login.tenantSuspended")}</ITText>
+              <ITText className="login-muted mt-4 block text-[12px] leading-relaxed">{tt("login.suspended.hint")}</ITText>
             </div>
           </section>
         ) : tenantInvalid ? (

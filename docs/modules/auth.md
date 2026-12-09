@@ -9,7 +9,7 @@ propio).
 
 ## Endpoints
 
-`POST /login`, `GET /branding` (público, branding del cliente para login), `POST /refresh`,
+`POST /login`, `GET /branding` (público, branding del cliente para login; un cliente suspendido regresa `suspended: true` y el login muestra «Acceso suspendido» en lugar de «Cliente no encontrado»), `POST /refresh`,
 `GET /me` (sesión), `POST /change-password`.
 
 2FA de plataforma:

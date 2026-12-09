@@ -33,5 +33,6 @@ Característica: Acceso multi-cliente
   Escenario: Un cliente inexistente muestra el bloqueo
     Dado que abro la ruta "/#/noexiste/login"
     Entonces veo el texto "Cliente no encontrado"
+    Y ya no veo el texto "Acceso suspendido"
     Cuando pulso el botón "Ir al acceso de plataforma"
     Entonces sigo en el formulario de acceso
