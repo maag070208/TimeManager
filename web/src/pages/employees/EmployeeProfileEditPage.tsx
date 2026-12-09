@@ -31,6 +31,7 @@ import { FormSection } from "@shared/ui/form-section";
 import { LiveSummary, LiveSummaryRow } from "@shared/ui/live-summary";
 import { StickyActions } from "@shared/ui/sticky-actions";
 import { useGoBack } from "@shared/lib/useGoBack";
+import { JobTitleSelect } from "@entities/payroll";
 
 /** "YYYY-MM-DD" <-> Date local (sin pasar por UTC, para no correr el día). */
 const dateStrToLocal = (value?: string | null): Date | undefined => {
@@ -376,7 +377,7 @@ export default function EmployeeProfileEditPage() {
               {errors.employeeNumber && <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">{errors.employeeNumber}</ITText>}
             </Cell>
             <Cell>
-              <ITInput name="jobTitle" label={tt("detail.fields.position")} value={form.jobTitle ?? ""} onChange={field("jobTitle")} aria-invalid={!!errors.jobTitle} />
+              <JobTitleSelect name="jobTitle" label={tt("detail.fields.position")} value={form.jobTitle ?? ""} onChange={(value) => setForm((f) => ({ ...f, jobTitle: value }))} />
               {errors.jobTitle && <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">{errors.jobTitle}</ITText>}
             </Cell>
           </Row>

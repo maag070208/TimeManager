@@ -10,6 +10,7 @@ export interface UserEntity {
   extraRoles?: Array<{ role: string }>;
   active: boolean;
   jobTitle: string | null;
+  payrollPositionId?: string | null;
   employeeNumber: string | null;
   departmentId: string | null;
   department?: { id: string; name: string } | null;

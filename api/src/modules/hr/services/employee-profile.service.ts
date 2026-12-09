@@ -3,6 +3,7 @@ import { prismaClient } from "@core/config/database";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { staffRoleKeys } from "@core/permissions";
 import { paginatedQuery } from "@core/db/table";
+import { resolveJobPosition } from "@modules/payroll/services/job-position";
 import {
   filterBool,
   filterEnum,
@@ -186,6 +187,11 @@ export class EmployeeProfileService {
       if (!bloodType) throw new HttpError(404, "INVALID_BLOOD_TYPE");
     }
 
+    const position = await resolveJobPosition(this.db, current.tenantId, {
+      jobTitle: data.jobTitle,
+      payrollPositionId: data.payrollPositionId,
+    });
+
     await this.db.user.update({
       where: { id },
       data: {
@@ -197,7 +203,7 @@ export class EmployeeProfileService {
         maternalSurname: data.maternalSurname,
         email: data.email,
         employeeNumber: data.employeeNumber,
-        jobTitle: data.jobTitle,
+        ...position,
         ...(data.checkinMode !== undefined ? { checkinMode: data.checkinMode } : {}),
         departmentId,
         subareaId,

@@ -122,8 +122,7 @@ export class PayrollSettingsService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      jobTitle: row.jobTitle,
-      dailySalary: Number(row.dailySalary),
+      dailySalary: number(row.dailySalary),
       sbcDaily: number(row.sbcDaily),
       active: row.active,
       employees: row.users,
@@ -133,18 +132,17 @@ export class PayrollSettingsService {
   async createPosition(
     tenantId: string,
     actor: { id: string; name?: string },
-    input: { name: string; jobTitle?: string | null; dailySalary: number; sbcDaily?: number | null }
+    input: { name: string; dailySalary?: number | null; sbcDaily?: number | null }
   ) {
     const row = await this.db.payrollPosition.create({
       data: {
         tenantId,
         name: input.name.trim(),
-        jobTitle: input.jobTitle?.trim() || null,
-        dailySalary: input.dailySalary,
+        dailySalary: input.dailySalary ?? null,
         sbcDaily: input.sbcDaily ?? null,
       },
     });
-    await this.audit?.({ action: "PAYROLL_POSITION_CREATED", entityType: "PayrollPosition", entityId: row.id, userId: actor.id, userName: actor.name, newState: { name: row.name, dailySalary: Number(row.dailySalary) } });
+    await this.audit?.({ action: "PAYROLL_POSITION_CREATED", entityType: "PayrollPosition", entityId: row.id, userId: actor.id, userName: actor.name, newState: { name: row.name, dailySalary: number(row.dailySalary) } });
     return this.listPositions(tenantId).then((rows) => rows.find((item) => item.id === row.id));
   }
 
@@ -152,7 +150,7 @@ export class PayrollSettingsService {
     tenantId: string,
     id: string,
     actor: { id: string; name?: string },
-    input: { name?: string; jobTitle?: string | null; dailySalary?: number; sbcDaily?: number | null; active?: boolean }
+    input: { name?: string; dailySalary?: number | null; sbcDaily?: number | null; active?: boolean }
   ) {
     const existing = await this.db.payrollPosition.findFirst({ where: { id, tenantId } });
     if (!existing) throw new HttpError(404, "PAYROLL_POSITION_NOT_FOUND");
@@ -162,7 +160,6 @@ export class PayrollSettingsService {
         where: { id },
         data: {
           ...(input.name !== undefined && { name: input.name.trim() }),
-          ...(input.jobTitle !== undefined && { jobTitle: input.jobTitle?.trim() || null }),
           ...(input.dailySalary !== undefined && { dailySalary: input.dailySalary }),
           ...(input.sbcDaily !== undefined && { sbcDaily: input.sbcDaily }),
           ...(input.active !== undefined && { active: input.active }),
@@ -170,8 +167,10 @@ export class PayrollSettingsService {
       }),
       // Un puesto inactivo deja de ser válido para el personal: se desasigna.
       ...(input.active === false
-        ? [this.db.user.updateMany({ where: { tenantId, payrollPositionId: id }, data: { payrollPositionId: null } })]
-        : []),
+        ? [this.db.user.updateMany({ where: { tenantId, payrollPositionId: id }, data: { payrollPositionId: null, jobTitle: null } })]
+        : input.name !== undefined
+          ? [this.db.user.updateMany({ where: { tenantId, payrollPositionId: id }, data: { jobTitle: input.name.trim() } })]
+          : []),
     ]);
     await this.audit?.({ action: "PAYROLL_POSITION_UPDATED", entityType: "PayrollPosition", entityId: id, userId: actor.id, userName: actor.name, newState: { ...input } });
     return this.listPositions(tenantId).then((rows) => rows.find((item) => item.id === id));
@@ -184,11 +183,11 @@ export class PayrollSettingsService {
     await this.db.$transaction([
       this.db.user.updateMany({
         where: { tenantId, payrollPositionId: id, id: { notIn: userIds } },
-        data: { payrollPositionId: null },
+        data: { payrollPositionId: null, jobTitle: null },
       }),
       this.db.user.updateMany({
         where: { tenantId, id: { in: userIds } },
-        data: { payrollPositionId: id },
+        data: { payrollPositionId: id, jobTitle: existing.name },
       }),
     ]);
     const rows = await this.listPositions(tenantId);

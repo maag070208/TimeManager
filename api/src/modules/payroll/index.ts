@@ -6,6 +6,7 @@ import { createPayrollRouter } from "./routes/payroll.routes";
 
 export { PayrollSettingsService } from "./services/payroll-settings.service";
 export * from "./services/payroll-engine";
+export { resolveJobPosition } from "./services/job-position";
 
 export const createPayrollModule = (audit?: AuditLogger) => {
   const service = new PayrollSettingsService(prismaClient, audit);

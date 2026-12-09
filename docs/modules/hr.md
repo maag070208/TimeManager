@@ -4,7 +4,7 @@ Expediente completo del empleado: datos personales y fiscales, foto, documentos,
 
 ## Qué hace
 
-- **Expediente**: consulta (`POST /query`), detalle, edición de perfil (`PATCH /:id/profile`), foto (`POST /:id/photo`), stats (`GET /stats`).
+- **Expediente**: consulta (`POST /query`), detalle, edición de perfil (`PATCH /:id/profile`; el puesto llega como `payrollPositionId` o texto `jobTitle` y siempre queda ligado al catálogo de puestos, ver [payroll](payroll.md)), foto (`POST /:id/photo`), stats (`GET /stats`).
 - **Documentos**: CRUD de documentos por empleado con descarga (`EmployeeDocument`), catálogo de tipos (`DocumentType`).
 - **Catálogos**: géneros (`Gender`), tipos de sangre (`BloodType`), tipos de documento.
 - **Actas administrativas**: crear/consultar/borrar `DisciplinaryReport`, por empleado o tabla.

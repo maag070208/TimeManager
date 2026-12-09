@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import JobTitleSelect from "./JobTitleSelect";
 import { DataTable } from "@shared/ui/data-table";
 import { ITAlert, ITBadget, ITButton, ITConfirmDialog, ITDialog, ITInput, ITText, ITToast, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
 import { LuPencil, LuPlus, LuPower, LuPowerOff, LuUserCheck, LuWallet } from "react-icons/lu";
@@ -13,11 +12,15 @@ import { errorMessage } from "@shared/api/errors";
 
 type Filter = "all" | "active" | "inactive";
 const money = (value: number) => value.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+const amountOf = (raw: string): number | null | undefined => {
+  if (!raw.trim()) return null;
+  const value = Number(raw);
+  return value > 0 ? value : undefined;
+};
 
 export default function PayrollPositionsPanel() {
   const navigate = useNavigate();
   const [positions, setPositions] = useState<PayrollPosition[]>([]);
-  const [jobTitles, setJobTitles] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -25,41 +28,42 @@ export default function PayrollPositionsPanel() {
   const [editing, setEditing] = useState<PayrollPosition | "new" | null>(null);
   const [statusTarget, setStatusTarget] = useState<PayrollPosition | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  const [form, setForm] = useState({ name: "", jobTitle: "", dailySalary: "", sbcDaily: "" });
+  const [form, setForm] = useState({ name: "", dailySalary: "", sbcDaily: "" });
 
   const load = async () => {
     try {
       const nextPositions = await payrollApi.positions();
       setPositions(nextPositions);
-      setJobTitles([...new Set(nextPositions.map((position) => position.jobTitle?.trim()).filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b)));
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudieron cargar los perfiles de nómina."));
+      setError(errorMessage(cause, "No se pudieron cargar los puestos."));
     }
   };
 
   useEffect(() => { void load(); }, []);
 
   const openNew = () => {
-    setForm({ name: "", jobTitle: "", dailySalary: "", sbcDaily: "" });
+    setForm({ name: "", dailySalary: "", sbcDaily: "" });
     setEditing("new");
   };
   const openEdit = (position: PayrollPosition) => {
-    setForm({ name: position.name, jobTitle: position.jobTitle ?? "", dailySalary: String(position.dailySalary), sbcDaily: position.sbcDaily != null ? String(position.sbcDaily) : "" });
+    setForm({ name: position.name, dailySalary: position.dailySalary != null ? String(position.dailySalary) : "", sbcDaily: position.sbcDaily != null ? String(position.sbcDaily) : "" });
     setEditing(position);
   };
   const save = async () => {
-    if (!form.name.trim() || !Number(form.dailySalary)) return;
+    const dailySalary = amountOf(form.dailySalary);
+    const sbcDaily = amountOf(form.sbcDaily);
+    if (!form.name.trim() || dailySalary === undefined || sbcDaily === undefined) return;
     setSaving(true);
     try {
-      const body = { name: form.name, jobTitle: form.jobTitle || null, dailySalary: Number(form.dailySalary), sbcDaily: form.sbcDaily ? Number(form.sbcDaily) : null };
+      const body = { name: form.name, dailySalary, sbcDaily };
       if (editing === "new") await payrollApi.createPosition(body);
       else if (editing) await payrollApi.updatePosition(editing.id, body);
-      setToast(editing === "new" ? "Perfil de nómina creado." : "Perfil actualizado.");
+      setToast(editing === "new" ? "Puesto creado." : "Puesto actualizado.");
       setEditing(null);
       await load();
       setReloadToken((value) => value + 1);
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo guardar el perfil."));
+      setError(errorMessage(cause, "No se pudo guardar el puesto."));
     } finally { setSaving(false); }
   };
   const confirmToggleActive = async () => {
@@ -67,26 +71,26 @@ export default function PayrollPositionsPanel() {
     setSaving(true);
     try {
       await payrollApi.updatePosition(statusTarget.id, { active: !statusTarget.active });
-      setToast(statusTarget.active ? "Perfil desactivado." : "Perfil activado.");
+      setToast(statusTarget.active ? "Puesto desactivado." : "Puesto activado.");
       setStatusTarget(null);
       await load();
       setReloadToken((value) => value + 1);
-    } catch (cause) { setError(errorMessage(cause, "No se pudo actualizar el perfil.")); }
+    } catch (cause) { setError(errorMessage(cause, "No se pudo actualizar el puesto.")); }
     finally { setSaving(false); }
   };
   const visible = positions.filter((position) => filter === "all" || (filter === "active" ? position.active : !position.active));
   const assigned = positions.reduce((sum, position) => sum + position.employees.length, 0);
   const columns: Column<PayrollPosition>[] = [
-    { key: "name", label: "Puesto", type: "string", sortable: true, render: (row) => <div><ITText className="block font-semibold">{row.name}</ITText><ITText muted className="!text-[11.5px]">{row.jobTitle ?? "Sin cargo"}</ITText></div> },
-    { key: "dailySalary", label: "Salario diario", type: "number", render: (row) => <span className="tabular-nums">{money(row.dailySalary)}</span> },
+    { key: "name", label: "Puesto", type: "string", sortable: true, render: (row) => <ITText className="block font-semibold">{row.name}</ITText> },
+    { key: "dailySalary", label: "Salario diario", type: "number", render: (row) => row.dailySalary != null ? <span className="tabular-nums">{money(row.dailySalary)}</span> : <span className="text-slate-400">Sin salario</span> },
     { key: "sbcDaily", label: "SBC diario", type: "number", render: (row) => <span className="tabular-nums">{row.sbcDaily != null ? money(row.sbcDaily) : "—"}</span> },
     { key: "employees", label: "Personal", type: "number", render: (row) => <ITBadget color={row.employees.length ? "success" : "gray"} size="sm">{row.employees.length} asignados</ITBadget> },
     { key: "active", label: "Estado", type: "string", render: (row) => <ITBadget color={row.active ? "success" : "warning"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
     { key: "actions", label: "", type: "actions", actions: (row) => (
       <div className="flex justify-end gap-1.5">
-        <RowAction icon={<LuPencil size={14} />} label="Editar perfil" onClick={() => openEdit(row)} />
+        <RowAction icon={<LuPencil size={14} />} label="Editar puesto" onClick={() => openEdit(row)} />
         <RowAction icon={<LuUserCheck size={14} />} label="Asignar personal" tone="success" disabled={!row.active} onClick={() => navigate(`/payroll/assign?position=${row.id}`)} />
-        <RowAction icon={row.active ? <LuPowerOff size={14} /> : <LuPower size={14} />} label={row.active ? "Desactivar perfil" : "Activar perfil"} tone={row.active ? "warning" : "success"} onClick={() => setStatusTarget(row)} />
+        <RowAction icon={row.active ? <LuPowerOff size={14} /> : <LuPower size={14} />} label={row.active ? "Desactivar puesto" : "Activar puesto"} tone={row.active ? "warning" : "success"} onClick={() => setStatusTarget(row)} />
       </div>
     ) },
   ];
@@ -99,7 +103,7 @@ export default function PayrollPositionsPanel() {
     <div className="flex flex-col gap-4">
       {error && <ITAlert variant="error" dismissible onDismiss={() => setError(null)}>{error}</ITAlert>}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <HelpTip text="Cada puesto define salario diario y SBC. Asigna personas para que su pre-nómina use esos valores. Los mismos puestos se administran en Configuración → Catálogos." />
+        <HelpTip text="Cada puesto puede llevar salario diario y SBC; la pre-nómina usa los del puesto de cada persona. Los mismos puestos se administran en Configuración → Catálogos." />
         <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => navigate("/settings/catalogs?tab=positions")}>Catálogo de puestos</ITButton>
         <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" onClick={openNew}><LuPlus size={14} className="mr-1" /> Nuevo puesto</ITButton>
       </div>
@@ -108,23 +112,16 @@ export default function PayrollPositionsPanel() {
       <ITDialog isOpen={editing !== null} onClose={() => setEditing(null)} className="max-w-xl">
         <DialogHeader
           icon={<LuWallet size={20} />}
-          title={editing === "new" ? "Nuevo puesto de nómina" : "Editar puesto de nómina"}
+          title={editing === "new" ? "Nuevo puesto" : "Editar puesto"}
           subtitle="Los cambios se reflejan en Catálogos y en la pre-nómina."
         />
         <div className="flex flex-col gap-3">
-          <ITInput name="payrollProfileName" label="Nombre del perfil" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Operativo, Administrativo…" />
-          <JobTitleSelect
-            name="payrollProfileJob"
-            label="Cargo"
-            value={form.jobTitle}
-            onChange={(jobTitle) => setForm((prev) => ({ ...prev, jobTitle }))}
-            known={jobTitles}
-          />
-          <ITInput name="payrollProfileSalary" label="Salario diario (MXN)" type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: event.target.value }))} />
+          <ITInput name="payrollProfileName" label="Nombre del puesto" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Cajera, Hornero…" />
+          <ITInput name="payrollProfileSalary" label="Salario diario (MXN, opcional)" type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: event.target.value }))} />
           <ITInput name="payrollProfileSbc" label="SBC diario (opcional)" type="number" value={form.sbcDaily} onChange={(event) => setForm((prev) => ({ ...prev, sbcDaily: event.target.value }))} />
           <div className="flex justify-end gap-2 pt-2">
             <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setEditing(null)}>Cancelar</ITButton>
-            <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving || form.name.trim().length < 2 || !(Number(form.dailySalary) > 0)} onClick={() => void save()}>Guardar</ITButton>
+            <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving || form.name.trim().length < 2 || amountOf(form.dailySalary) === undefined || amountOf(form.sbcDaily) === undefined} onClick={() => void save()}>Guardar</ITButton>
           </div>
         </div>
       </ITDialog>
@@ -132,10 +129,10 @@ export default function PayrollPositionsPanel() {
         isOpen={!!statusTarget}
         onClose={() => setStatusTarget(null)}
         onConfirm={() => void confirmToggleActive()}
-        title={statusTarget?.active ? "Desactivar perfil de nómina" : "Activar perfil de nómina"}
+        title={statusTarget?.active ? "Desactivar puesto" : "Activar puesto"}
         message={statusTarget?.active
           ? `El puesto "${statusTarget.name}" quedará inactivo y se quitará a las personas asignadas. El historial de nómina se conserva.`
-          : `El perfil "${statusTarget?.name ?? ""}" volverá a estar disponible para asignar personal.`}
+          : `El puesto "${statusTarget?.name ?? ""}" volverá a estar disponible para asignar personal.`}
         confirmLabel={statusTarget?.active ? "Desactivar" : "Activar"}
         cancelLabel="Cancelar"
         variant={statusTarget?.active ? "warning" : "success"}

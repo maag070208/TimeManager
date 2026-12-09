@@ -74,8 +74,10 @@ test("[PAY-01][PAY-02][PAY-03] sueldo del periodo + conceptos de aguinaldo y fin
 });
 
 test("[PAY-03][PAY-M05][PAY-M06] puestos de nómina: DTO de alta y asignación", () => {
-  const position = PayrollPositionCreateDto.safeParse({ name: "Operador", jobTitle: "Operador de máquina", dailySalary: 315.04 });
+  const position = PayrollPositionCreateDto.safeParse({ name: "Operador", dailySalary: 315.04 });
   assert.equal(position.success, true);
+  assert.equal(PayrollPositionCreateDto.safeParse({ name: "Operador" }).success, true, "el salario es opcional");
+  assert.equal(PayrollPositionCreateDto.safeParse({ name: "Operador", jobTitle: "x" }).success, false, "ya no hay cargo aparte");
   assert.equal(PayrollPositionCreateDto.safeParse({ name: "A", dailySalary: 315 }).success, false, "nombre mínimo 2");
   assert.equal(PayrollPositionCreateDto.safeParse({ name: "Operador", dailySalary: -1 }).success, false, "sueldo positivo");
   assert.equal(PositionAssignOk({ userIds: ["5e1f0d9a-1c2b-4b3d-8e4f-123456789abc"] }), true);

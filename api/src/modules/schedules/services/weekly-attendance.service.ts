@@ -287,7 +287,7 @@ export class WeeklyAttendanceService {
         payrollPosition: person.payrollPosition
           ? {
               name: person.payrollPosition.name,
-              dailySalary: Number(person.payrollPosition.dailySalary),
+              dailySalary: person.payrollPosition.dailySalary == null ? null : Number(person.payrollPosition.dailySalary),
               sbcDaily: person.payrollPosition.sbcDaily == null ? null : Number(person.payrollPosition.sbcDaily),
             }
           : null,
@@ -320,7 +320,7 @@ export class WeeklyAttendanceService {
       for (const key of Object.keys(r.totals) as Array<keyof WeeklyAttendanceTotals>) summary[key] += r.totals[key];
       if (!r.linked) summary.unlinked += 1;
       if (r.withoutSchedule) summary.withoutSchedule += 1;
-      if (r.payrollPosition) {
+      if (r.payrollPosition?.dailySalary != null) {
         summary.dailySalaryTotal += r.payrollPosition.dailySalary;
         summary.withSalary += 1;
       }

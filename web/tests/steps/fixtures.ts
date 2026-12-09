@@ -6,6 +6,7 @@ interface Escenario {
   cliente?: CreatedTenant;
   concepto?: string;
   puesto?: string;
+  personaId?: string;
 }
 
 export const test = base.extend<{ escenario: Escenario }>({

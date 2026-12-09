@@ -111,6 +111,7 @@ async function createEmployee(page: Page, data: NewEmployee): Promise<void> {
   await page.locator('input[name="u_email"]').fill(data.email);
   await page.locator('input[name="u_num"]').fill(data.employeeNumber);
   await page.locator('input[name="u_jobTitle"]').fill(data.jobTitle);
+  await page.getByText(`Nuevo puesto «${data.jobTitle}»`, { exact: true }).last().click();
   await page.locator('input[name="u_username"]').fill(data.username);
   // El rol es un selector con búsqueda; el alta crea personal (CLIENT_STAFF) por defecto.
   await expect(page.locator('input[name="u_role"]')).toHaveValue(/PERSONAL/i, { timeout: 20_000 });

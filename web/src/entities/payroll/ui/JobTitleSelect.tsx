@@ -1,28 +1,38 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ITSearchSelect } from "@axzydev/axzy_ui_system";
+import { payrollApi } from "../api/payrollApi";
 
 interface Props {
   name: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Cargos ya usados en otros puestos de nómina (sugerencias). */
-  known: string[];
+  error?: string;
 }
 
 /**
- * Cargo de un puesto de nómina: texto libre y opcional. Sugiere los cargos ya
- * usados y deja escribir uno nuevo; sin esto el primer puesto no tenía de dónde
- * elegir.
+ * Puesto de una persona: se elige del catálogo de puestos o se escribe uno
+ * nuevo, que el API da de alta en el catálogo (sin salario) al guardar.
  */
-export default function JobTitleSelect({ name, label, value, onChange, known }: Props) {
+export default function JobTitleSelect({ name, label, value, onChange, error }: Props) {
   const [query, setQuery] = useState("");
+  const [known, setKnown] = useState<string[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    payrollApi
+      .positions()
+      .then((rows) => alive && setKnown(rows.filter((row) => row.active).map((row) => row.name)))
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
   const options = useMemo(() => {
     const typed = query.trim();
     const titles = [...new Set([value, ...known].filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const isNew = typed && !titles.some((title) => title.toLowerCase() === typed.toLowerCase());
     return [
-      ...(isNew ? [{ value: typed, label: `Usar «${typed}»` }] : []),
+      ...(isNew ? [{ value: typed, label: `Nuevo puesto «${typed}»` }] : []),
       ...titles.map((title) => ({ value: title, label: title })),
     ];
   }, [known, query, value]);
@@ -33,7 +43,8 @@ export default function JobTitleSelect({ name, label, value, onChange, known }: 
       label={label}
       value={value}
       options={options}
-      placeholder="Escribe o elige un cargo (opcional)"
+      placeholder="Elige o escribe un puesto"
+      error={error}
       onSearch={setQuery}
       onChange={(next: string | number) => {
         onChange(String(next));

@@ -151,7 +151,11 @@ export default function WeeklyAttendanceTable({
       render: (r: WeeklyAttendanceRow) =>
         r.payrollPosition ? (
           <div className="min-w-0">
-            <ITText className="block !text-[12px] font-bold tabular-nums text-slate-700">{money(r.payrollPosition.dailySalary)}</ITText>
+            {r.payrollPosition.dailySalary != null ? (
+              <ITText className="block !text-[12px] font-bold tabular-nums text-slate-700">{money(r.payrollPosition.dailySalary)}</ITText>
+            ) : (
+              <ITText className="block !text-[11px] text-slate-400">Sin salario</ITText>
+            )}
             <ITText muted className="block !text-[10.5px]">{r.payrollPosition.name}</ITText>
           </div>
         ) : (

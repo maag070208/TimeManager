@@ -15,21 +15,27 @@ import { personalApi, type DocumentType } from "@entities/hr";
 import { departmentsApi, type Department } from "@entities/department";
 import { payrollApi, type PayrollPosition } from "@entities/payroll";
 import { errorMessage } from "@shared/api/errors";
-import JobTitleSelect from "@features/payroll/payroll-positions/ui/JobTitleSelect";
 
 type CatalogKey = "leave" | "documents" | "departments" | "positions";
+
+/** Salario opcional: vacío = sin salario; `undefined` = valor inválido. */
+const salaryOf = (raw: string): number | null | undefined => {
+  if (!raw.trim()) return null;
+  const value = Number(raw);
+  return value > 0 ? value : undefined;
+};
 
 const CATALOG_LABEL: Record<CatalogKey, string> = {
   leave: "Tipos de permiso",
   documents: "Tipos de documento",
   departments: "Departamentos",
-  positions: "Puestos de nómina",
+  positions: "Puestos",
 };
 const CATALOG_SINGULAR: Record<CatalogKey, string> = {
   leave: "Tipo de permiso",
   documents: "Tipo de documento",
   departments: "Departamento",
-  positions: "Puesto de nómina",
+  positions: "Puesto",
 };
 
 interface EditTarget { catalog: CatalogKey; row?: LeaveType | DocumentType | Department | PayrollPosition }
@@ -50,13 +56,12 @@ export default function CatalogsPage() {
   const [documentTypes, setDocumentTypes] = useState<DocumentType[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<PayrollPosition[]>([]);
-  const [jobTitles, setJobTitles] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const [removing, setRemoving] = useState<EditTarget | null>(null);
-  const [form, setForm] = useState({ name: "", key: "", paid: "false", required: "false", jobTitle: "", dailySalary: "" });
+  const [form, setForm] = useState({ name: "", key: "", paid: "false", required: "false", dailySalary: "" });
 
   const load = useCallback(async () => {
     try {
@@ -70,7 +75,6 @@ export default function CatalogsPage() {
       setDocumentTypes(nextDocs);
       setDepartments(nextDepts);
       setPositions(nextPositions);
-      setJobTitles([...new Set(nextPositions.map((position) => position.jobTitle?.trim()).filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b)));
     } catch (cause) {
       setError(errorMessage(cause, "No se pudieron cargar los catálogos."));
     }
@@ -79,14 +83,14 @@ export default function CatalogsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const openCreate = () => {
-    setForm({ name: "", key: "", paid: "false", required: "false", jobTitle: "", dailySalary: "" });
+    setForm({ name: "", key: "", paid: "false", required: "false", dailySalary: "" });
     setEditing({ catalog: tab });
   };
 
   const openEdit = (catalog: CatalogKey, row: EditTarget["row"]) => {
     if (!row) return;
-    const extra = "paid" in row ? { paid: String(row.paid) } : "required" in row ? { required: String(row.required) } : "dailySalary" in row ? { jobTitle: row.jobTitle ?? "", dailySalary: String(row.dailySalary) } : {};
-    setForm({ name: row.name, key: "key" in row ? row.key : "", paid: "false", required: "false", jobTitle: "", dailySalary: "", ...extra });
+    const extra = "paid" in row ? { paid: String(row.paid) } : "required" in row ? { required: String(row.required) } : "dailySalary" in row ? { dailySalary: row.dailySalary != null ? String(row.dailySalary) : "" } : {};
+    setForm({ name: row.name, key: "key" in row ? row.key : "", paid: "false", required: "false", dailySalary: "", ...extra });
     setEditing({ catalog, row });
   };
 
@@ -115,10 +119,10 @@ export default function CatalogsPage() {
         await departmentsApi.create({ name: form.name.trim() });
         setToast("Departamento agregado.");
       } else if (editing.catalog === "positions" && id) {
-        await payrollApi.updatePosition(id, { name: form.name.trim(), jobTitle: form.jobTitle || null, dailySalary: Number(form.dailySalary) || 0 });
+        await payrollApi.updatePosition(id, { name: form.name.trim(), dailySalary: salaryOf(form.dailySalary) });
         setToast("Puesto actualizado.");
       } else if (editing.catalog === "positions") {
-        await payrollApi.createPosition({ name: form.name.trim(), jobTitle: form.jobTitle || null, dailySalary: Number(form.dailySalary) || 0 });
+        await payrollApi.createPosition({ name: form.name.trim(), dailySalary: salaryOf(form.dailySalary) });
         setToast("Puesto agregado.");
       }
       setEditing(null);
@@ -192,8 +196,7 @@ export default function CatalogsPage() {
   ];
   const positionColumns: Column<CatalogRow>[] = [
     { key: "name", label: "Puesto", type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
-    { key: "jobTitle", label: "Puesto de trabajo", type: "string", render: (row) => <span className="text-[12px] text-slate-600">{row.jobTitle ?? "—"}</span> },
-    { key: "salary", label: "Salario diario", type: "number", width: 160, render: (row) => <span className="tabular-nums text-[12px]">${row.dailySalary.toFixed(2)}</span> },
+    { key: "salary", label: "Salario diario", type: "number", width: 160, render: (row) => row.dailySalary != null ? <span className="tabular-nums text-[12px]">${row.dailySalary.toFixed(2)}</span> : <span className="text-[12px] text-slate-400">Sin salario</span> },
     { key: "people", label: "Personas", type: "number", width: 120, render: (row) => <span className="tabular-nums text-[12px]">{row.employees.length}</span> },
     { key: "active", label: "Estado", type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
     actionsColumn("positions"),
@@ -219,7 +222,7 @@ export default function CatalogsPage() {
           { id: "leave", label: "Tipos de permiso", value: leaveTypes.length, caption: "configurados", icon: <LuBookOpen size={14} />, tone: "info" },
           { id: "docs", label: "Tipos de documento", value: documentTypes.length, caption: "del expediente", tone: "neutral" },
           { id: "depts", label: "Departamentos", value: departments.length, caption: "del cliente", tone: "success" },
-          { id: "positions", label: "Puestos de nómina", value: positions.length, caption: "perfiles salariales", tone: "warning" },
+          { id: "positions", label: "Puestos", value: positions.length, caption: "con su salario diario", tone: "warning" },
         ]} />
 
         <TabBar items={[
@@ -232,7 +235,7 @@ export default function CatalogsPage() {
         <ITCard className="tm-hero-card tm-hero-card--sky" contentClassName="!p-5">
           <ITFlex align="center" gap={2}>
             <ITText className="font-bold">{CATALOG_LABEL[tab]}</ITText>
-            <HelpTip text={tab === "leave" ? "Tipos que el personal puede solicitar. Con goce paga el día; sin goce no." : tab === "documents" ? "Documentos que el expediente puede solicitar. Los obligatorios marcan faltantes." : tab === "departments" ? "Departamentos usados en personas, filtros y reportes." : "Perfiles de salario usados para calcular la pre-nómina."} />
+            <HelpTip text={tab === "leave" ? "Tipos que el personal puede solicitar. Con goce paga el día; sin goce no." : tab === "documents" ? "Documentos que el expediente puede solicitar. Los obligatorios marcan faltantes." : tab === "departments" ? "Departamentos usados en personas, filtros y reportes." : "Puestos del personal. Se eligen en la ficha de cada persona; el salario diario (opcional) es el que usa la pre-nómina."} />
           </ITFlex>
           <div className="mt-3">
             <DataTable
@@ -267,21 +270,12 @@ export default function CatalogsPage() {
             <ITSearchSelect name="catalogRequired" label="Obligatorio" value={form.required} onChange={(value) => setForm((f) => ({ ...f, required: String(value) }))} options={[{ value: "false", label: "Opcional" }, { value: "true", label: "Obligatorio" }]} />
           )}
           {editing?.catalog === "positions" && (
-            <>
-              <JobTitleSelect
-                name="catalogJobTitle"
-                label="Puesto de trabajo"
-                value={form.jobTitle}
-                onChange={(jobTitle) => setForm((f) => ({ ...f, jobTitle }))}
-                known={jobTitles}
-              />
-              <ITInput name="catalogSalary" type="number" label="Salario diario (MXN)" placeholder="Obligatorio, mayor a 0" value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
-            </>
+            <ITInput name="catalogSalary" type="number" label="Salario diario (MXN)" placeholder="Opcional" value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
           )}
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <ITButton variant="outlined" color="secondary" className="tm-save-button" onClick={() => setEditing(null)} disabled={saving}>Cancelar</ITButton>
-          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3 || (editing?.catalog === "positions" && !(Number(form.dailySalary) > 0))}>{saving ? "Guardando…" : "Guardar"}</ITButton>
+          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3 || (editing?.catalog === "positions" && salaryOf(form.dailySalary) === undefined)}>{saving ? "Guardando…" : "Guardar"}</ITButton>
         </div>
       </ITDialog>
 
@@ -290,7 +284,7 @@ export default function CatalogsPage() {
         onClose={() => setRemoving(null)}
         onConfirm={() => void remove()}
         title="Dar de baja del catálogo"
-        message="El registro dejará de estar disponible para nuevos movimientos. Si es un puesto de nómina, se quitará a las personas asignadas. El historial y los datos existentes se conservan."
+        message="El registro dejará de estar disponible para nuevos movimientos. Si es un puesto, se quitará a las personas que lo tienen. El historial y los datos existentes se conservan."
         confirmLabel="Dar de baja"
         cancelLabel="Cancelar"
         variant="danger"

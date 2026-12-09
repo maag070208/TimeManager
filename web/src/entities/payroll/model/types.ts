@@ -73,8 +73,7 @@ export interface PayrollPositionEmployee {
 export interface PayrollPosition {
   id: string;
   name: string;
-  jobTitle: string | null;
-  dailySalary: number;
+  dailySalary: number | null;
   sbcDaily: number | null;
   active: boolean;
   employees: PayrollPositionEmployee[];

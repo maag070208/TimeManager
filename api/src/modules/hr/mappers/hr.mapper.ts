@@ -28,6 +28,7 @@ export const personalProfileToDto = (entity: PersonalProfileEntity): PersonalPro
   role: entity.role,
   active: entity.active,
   jobTitle: entity.jobTitle,
+  payrollPositionId: entity.payrollPositionId ?? null,
   employeeNumber: entity.employeeNumber,
   department: entity.department,
   subarea: entity.subarea,

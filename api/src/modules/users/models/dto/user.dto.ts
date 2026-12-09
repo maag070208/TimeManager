@@ -20,6 +20,7 @@ export const UserSchema = z
     extraRoles: z.array(z.object({ role: z.string() })).optional(),
     active: z.boolean(),
     jobTitle: z.string().nullish(),
+    payrollPositionId: z.string().nullish(),
     employeeNumber: z.string().nullish(),
     departmentId: z.string().nullish(),
     department: z.object({ id: z.string(), name: z.string() }).nullish(),
@@ -64,6 +65,7 @@ export const UserCreateDto = z
     /** Roles adicionales (multi-rol). Se guardan en `user_roles`. */
     roles: z.array(RoleSchema).optional(),
     jobTitle: z.string().optional(),
+    payrollPositionId: z.string().uuid().optional(),
     employeeNumber: z.string().optional(),
     departmentId: z.string().optional(),
     subareaId: z.string().optional(),
@@ -89,6 +91,7 @@ export const UserUpdateDto = z
     roles: z.array(RoleSchema).optional(),
     active: z.boolean().optional(),
     jobTitle: z.string().optional(),
+    payrollPositionId: z.string().uuid().nullable().optional(),
     employeeNumber: z.string().optional(),
     departmentId: z.string().nullable().optional(),
     subareaId: z.string().nullable().optional(),

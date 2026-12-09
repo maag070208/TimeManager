@@ -32,15 +32,31 @@ No timbra CFDI ni presenta ante el IMSS: esas integraciones son posteriores.
 `/payroll/settings` (Configuración → Nómina y prestaciones): captura de todos los
 parámetros, tablas JSON y cálculo de prueba.
 
-## Perfiles de nómina por cargo (2026-11-06)
+## Puestos (catálogo único, 2026-12-20)
 
-Además de la configuración global (`payroll_settings`), cada cliente puede crear
-perfiles en `payroll_positions` (nombre, cargo, salario diario y SBC) y asignar
-personas (`users.payrollPositionId`). La pantalla `/payroll/settings` abre en
-**Puestos de nómina** con filtros bento, tabla paginada y alta/edición enlazada
-con **Configuración → Catálogos**. La asignación de personal vive en
-`/payroll/assign`, con el mismo patrón de Asignar horario (filtros, selección
-masiva y acciones por fila); la pestaña **Configuración general** conserva la
+El cliente maneja **departamentos y puestos**, nada más. Un puesto vive en
+`payroll_positions` (nombre, salario diario y SBC, ambos opcionales) y cada
+persona tiene uno (`users.payrollPositionId`); `users.jobTitle` guarda una copia
+del nombre para reportes, PDF y correos, y la API la mantiene al asignar,
+renombrar o dar de baja el puesto. Ya no existe un «cargo» aparte del puesto.
+
+- El puesto se elige en la ficha de la persona (alta de cuenta y expediente) con
+  un selector del catálogo que deja escribir uno nuevo. La API (`resolveJobPosition`
+  en `payroll/services/job-position.ts`) acepta `payrollPositionId` o el texto
+  `jobTitle`: un texto se liga al puesto con ese nombre (sin importar mayúsculas,
+  reactivándolo si estaba de baja) o crea uno sin salario. Así siguen sirviendo
+  las importaciones.
+- Un puesto sin salario sale como «Sin salario» en la pre-nómina y no suma al
+  costo semanal.
+- Migración `20261220000000_job_positions_catalog`: el salario pasa a opcional y
+  cada puesto escrito a mano se vuelve un puesto del catálogo que hereda el
+  salario del puesto de nómina que la persona ya tenía. La columna
+  `payroll_positions.jobTitle` queda en la base sin uso, para que el API anterior
+  siga funcionando mientras se publica; se puede borrar después.
+
+La pantalla `/payroll/settings` abre en **Puestos** (también en **Configuración →
+Catálogos → Puestos**). La asignación masiva vive en `/payroll/assign`, con el
+mismo patrón de Asignar horario; la pestaña **Configuración general** conserva la
 configuración fiscal y de prestaciones.
 
 Un puesto inactivo no puede asignarse: la API responde `PAYROLL_POSITION_INACTIVE`,

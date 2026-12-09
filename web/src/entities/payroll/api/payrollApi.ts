@@ -5,9 +5,9 @@ export const payrollApi = {
   settings: () => api.get<PayrollSettings>("/payroll/settings"),
   updateSettings: (input: Partial<PayrollSettings>) => api.put<PayrollSettings>("/payroll/settings", input),
   positions: () => api.get<PayrollPosition[]>("/payroll/positions"),
-  createPosition: (input: { name: string; jobTitle?: string | null; dailySalary: number; sbcDaily?: number | null }) =>
+  createPosition: (input: { name: string; dailySalary?: number | null; sbcDaily?: number | null }) =>
     api.post<PayrollPosition>("/payroll/positions", input),
-  updatePosition: (id: string, input: { name?: string; jobTitle?: string | null; dailySalary?: number; sbcDaily?: number | null; active?: boolean }) =>
+  updatePosition: (id: string, input: { name?: string; dailySalary?: number | null; sbcDaily?: number | null; active?: boolean }) =>
     api.patch<PayrollPosition>(`/payroll/positions/${id}`, input),
   assignPosition: (id: string, userIds: string[]) => api.put<PayrollPosition>(`/payroll/positions/${id}/assign`, { userIds }),
   calculate: (input: {

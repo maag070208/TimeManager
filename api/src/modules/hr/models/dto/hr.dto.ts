@@ -103,6 +103,7 @@ export const PersonalProfileSchema = z
     role: RoleSchema,
     active: z.boolean(),
     jobTitle: z.string().nullish(),
+    payrollPositionId: z.string().nullish(),
     employeeNumber: z.string().nullish(),
     department: z.object({ id: z.string(), name: z.string() }).nullish(),
     subarea: z.object({ id: z.string(), name: z.string() }).nullish(),
@@ -160,6 +161,7 @@ export const PersonalProfileUpdateDto = z
     // usuario solo los captura al dar de alta una cuenta sin expediente).
     employeeNumber: z.string().max(30).nullable().optional(),
     jobTitle: z.string().max(100).nullable().optional(),
+    payrollPositionId: z.string().uuid().nullable().optional(),
     checkinMode: z.enum(["WEB", "CLOCK", "HYBRID"]).optional(),
 
     genderId: z.string().nullable().optional(),

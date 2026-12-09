@@ -1694,8 +1694,7 @@ model PayrollPosition {
   id          String   @id @default(uuid())
   tenantId    String
   name        String
-  jobTitle    String?
-  dailySalary Decimal  @db.Decimal(12, 2)
+  dailySalary Decimal? @db.Decimal(12, 2)
   sbcDaily    Decimal? @db.Decimal(12, 2)
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())

@@ -14,6 +14,7 @@ import { LuCircleCheck, LuCircleHelp, LuLock } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import type { Department } from "@entities/department";
 import { roleLabel } from "@entities/user";
+import { JobTitleSelect } from "@entities/payroll";
 import { DialogHeader } from "@shared/ui/dialog-header";
 import type { UserFormValues } from "../model/useUserForm";
 import type { UniqueState, UniqueField } from "../model/useUserForm";
@@ -109,7 +110,7 @@ export default function UserFormFields({
               <UniqueHint state={uniqueness?.employeeNumber} />
             </ITGrid>
             <ITGrid item xs={12} md={4}>
-              <ITInput name="u_jobTitle" label={tt("form.position")} value={form.jobTitle} onChange={(e) => onFieldChange("jobTitle", e.target.value)} onBlur={blob("jobTitle")} error={fieldError("jobTitle")} />
+              <JobTitleSelect name="u_jobTitle" label={tt("form.position")} value={form.jobTitle} onChange={(value) => onFieldChange("jobTitle", value)} error={fieldError("jobTitle")} />
             </ITGrid>
           </ITGrid>
         </>

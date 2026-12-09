@@ -138,7 +138,7 @@ export default function PayrollSettingsPage() {
       <div className="mb-4">
         <TabBar
           items={[
-            { id: "positions", label: "Puestos de nómina" },
+            { id: "positions", label: "Puestos" },
             { id: "settings", label: "Configuración general" },
           ]}
           value={tab}

@@ -93,8 +93,7 @@ export type PayrollCalculateInput = z.infer<typeof PayrollCalculateDto>;
 
 export const PayrollPositionCreateDto = z.object({
   name: z.string().trim().min(2).max(100),
-  jobTitle: z.string().trim().max(120).nullish(),
-  dailySalary: z.number().positive(),
+  dailySalary: z.number().positive().nullish(),
   sbcDaily: z.number().positive().nullish(),
 }).strict();
 

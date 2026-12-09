@@ -224,7 +224,7 @@ const reopenCatalog = async (page: Page, tab: RegExp): Promise<void> => {
 
     // Puestos: el diálogo abre y cancelar no crea nada.
     await page.getByText(/^Puestos \(/).first().click();
-    await expect(page.getByText("Puestos de nómina", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Puestos", { exact: true }).first()).toBeVisible();
     await page.getByRole("button", { name: "Agregar" }).click();
     const positionForm = dialog(page);
     await positionForm.getByRole("button", { name: "Cancelar" }).click();

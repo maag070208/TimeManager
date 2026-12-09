@@ -156,7 +156,7 @@ export interface WeeklyAttendanceRow {
   linked: boolean;
   scheduleName: string | null;
   withoutSchedule: boolean;
-  payrollPosition: { name: string; dailySalary: number; sbcDaily: number | null } | null;
+  payrollPosition: { name: string; dailySalary: number | null; sbcDaily: number | null } | null;
   days: WeeklyAttendanceDay[];
   totals: WeeklyAttendanceTotals;
 }

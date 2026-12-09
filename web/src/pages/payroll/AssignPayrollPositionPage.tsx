@@ -22,7 +22,7 @@ interface Row { id: string; name: string; employeeNumber: string | null; jobTitl
 const meta = (employeeNumber?: string | null, jobTitle?: string, department?: string) =>
   [employeeNumber ? `#${employeeNumber}` : null, jobTitle, department].filter(Boolean).join(" · ");
 
-/** Asignar personal a un puesto de nómina con el mismo patrón que Asignar horario. */
+/** Asignar personal a un puesto con el mismo patrón que Asignar horario. */
 export default function AssignPayrollPositionPage() {
   const navigate = useNavigate();
   const goBack = useGoBack();
@@ -178,7 +178,7 @@ export default function AssignPayrollPositionPage() {
     { key: "department", label: "Departamento", type: "string", width: 180, render: (row) => <ITText className="!text-[12px]">{row.department ?? "—"}</ITText> },
     {
       key: "status",
-      label: "Puesto de nómina",
+      label: "Puesto",
       type: "string",
       width: 220,
       render: (row) => <ITBadget color={row.isAssigned ? "success" : row.currentPosition ? "info" : "gray"} size="sm">{row.isAssigned ? position?.name ?? "En este puesto" : row.currentPosition ?? "Por asignar"}</ITBadget>,
@@ -199,7 +199,7 @@ export default function AssignPayrollPositionPage() {
   return (
     <ITPage
       title="Asignar personal a puesto"
-      description="Asigna un puesto de nómina a varias personas a la vez."
+      description="Asigna un puesto a varias personas a la vez."
       icon={<LuWallet size={20} />}
       backAction={() => goBack("/payroll/settings")}
       breadcrumbs={[{ label: "Ajustes de nómina", onClick: () => navigate("/payroll/settings") }, { label: "Asignar personal" }]}
@@ -219,7 +219,7 @@ export default function AssignPayrollPositionPage() {
 
         <ITCard contentClassName="!p-0">
           <ITFlex wrap="wrap" align="end" gap={3} className="border-b border-slate-200/70 px-5 py-4">
-            <ITFlex className="min-w-[220px] flex-1"><ITSearchSelect name="payrollPosition" label="Puesto de nómina" options={positions.filter((item) => item.active).map((item) => ({ value: item.id, label: item.name }))} value={positionId} onChange={(value) => setPositionId(String(value))} className="w-full min-w-0" /></ITFlex>
+            <ITFlex className="min-w-[220px] flex-1"><ITSearchSelect name="payrollPosition" label="Puesto" options={positions.filter((item) => item.active).map((item) => ({ value: item.id, label: item.name }))} value={positionId} onChange={(value) => setPositionId(String(value))} className="w-full min-w-0" /></ITFlex>
             <ITFlex className="min-w-[180px] flex-1"><ITSearchSelect name="payrollDepartment" label="Departamento" options={[{ value: "", label: "Todos los departamentos" }, ...departments.data.map((d) => ({ value: d.id, label: d.name }))]} value={departmentId} onChange={(value) => { setDepartmentId(String(value)); setToAssign(new Set()); setToRemove(new Set()); }} className="w-full min-w-0" /></ITFlex>
             <ITFlex className="min-w-[180px] flex-1"><ITInput name="payrollSearch" label="Buscar" placeholder="Buscar persona…" value={q} onChange={(event) => setQ(event.target.value)} className="w-full min-w-0" /></ITFlex>
             <HelpTip text="Marca personas y usa Asignar o Quitar. El cambio se guarda al instante y mueve a la persona al puesto seleccionado." />
@@ -243,7 +243,7 @@ export default function AssignPayrollPositionPage() {
               onRowClick={(row) => togglePick(row as unknown as Row)}
             />
           )}
-          <ITText muted className="px-5 pb-4 pt-2 !text-[11px]">Se aplica al instante. Al asignar, la persona cambia a este puesto de nómina.</ITText>
+          <ITText muted className="px-5 pb-4 pt-2 !text-[11px]">Se aplica al instante. Al asignar, la persona cambia a este puesto.</ITText>
         </ITCard>
       </ITFlex>
 

@@ -30,6 +30,7 @@ import type {
 import { webLoginUrl } from "@core/config/web-url";
 import { currentTenantId, tenantBrand, tenantTransaction } from "@core/tenancy";
 import { assertCanAddPeople } from "@core/plans";
+import { resolveJobPosition } from "@modules/payroll/services/job-position";
 
 const userSelect = {
   id: true,
@@ -43,6 +44,7 @@ const userSelect = {
   extraRoles: { select: { role: true } },
   active: true,
   jobTitle: true,
+  payrollPositionId: true,
   employeeNumber: true,
   departmentId: true,
   department: { select: { id: true, name: true } },
@@ -315,6 +317,7 @@ export class UserService {
     await assertCanAddPeople(currentTenantId());
 
     const created = await tenantTransaction(this.db, async (tx) => {
+      const position = await resolveJobPosition(tx, currentTenantId(), data);
       const row = await tx.user.create({
         data: {
           username: data.username,
@@ -325,7 +328,8 @@ export class UserService {
           paternalSurname: data.paternalSurname,
           maternalSurname: data.maternalSurname,
           role,
-          jobTitle: data.jobTitle,
+          jobTitle: position?.jobTitle ?? null,
+          payrollPositionId: position?.payrollPositionId ?? null,
           employeeNumber: data.employeeNumber,
           departmentId: data.departmentId,
           subareaId: data.subareaId,
@@ -486,11 +490,12 @@ export class UserService {
       }
     }
 
-    const { roles, ...rest } = data;
+    const { roles, jobTitle, payrollPositionId, ...rest } = data;
     return tenantTransaction(this.db, async (tx) => {
+      const position = await resolveJobPosition(tx, current.tenantId, { jobTitle, payrollPositionId });
       const row = await tx.user.update({
         where: { id },
-        data: rest,
+        data: { ...rest, ...position },
         select: {
           id: true,
           username: true,

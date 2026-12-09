@@ -209,7 +209,7 @@ async function seedCompany(
     const positions = new Map<string, string>();
     for (const position of company.positions) {
       const row = await db.payrollPosition.create({
-        data: { tenantId, name: position.name, jobTitle: position.jobTitle, dailySalary: position.daily, sbcDaily: position.sbc },
+        data: { tenantId, name: position.name, dailySalary: position.daily, sbcDaily: position.sbc },
       });
       positions.set(position.name, row.id);
     }
@@ -303,7 +303,7 @@ async function seedCompany(
           paternalSurname: paternal,
           maternalSurname: maternal,
           role,
-          jobTitle: spec.jobTitle,
+          jobTitle: positions.has(spec.position) ? spec.position : null,
           employeeNumber,
           checkinMode: spec.checkin ?? "CLOCK",
           departmentId,

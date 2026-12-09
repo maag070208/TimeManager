@@ -111,8 +111,8 @@ describe("F4 NOM-037: brechas P0", () => {
       token: hr.token,
       body: {
         userId: staff.user.id,
-        completedAt: "2026-11-01",
-        expiresAt: "2026-11-20",
+        completedAt: new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10),
+        expiresAt: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10),
         evidence: "Constancia interna",
       },
     });

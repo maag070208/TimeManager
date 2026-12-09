@@ -397,7 +397,7 @@ export const useUserForm = (userId?: string) => {
           role: form.role,
           roles: form.roles.filter((r) => r !== form.role),
           employeeNumber: form.employeeNumber || undefined,
-          jobTitle: form.jobTitle || undefined,
+          jobTitle: form.jobTitle,
           departmentId: form.departmentId || undefined,
           subareaId: form.subareaId || undefined,
         });

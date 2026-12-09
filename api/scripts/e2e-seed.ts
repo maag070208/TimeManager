@@ -240,21 +240,21 @@ const MAIN = async (): Promise<void> => {
       if (rich && staffRow) {
         // ── Puestos de nómina (≥2 activos con salario+SBC, 1 inactivo) ─────
         const operativo = await db.payrollPosition.create({
-          data: { tenantId: tenant.id, name: "Operativo", jobTitle: "Analista", dailySalary: "315.04", sbcDaily: "350.00", active: true },
+          data: { tenantId: tenant.id, name: "Operativo", dailySalary: "315.04", sbcDaily: "350.00", active: true },
         });
         const administrativo = await db.payrollPosition.create({
-          data: { tenantId: tenant.id, name: "Administrativo", jobTitle: "Gerente general", dailySalary: "520.00", sbcDaily: "560.00", active: true },
+          data: { tenantId: tenant.id, name: "Administrativo", dailySalary: "520.00", sbcDaily: "560.00", active: true },
         });
         const especialista = await db.payrollPosition.create({
-          data: { tenantId: tenant.id, name: "Especialista", jobTitle: null, dailySalary: "400.00", sbcDaily: "440.00", active: false },
+          data: { tenantId: tenant.id, name: "Especialista", dailySalary: "400.00", sbcDaily: "440.00", active: false },
         });
         summary.payrollPositions = {
           Operativo: operativo.id,
           Administrativo: administrativo.id,
           Especialista: especialista.id,
         };
-        await db.user.update({ where: { id: staffRow.id }, data: { payrollPositionId: operativo.id } });
-        await db.user.update({ where: { id: adminRow.id }, data: { payrollPositionId: administrativo.id } });
+        await db.user.update({ where: { id: staffRow.id }, data: { payrollPositionId: operativo.id, jobTitle: operativo.name } });
+        await db.user.update({ where: { id: adminRow.id }, data: { payrollPositionId: administrativo.id, jobTitle: administrativo.name } });
 
         // ── Asignaciones de horario (una vigente por persona) ─────────────
         // `validFrom` se guarda como UTC-medianoche del día local (así lo
@@ -826,7 +826,7 @@ const MAIN = async (): Promise<void> => {
         role: "CLIENT_STAFF",
         email: "acme.staff@timemanager.test",
         employeeNumber: "1003",
-        jobTitle: "Analista",
+       
         department: "Operaciones",
       },
       {
