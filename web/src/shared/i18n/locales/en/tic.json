@@ -310,5 +310,53 @@
   },
   "avatar": {
     "label": "Tic"
+  },
+  "setup": {
+    "progress": "Step {{step}} of {{total}}",
+    "welcome": {
+      "title": "Hi{{name}}! I'm Tic",
+      "text": "I'll help you set up your company in a few minutes: areas, positions, your week, how people punch in, schedules and your first person. Nothing is required: whatever you skip, we'll do together later.",
+      "start": "Let's start",
+      "later": "Not now"
+    },
+    "steps": {
+      "departments": {
+        "title": "First, your areas",
+        "text": "Type each area of your company, like Warehouse or Sales, and click Add. You'll use them to filter attendance and reports."
+      },
+      "positions": {
+        "title": "Now, the positions",
+        "text": "Add your people's positions. If you set a daily salary, I'll compute the payroll cost in the pre-payroll."
+      },
+      "week": {
+        "title": "When does your week start?",
+        "text": "Pick the day your payroll week starts. That's where I cut the pre-payroll, overtime and closings."
+      },
+      "punch": {
+        "title": "Do they punch for lunch?",
+        "text": "Tell me whether your people punch out for lunch. If you're not sure, keep lunch: it's optional for them."
+      },
+      "schedules": {
+        "title": "Let's do schedules",
+        "text": "With a schedule I know who was late, who was absent and who did overtime. Pick the days and hours and create it."
+      },
+      "person": {
+        "title": "Almost there!",
+        "text": "Add someone from your team. I'll generate a password and give you their credentials to send them."
+      },
+      "done": {
+        "title": "Your company is set!",
+        "text": "You have the basics. If you skipped something, find me at the bottom right on any screen and I'll guide you click by click."
+      }
+    },
+    "reactions": {
+      "department": "{{name}} added! That's {{count}}. Another area?",
+      "position": "{{name}} is ready! That's {{count}} positions.",
+      "week": "Great: your week starts on {{day}}.",
+      "punch": "Got it: {{option}}.",
+      "schedule": "Schedule {{name}} created! You'll pick it when adding your people.",
+      "person": "{{name}} is now on the team! Share their credentials.",
+      "error": "Oops, that didn't work. Check the notice above and let's try again."
+    }
   }
 }

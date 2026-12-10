@@ -12,6 +12,7 @@ import { showToast } from "@app/toast/toast.slice";
 import type { AppDispatch, RootState } from "@app/store";
 import { getSelectedTenant, tenantLoginUrl } from "@shared/api/tenant";
 import { generatePassword } from "@shared/lib/password";
+import type { CreatedAccess } from "@shared/ui/access-card";
 import { errorMessage } from "@shared/api/errors";
 
 export const ROLE_GUIDANCE: Record<
@@ -122,13 +123,6 @@ const splitStoredName = (full: string): Pick<UserFormValues, "name" | "middleNam
 /** `field` es el primer campo con error, para enfocarlo en el formulario. */
 export type SubmitResult = { ok: true; access?: CreatedAccess } | { ok: false; step: number | null; field?: keyof UserFormValues };
 
-/** Accesos de la persona recién creada, para compartírselos (la contraseña es provisional). */
-export interface CreatedAccess {
-  name: string;
-  username: string;
-  password: string;
-  loginUrl: string | null;
-}
 
 /**
  * Formulario de cuenta. Sin argumentos toma el id de la ruta (`/employees/:id/account`,

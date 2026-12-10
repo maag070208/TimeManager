@@ -2,16 +2,24 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ITButton, ITCard, ITText } from "@axzydev/axzy_ui_system";
 import { LuCheck, LuCopy, LuMessageCircle, LuUserPlus } from "react-icons/lu";
-import type { CreatedAccess } from "../model/useUserForm";
+
+/** Accesos de una persona recién creada (la contraseña es provisional). */
+export interface CreatedAccess {
+  name: string;
+  username: string;
+  password: string;
+  loginUrl: string | null;
+}
 
 interface Props {
   access: CreatedAccess;
-  onDone: () => void;
-  onAnother: () => void;
+  onDone?: () => void;
+  onAnother?: () => void;
+  doneLabel?: string;
 }
 
 /** Accesos de la persona recién dada de alta, listos para compartirle. */
-export default function CreatedAccessCard({ access, onDone, onAnother }: Props) {
+export default function CreatedAccessCard({ access, onDone, onAnother, doneLabel }: Props) {
   const { t } = useTranslation("users");
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -85,15 +93,19 @@ export default function CreatedAccessCard({ access, onDone, onAnother }: Props) 
             {t("form.access.whatsapp")}
           </span>
         </ITButton>
-        <ITButton variant="outlined" color="secondary" onClick={onDone}>
-          {t("form.access.done")}
-        </ITButton>
-        <ITButton variant="text" color="primary" onClick={onAnother}>
-          <span className="flex items-center gap-1.5">
-            <LuUserPlus aria-hidden size={14} />
-            {t("form.access.another")}
-          </span>
-        </ITButton>
+        {onDone && (
+          <ITButton variant="outlined" color="secondary" onClick={onDone}>
+            {doneLabel ?? t("form.access.done")}
+          </ITButton>
+        )}
+        {onAnother && (
+          <ITButton variant="text" color="primary" onClick={onAnother}>
+            <span className="flex items-center gap-1.5">
+              <LuUserPlus aria-hidden size={14} />
+              {t("form.access.another")}
+            </span>
+          </ITButton>
+        )}
       </div>
     </ITCard>
   );

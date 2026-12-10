@@ -310,5 +310,53 @@
   },
   "avatar": {
     "label": "Tic"
+  },
+  "setup": {
+    "progress": "Paso {{step}} de {{total}}",
+    "welcome": {
+      "title": "¡Hola{{name}}! Soy Tic",
+      "text": "Te acompaño a dejar lista tu empresa en unos minutos: áreas, puestos, tu semana, cómo checan, horarios y tu primera persona. Nada es obligatorio: lo que te saltes lo hacemos después juntos.",
+      "start": "Empecemos",
+      "later": "Ahora no"
+    },
+    "steps": {
+      "departments": {
+        "title": "Primero, tus áreas",
+        "text": "Escribe cada área de tu empresa, como Almacén o Ventas, y dale Agregar. Con ellas filtras asistencia y reportes."
+      },
+      "positions": {
+        "title": "Ahora, los puestos",
+        "text": "Agrega los puestos de tu gente. Si les pones salario diario, yo saco el costo de la plantilla en la pre-nómina."
+      },
+      "week": {
+        "title": "¿Cuándo empieza tu semana?",
+        "text": "Elige el día en que arranca tu semana de nómina. Ahí corto la pre-nómina, el tiempo extra y los cierres."
+      },
+      "punch": {
+        "title": "¿Checan la comida?",
+        "text": "Dime si tu personal marca la salida a comer. Si no estás seguro, déjalo con comida: para ellos es opcional."
+      },
+      "schedules": {
+        "title": "Vamos con los horarios",
+        "text": "Con un horario sé quién llegó tarde, quién faltó y quién hizo horas extra. Marca los días y las horas y créalo."
+      },
+      "person": {
+        "title": "¡Ya casi!",
+        "text": "Da de alta a alguien de tu equipo. Yo le genero una contraseña y te doy sus accesos para que se los mandes."
+      },
+      "done": {
+        "title": "¡Quedó tu empresa!",
+        "text": "Ya tienes la base. Si te saltaste algo, búscame abajo a la derecha en cualquier pantalla y te guío clic por clic."
+      }
+    },
+    "reactions": {
+      "department": "¡{{name}} agregado! Llevas {{count}}. ¿Otra área?",
+      "position": "¡{{name}} listo! Llevas {{count}} puestos.",
+      "week": "Perfecto: tu semana empieza en {{day}}.",
+      "punch": "Anotado: {{option}}.",
+      "schedule": "¡Horario {{name}} creado! Lo vas a poder elegir al dar de alta a tu gente.",
+      "person": "¡{{name}} ya es parte del equipo! Compártele sus accesos.",
+      "error": "Uy, eso no salió. Revisa el aviso de arriba y lo intentamos otra vez."
+    }
   }
 }

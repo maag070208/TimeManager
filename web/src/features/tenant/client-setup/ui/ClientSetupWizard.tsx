@@ -1,19 +1,39 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ITAlert, ITButton, ITCard, ITInput, ITText } from "@axzydev/axzy_ui_system";
-import { LuArrowLeft, LuArrowRight, LuBriefcase, LuBuilding2, LuCalendarDays, LuCircleCheck, LuClock3, LuPlus } from "react-icons/lu";
+import { useTranslation } from "react-i18next";
+import { useSelector } from "react-redux";
+import type { RootState } from "@app/store";
+import type { TicAnim } from "@shared/ui/tic";
+import SetupCoach from "./SetupCoach";
+import { ITAlert, ITButton, ITCard, ITInput, ITText, ITTimePicker } from "@axzydev/axzy_ui_system";
+import { LuArrowLeft, LuArrowRight, LuBriefcase, LuBuilding2, LuCalendarClock, LuCalendarDays, LuCircleCheck, LuClock3, LuPlus, LuUserPlus } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { ContentSkeleton } from "@shared/ui/content-skeleton";
-import { useClientSetup } from "../model/useClientSetup";
+import { CreatedAccessCard, type CreatedAccess } from "@shared/ui/access-card";
+import { ITSearchSelect } from "@shared/ui/it-search-select";
+import { quickScheduleName, useClientSetup } from "../model/useClientSetup";
 
-type StepId = "departments" | "positions" | "week" | "punch" | "done";
+type StepId = "departments" | "positions" | "week" | "punch" | "schedules" | "person" | "done";
 
 const STEPS: Array<{ id: StepId; label: string; icon: ReactNode }> = [
   { id: "departments", label: "Departamentos", icon: <LuBuilding2 size={14} /> },
   { id: "positions", label: "Puestos", icon: <LuBriefcase size={14} /> },
   { id: "week", label: "Semana", icon: <LuCalendarDays size={14} /> },
   { id: "punch", label: "Checada", icon: <LuClock3 size={14} /> },
+  { id: "schedules", label: "Horarios", icon: <LuCalendarClock size={14} /> },
+  { id: "person", label: "Personal", icon: <LuUserPlus size={14} /> },
   { id: "done", label: "Listo", icon: <LuCircleCheck size={14} /> },
 ];
+
+/** Cómo se ve Tic en cada paso. */
+const STEP_ANIM: Record<StepId, TicAnim> = {
+  departments: "point",
+  positions: "work",
+  week: "think",
+  punch: "idea",
+  schedules: "assigned",
+  person: "wave",
+  done: "dance",
+};
 
 /** Orden de `Date.getDay()`: domingo = 0. Se muestran de lunes a domingo. */
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -29,6 +49,19 @@ const weekPreview = (startDay: number) => {
   const day = (d: Date) => d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric" });
   return `${day(start)} a ${day(end)} de ${end.toLocaleDateString("es-MX", { month: "long" })}`;
 };
+
+/** Lunes = 1 … Domingo = 7 (mismo `weekday` que la API). */
+const SCHEDULE_DAYS = [
+  { value: 1, label: "Lun" },
+  { value: 2, label: "Mar" },
+  { value: 3, label: "Mié" },
+  { value: 4, label: "Jue" },
+  { value: 5, label: "Vie" },
+  { value: 6, label: "Sáb" },
+  { value: 7, label: "Dom" },
+];
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EMPTY_PERSON = { name: "", paternalSurname: "", employeeNumber: "", departmentId: "", jobTitle: "", scheduleId: "" };
 
 const money = (value: number) => value.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 
@@ -49,44 +82,112 @@ function Chips({ items, empty }: { items: Array<{ id: string; label: string }>; 
 export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }) {
   const navigate = useNavigate();
   const fx = useClientSetup();
+  const { t } = useTranslation("tic");
+  const firstName = useSelector((s: RootState) => s.auth.user?.name)?.trim().split(/\s+/)[0];
+  const [welcome, setWelcome] = useState(true);
   const [step, setStep] = useState<StepId>("departments");
+  const [reaction, setReaction] = useState<{ anim: TicAnim; text: string } | null>(null);
+  const go = (id: StepId) => {
+    setReaction(null);
+    setStep(id);
+  };
+  const react = (ok: boolean, anim: TicAnim, text: string) =>
+    setReaction(ok ? { anim, text } : { anim: "err", text: t("setup.reactions.error") });
   const [deptName, setDeptName] = useState("");
   const [positionName, setPositionName] = useState("");
   const [positionSalary, setPositionSalary] = useState("");
   const index = STEPS.findIndex((s) => s.id === step);
   const salary = positionSalary.trim() === "" ? null : Number(positionSalary);
   const salaryInvalid = salary !== null && !(salary > 0);
+  const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [start, setStart] = useState("09:00");
+  const [end, setEnd] = useState("18:00");
+  const [mealMin, setMealMin] = useState(60);
+  const scheduleInvalid = weekdays.length === 0 || !TIME.test(start) || !TIME.test(end) || start === end;
+  const [person, setPerson] = useState(EMPTY_PERSON);
+  const [access, setAccess] = useState<CreatedAccess | null>(null);
+  const personInvalid = !person.name.trim() || !person.paternalSurname.trim() || !person.employeeNumber.trim();
 
   const addDepartment = async (event: FormEvent) => {
     event.preventDefault();
     const name = deptName.trim();
-    if (name && (await fx.addDepartment(name))) setDeptName("");
+    if (!name) return;
+    const ok = await fx.addDepartment(name);
+    if (ok) setDeptName("");
+    react(ok, "success", t("setup.reactions.department", { name, count: fx.departments.length + 1 }));
   };
 
   const addPosition = async (event: FormEvent) => {
     event.preventDefault();
     const name = positionName.trim();
     if (!name || salaryInvalid) return;
-    if (await fx.addPosition(name, salary)) {
+    const ok = await fx.addPosition(name, salary);
+    if (ok) {
       setPositionName("");
       setPositionSalary("");
     }
+    react(ok, "success", t("setup.reactions.position", { name, count: fx.positions.length + 1 }));
   };
 
-  const next = () => setStep(STEPS[Math.min(index + 1, STEPS.length - 1)].id);
+  const addSchedule = async (event: FormEvent) => {
+    event.preventDefault();
+    if (scheduleInvalid) return;
+    const input = { weekdays, start, end, mealMin };
+    react(await fx.addSchedule(input), "success", t("setup.reactions.schedule", { name: quickScheduleName(input) }));
+  };
+
+  const addPerson = async (event: FormEvent) => {
+    event.preventDefault();
+    if (personInvalid) return;
+    const created = await fx.addPerson(person);
+    if (created) {
+      setAccess(created);
+      setPerson(EMPTY_PERSON);
+    }
+    react(!!created, "dance", t("setup.reactions.person", { name: created?.name ?? "" }));
+  };
+
+  const next = () => go(STEPS[Math.min(index + 1, STEPS.length - 1)].id);
 
   if (fx.loading) return <ContentSkeleton />;
 
+  if (welcome) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-4">
+        <SetupCoach
+          anim="wave"
+          size={128}
+          title={t("setup.welcome.title", { name: firstName ? `, ${firstName}` : "" })}
+          text={t("setup.welcome.text")}
+        >
+          <div className="flex flex-wrap gap-2">
+            <ITButton variant="filled" color="primary" onClick={() => setWelcome(false)}>
+              <span className="flex items-center gap-1">{t("setup.welcome.start")} <LuArrowRight size={14} /></span>
+            </ITButton>
+            <ITButton variant="text" color="secondary" onClick={onFinish}>{t("setup.welcome.later")}</ITButton>
+          </div>
+        </SetupCoach>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Pasos">
+      <SetupCoach
+        key={step}
+        anim={reaction?.anim ?? STEP_ANIM[step]}
+        title={t(`setup.steps.${step}.title`)}
+        text={reaction?.text ?? t(`setup.steps.${step}.text`)}
+        progress={t("setup.progress", { step: index + 1, total: STEPS.length })}
+      />
+      <ol className="flex flex-wrap gap-2" aria-label="Pasos">
         {STEPS.map((s, i) => (
           <li key={s.id}>
             <button
               type="button"
-              onClick={() => setStep(s.id)}
+              onClick={() => go(s.id)}
               aria-current={s.id === step ? "step" : undefined}
-              className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-semibold transition ${
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-semibold transition ${
                 s.id === step
                   ? "border-slate-800 bg-white text-slate-900 shadow-sm"
                   : i < index
@@ -171,7 +272,9 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
                   type="button"
                   role="radio"
                   aria-checked={fx.weekStartDay === value}
-                  onClick={() => void fx.saveWeekStartDay(value)}
+                  onClick={() =>
+                    void fx.saveWeekStartDay(value).then((ok) => react(ok, "ok", t("setup.reactions.week", { day: DAYS[value].toLowerCase() })))
+                  }
                   disabled={fx.busy}
                   className={`rounded-xl border px-4 py-2.5 text-[13px] font-bold transition ${
                     fx.weekStartDay === value ? "border-emerald-600 bg-emerald-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
@@ -201,7 +304,9 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
                   type="button"
                   role="radio"
                   aria-checked={fx.lunchPunch === option.value}
-                  onClick={() => void fx.saveLunchPunch(option.value)}
+                  onClick={() =>
+                    void fx.saveLunchPunch(option.value).then((ok) => react(ok, "ok", t("setup.reactions.punch", { option: option.title.toLowerCase() })))
+                  }
                   disabled={fx.busy}
                   className={`rounded-xl border p-4 text-left transition ${fx.lunchPunch === option.value ? "border-slate-800 bg-white shadow-sm" : "border-slate-200 bg-slate-50 hover:bg-white"}`}
                 >
@@ -213,17 +318,125 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
           </section>
         )}
 
+        {step === "schedules" && (
+          <section className="flex flex-col gap-4">
+            <div>
+              <ITText as="h2" className="!text-[18px] font-extrabold !text-slate-900">¿En qué horario trabaja tu personal?</ITText>
+              <ITText className="!text-[13px] !text-slate-500">
+                Con el horario se calculan retardos, faltas y tiempo extra. Aquí creas los más comunes; tolerancias y horarios por día se ajustan después en Horarios. Si no sabes todavía, sáltalo.
+              </ITText>
+            </div>
+            <form onSubmit={addSchedule} className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Días que trabaja">
+                {SCHEDULE_DAYS.map((day) => {
+                  const on = weekdays.includes(day.value);
+                  return (
+                    <button
+                      key={day.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setWeekdays((list) => (on ? list.filter((d) => d !== day.value) : [...list, day.value]))}
+                      className={`rounded-xl border px-3 py-2 text-[12.5px] font-bold transition ${on ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"}`}
+                    >
+                      {day.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="w-32">
+                  <ITTimePicker name="setupStart" label="Entrada" value={start} onChange={(e) => setStart(e.target.value)} />
+                </div>
+                <div className="w-32">
+                  <ITTimePicker name="setupEnd" label="Salida" value={end} onChange={(e) => setEnd(e.target.value)} />
+                </div>
+                <div className="w-40">
+                  <ITSearchSelect
+                    name="setupMeal"
+                    label="Comida"
+                    options={[
+                      { value: "0", label: "Sin comida" },
+                      { value: "30", label: "30 min" },
+                      { value: "60", label: "1 hora" },
+                    ]}
+                    value={String(mealMin)}
+                    onChange={(e) => setMealMin(Number(e.target.value) || 0)}
+                  />
+                </div>
+                <ITButton type="submit" variant="outlined" color="secondary" disabled={scheduleInvalid || fx.busy}>
+                  <span className="flex items-center gap-1"><LuPlus size={14} /> Crear {scheduleInvalid ? "horario" : quickScheduleName({ weekdays, start, end, mealMin })}</span>
+                </ITButton>
+              </div>
+            </form>
+            <Chips items={fx.schedules.map((s) => ({ id: s.id, label: s.name }))} empty="Todavía no hay horarios." />
+          </section>
+        )}
+
+        {step === "person" && (
+          <section className="flex flex-col gap-4">
+            {access ? (
+              <CreatedAccessCard
+                access={access}
+                onAnother={() => setAccess(null)}
+                onDone={next}
+                doneLabel="Continuar"
+              />
+            ) : (
+              <>
+                <div>
+                  <ITText as="h2" className="!text-[18px] font-extrabold !text-slate-900">Da de alta a tu primera persona</ITText>
+                  <ITText className="!text-[13px] !text-slate-500">
+                    Solo lo básico: te doy sus accesos para que se los compartas. Documentos y demás datos van en su expediente. También lo puedes hacer después en Personal.
+                  </ITText>
+                </div>
+                <form onSubmit={addPerson} className="grid gap-3 sm:grid-cols-3">
+                  <ITInput name="setupPersonName" label="Nombre" required value={person.name} onChange={(e) => setPerson((p) => ({ ...p, name: e.target.value }))} />
+                  <ITInput name="setupPersonSurname" label="Apellido paterno" required value={person.paternalSurname} onChange={(e) => setPerson((p) => ({ ...p, paternalSurname: e.target.value }))} />
+                  <ITInput name="setupPersonNumber" label="No. empleado" required value={person.employeeNumber} onChange={(e) => setPerson((p) => ({ ...p, employeeNumber: e.target.value }))} />
+                  <ITSearchSelect
+                    name="setupPersonDepartment"
+                    label="Departamento"
+                    options={fx.departments.map((d) => ({ value: d.id, label: d.name }))}
+                    value={person.departmentId}
+                    onChange={(e) => setPerson((p) => ({ ...p, departmentId: e.target.value }))}
+                  />
+                  <ITSearchSelect
+                    name="setupPersonPosition"
+                    label="Puesto"
+                    options={fx.positions.map((p) => ({ value: p.name, label: p.name }))}
+                    value={person.jobTitle}
+                    onChange={(e) => setPerson((p) => ({ ...p, jobTitle: e.target.value }))}
+                  />
+                  <ITSearchSelect
+                    name="setupPersonSchedule"
+                    label="Horario"
+                    options={fx.schedules.map((s) => ({ value: s.id, label: s.name }))}
+                    value={person.scheduleId}
+                    onChange={(e) => setPerson((p) => ({ ...p, scheduleId: e.target.value }))}
+                  />
+                  <div className="sm:col-span-3">
+                    <ITButton type="submit" variant="outlined" color="secondary" disabled={personInvalid || fx.busy}>
+                      <span className="flex items-center gap-1"><LuUserPlus size={14} /> Dar de alta</span>
+                    </ITButton>
+                  </div>
+                </form>
+                <Chips items={fx.people.map((p) => ({ id: p.username, label: p.name }))} empty="Todavía no das de alta a nadie aquí." />
+              </>
+            )}
+          </section>
+        )}
+
         {step === "done" && (
           <section className="flex flex-col gap-4">
             <div>
               <ITText as="h2" className="!text-[18px] font-extrabold !text-slate-900">Tu empresa ya tiene su base</ITText>
               <ITText className="!text-[13px] !text-slate-500">
-                {fx.departments.length} departamentos y {fx.positions.length} puestos. Lo que sigue: dar de alta a tu personal y crear sus horarios.
+                {fx.departments.length} departamentos, {fx.positions.length} puestos, {fx.schedules.length} horarios y {fx.people.length} personas dadas de alta aquí. Lo que falte lo agregas cuando quieras: Tic te guía en cada pantalla.
               </ITText>
             </div>
             <div className="flex flex-wrap gap-2">
               <ITButton variant="filled" color="primary" onClick={() => navigate("/employees/new")}>Dar de alta personal</ITButton>
-              <ITButton variant="outlined" color="secondary" onClick={() => navigate("/schedules/new")}>Crear un horario</ITButton>
+              <ITButton variant="outlined" color="secondary" onClick={() => navigate("/schedules/assign")}>Asignar horarios</ITButton>
               <ITButton variant="text" color="secondary" onClick={onFinish}>Ir al inicio</ITButton>
             </div>
           </section>
@@ -235,12 +448,12 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
           <ITButton variant="text" color="secondary" onClick={onFinish}>Terminar después</ITButton>
           <div className="flex gap-2">
             {index > 0 && (
-              <ITButton variant="outlined" color="secondary" onClick={() => setStep(STEPS[index - 1].id)}>
+              <ITButton variant="outlined" color="secondary" onClick={() => go(STEPS[index - 1].id)}>
                 <span className="flex items-center gap-1"><LuArrowLeft size={14} /> Atrás</span>
               </ITButton>
             )}
             <ITButton variant="filled" color="primary" onClick={next} disabled={fx.busy}>
-              <span className="flex items-center gap-1">Continuar <LuArrowRight size={14} /></span>
+              <span className="flex items-center gap-1">{step === "schedules" && fx.schedules.length === 0 ? "Saltar" : "Continuar"} <LuArrowRight size={14} /></span>
             </ITButton>
           </div>
         </div>

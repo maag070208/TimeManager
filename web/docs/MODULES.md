@@ -107,7 +107,9 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - Configuración inicial del cliente (`/settings/setup`, `pages/setup/ClientSetupPage`,
   `features/tenant/client-setup`, permiso `departments.manage`): asistente de
   departamentos, puestos (salario opcional), día en que empieza la semana de
-  nómina (`nomApi.updateConfig({ weekStartDay })`) y checada web con o sin comida. Cada
+  nómina (`nomApi.updateConfig({ weekStartDay })`), checada web con o sin comida, horarios rápidos
+  (días, entrada, salida y comida; el resto se ajusta en Horarios) y alta rápida de personas como Personal con
+  contraseña provisional, horario desde hoy y sus accesos para compartir (`shared/ui/access-card`). Todos los pasos son opcionales. Cada
   alta se guarda al momento. Si el cliente no tiene departamentos o puestos
   activos, el inicio lo abre solo la primera vez (marca por cliente y navegador
   en `shared/lib/clientSetupFlag`) y lo deja como primer paso de «Primeros pasos».

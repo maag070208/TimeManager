@@ -5,11 +5,10 @@ import { LuBuilding2, LuFileUp, LuIdCard, LuShieldCheck, LuUserPlus } from "reac
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  CreatedAccessCard,
   UserFormFields,
   useUserForm,
-  type CreatedAccess,
 } from "@features/user/user-form";
+import { CreatedAccessCard, type CreatedAccess } from "@shared/ui/access-card";
 import { useGoBack } from "@shared/lib/useGoBack";
 import { FormSection } from "@shared/ui/form-section";
 import { LiveSummary, LiveSummaryRow } from "@shared/ui/live-summary";

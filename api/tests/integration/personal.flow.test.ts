@@ -275,7 +275,7 @@ describe("Regresión: roles de plataforma fuera del alcance de los clientes", ()
     const tenant = await createTenant();
     const admin = await clientSession("CLIENT_ADMIN", { tenant });
 
-    for (const role of ["CLIENT_ADMIN", "HUMAN_RESOURCES", "CLIENT_STAFF"]) {
+    for (const role of ["HUMAN_RESOURCES", "CLIENT_STAFF"]) {
       const created = await api("POST", "/users", {
         token: admin.token,
         body: accountBody({ role }),
@@ -283,6 +283,23 @@ describe("Regresión: roles de plataforma fuera del alcance de los clientes", ()
       expectStatus(created, 201, `alta con rol ${role}`);
       assert.equal(created.body?.role, role);
     }
+  });
+
+  test("solo plataforma da el rol de administrador del cliente", async () => {
+    const tenant = await createTenant();
+    const admin = await clientSession("CLIENT_ADMIN", { tenant });
+    const denied = await api("POST", "/users", { token: admin.token, body: accountBody({ role: "CLIENT_ADMIN" }) });
+    expectStatus(denied, 403, "un administrador del cliente no crea otro");
+    assert.equal(denied.body?.code, "CLIENT_ADMIN_REQUIRES_PLATFORM");
+
+    const platform = await platformSession("ADMIN");
+    const created = await api("POST", "/users", {
+      token: platform.token,
+      tenantId: tenant.id,
+      body: accountBody({ role: "CLIENT_ADMIN" }),
+    });
+    expectStatus(created, 201, "plataforma crea al administrador del cliente");
+    assert.equal(created.body?.role, "CLIENT_ADMIN");
   });
 
   test("plataforma sin cliente sí puede crear un ADMIN de plataforma", async () => {
