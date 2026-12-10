@@ -4,6 +4,7 @@ import { useCan, useTenantSlug, useTenantTimezone } from "@entities/user";
 import { LuArrowRight, LuCalendarClock, LuCalendarDays, LuFileClock, LuCircleCheck, LuCircle, LuClock3, LuFolderOpen, LuSettings2, LuUsersRound } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { formatDuration } from "@shared/lib/duration";
 import { dyn } from "@shared/i18n";
 import { PanelCard } from "@shared/ui/panel-card";
 import { TicState } from "@shared/ui/tic";
@@ -267,7 +268,7 @@ export default function ClientOverview() {
                         <li key={r.userId} className="flex items-center justify-between gap-3 py-2.5 text-[12.5px]">
                           <span className="min-w-0 truncate"><span className="font-semibold text-slate-800">{r.name}</span>{r.departmentName ? <span className="text-slate-500"> · {r.departmentName}</span> : null}</span>
                           {r.status === "LATE" ? (
-                            <ITBadget color="warning" size="sm">{t("client.attendance.lateMin", { min: r.lateMin })}</ITBadget>
+                            <ITBadget color="warning" size="sm">{t("client.attendance.lateMin", { time: formatDuration(r.lateMin) })}</ITBadget>
                           ) : (
                             <span className="flex shrink-0 items-center gap-2">
                               {r.scheduledStartAt && <span className="tabular-nums text-slate-500">{t("client.attendance.dueAt", { time: timeOf(r.scheduledStartAt) })}</span>}

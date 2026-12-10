@@ -114,3 +114,29 @@ export const todayKeyInTimeZone = (timeZone?: string | null): string =>
  * devuelven el día del cliente aunque el navegador esté en otra zona.
  */
 export const dateAtNoonFromKey = (key: string): Date => new Date(`${key}T12:00:00`);
+
+export type DurationUnit = "year" | "month" | "day" | "hour" | "minute";
+
+const DURATION_UNITS: Array<[DurationUnit, number]> = [
+  ["year", 365 * 24 * 60],
+  ["month", 30 * 24 * 60],
+  ["day", 24 * 60],
+  ["hour", 60],
+  ["minute", 1],
+];
+
+/**
+ * Minutos → unidades legibles (años, meses, días, horas, minutos), de la mayor
+ * a la menor y solo las que no son cero; `maxUnits` recorta a las más grandes.
+ * Año = 365 días y mes = 30 días: es para leer de un vistazo, no para nómina.
+ */
+export const durationParts = (minutes: number, maxUnits = 2): Array<{ unit: DurationUnit; value: number }> => {
+  let rest = Math.max(0, Math.round(minutes));
+  const parts: Array<{ unit: DurationUnit; value: number }> = [];
+  for (const [unit, size] of DURATION_UNITS) {
+    const value = Math.floor(rest / size);
+    rest -= value * size;
+    if (value > 0) parts.push({ unit, value });
+  }
+  return parts.length ? parts.slice(0, maxUnits) : [{ unit: "minute", value: 0 }];
+};

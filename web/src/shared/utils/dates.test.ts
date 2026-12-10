@@ -11,6 +11,7 @@ import {
   formatDate,
   formatDateTime,
   formatLongDate,
+  durationParts,
   formatMinutesAsHhMm,
   formatTimeInTZ,
 } from "./dates.ts";
@@ -72,4 +73,18 @@ test("[NOM-01] formatLongDate arma la fecha larga en es/en", () => {
   const date = new Date(2026, 10, 5, 12, 0, 0);
   assert.match(formatLongDate(date, "es-MX"), /jueves 5 de noviembre/i);
   assert.match(formatLongDate(date, "en-US"), /Thursday, November 5/i);
+});
+
+test("durationParts: minutos en años, meses, días, horas y minutos", () => {
+  assert.deepEqual(durationParts(527), [{ unit: "hour", value: 8 }, { unit: "minute", value: 47 }]);
+  assert.deepEqual(durationParts(45), [{ unit: "minute", value: 45 }]);
+  assert.deepEqual(durationParts(0), [{ unit: "minute", value: 0 }]);
+  assert.deepEqual(durationParts(60), [{ unit: "hour", value: 1 }]);
+  assert.deepEqual(durationParts(3 * 1440 + 5), [{ unit: "day", value: 3 }, { unit: "minute", value: 5 }]);
+  assert.deepEqual(durationParts(525600 + 2 * 43200 + 90, 4), [
+    { unit: "year", value: 1 },
+    { unit: "month", value: 2 },
+    { unit: "hour", value: 1 },
+    { unit: "minute", value: 30 },
+  ]);
 });

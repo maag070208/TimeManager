@@ -173,5 +173,17 @@
     "unknown": "No disponible",
     "mismatch": "La web y el servidor tienen versiones distintas. Recarga la página; si sigue igual, avísale a soporte.",
     "close": "Cerrar"
+  },
+  "duration": {
+    "year_one": "{{count}} año",
+    "year_other": "{{count}} años",
+    "month_one": "{{count}} mes",
+    "month_other": "{{count}} meses",
+    "day_one": "{{count}} día",
+    "day_other": "{{count}} días",
+    "hour_one": "{{count}} h",
+    "hour_other": "{{count}} h",
+    "minute_one": "{{count}} min",
+    "minute_other": "{{count}} min"
   }
 }
