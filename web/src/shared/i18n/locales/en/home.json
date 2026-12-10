@@ -274,6 +274,13 @@
       "unlinked": "Numbers without a person",
       "withoutClock": "No clock",
       "withoutSchedule": "No schedule"
+    },
+    "contracts": {
+      "title": "Contracts ending",
+      "endsIn_one": "ends in {{count}} day",
+      "endsIn_other": "ends in {{count}} days",
+      "endsToday": "ends today",
+      "expired": "expired"
     }
   }
 }

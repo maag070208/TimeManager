@@ -32,7 +32,8 @@
       "title": "Home",
       "tips": [
         "See at a glance how today's attendance is going.",
-        "If something shows in red, open it: it takes you to the screen where it's handled."
+        "If something shows in red, open it: it takes you to the screen where it's handled.",
+        "«Contracts ending» shows up when someone's contract ends within 30 days or has already ended. Set the date in their record, under «Contract end»."
       ],
       "tour": [
         {

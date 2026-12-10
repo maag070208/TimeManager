@@ -32,6 +32,8 @@ export interface PeopleWidget {
   departuresThisMonth: number;
   birthdays: Array<{ userId: string; name: string; departmentName: string | null; date: string }>;
   anniversaries: Array<{ userId: string; name: string; departmentName: string | null; date: string; years: number }>;
+  /** Contratos vencidos (con la persona activa) o que vencen en 30 días; `daysLeft` < 0 = vencido. */
+  contractsEnding?: Array<{ userId: string; name: string; departmentName: string | null; date: string; daysLeft: number }>;
   disciplinaryThisMonth: {
     count: number;
     latest: Array<{ id: string; reason: string; date: string; userId: string; name: string }>;

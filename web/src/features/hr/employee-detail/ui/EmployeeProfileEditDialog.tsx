@@ -60,6 +60,7 @@ const formFromProfile = (p: PersonalProfile): FormState => ({
   allergies: p.allergies ?? "",
   birthDate: p.birthDate ?? "",
   hireDate: p.hireDate ?? "",
+  contractEndDate: p.contractEndDate ?? "",
   rfc: p.rfc ?? "",
   curp: p.curp ?? "",
   nss: p.nss ?? "",
@@ -119,7 +120,7 @@ export default function EmployeeProfileEditDialog({
   const field = (name: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [name]: e.target.value }));
 
-  const dateField = (name: "birthDate" | "hireDate") => (
+  const dateField = (name: "birthDate" | "hireDate" | "contractEndDate") => (
     e: React.ChangeEvent<HTMLInputElement> | { target: { name: string; value: Date | [Date | null, Date | null] } }
   ) => {
     const value = e.target.value;
@@ -190,6 +191,9 @@ export default function EmployeeProfileEditDialog({
         </div>
         <div className="flex-1 min-w-[200px]">
           <ITDatePicker name="hireDate" label={tt("detail.fields.hireDate")} value={dateStrToLocal(form.hireDate)} onChange={dateField("hireDate")} />
+        </div>
+        <div className="flex-1 min-w-[200px]">
+          <ITDatePicker name="contractEndDate" label={tt("detail.fields.contractEndDate")} value={dateStrToLocal(form.contractEndDate)} onChange={dateField("contractEndDate")} />
         </div>
       </ITFlex>
     </ITFlex>

@@ -11,7 +11,7 @@ import { useWeekStartDay } from "@entities/sys-config";
 import { useDebouncedValue } from "@shared/lib/useDebouncedValue";
 import { periodRangeOf, shiftPeriod, toDateInput } from "@shared/lib/reportPeriod";
 import { dateAtNoonFromKey } from "@shared/utils/dates";
-import { useTenantTodayKey } from "@entities/user";
+import { useTenantTimezone, useTenantTodayKey } from "@entities/user";
 import { formatDateTime, formatMinutesAsHhMm } from "@shared/utils/dates";
 import { fileName } from "@shared/i18n";
 import type { DownloadOvertimePdf } from "./types";
@@ -92,6 +92,7 @@ export const useOvertimeApproval = ({ canApprove, canConfirm, downloadPdf }: Use
   const [exportingCsv, setExportingCsv] = useState(false);
   const departments = useDepartmentOptions();
   const weekStart = useWeekStartDay();
+  const fallbackTimezone = useTenantTimezone() ?? BROWSER_TIMEZONE;
   /** Solo la última carga pinta: una respuesta vieja no pisa a una nueva. */
   const loadSeq = useRef(0);
 
@@ -110,15 +111,18 @@ export const useOvertimeApproval = ({ canApprove, canConfirm, downloadPdf }: Use
     const seq = ++loadSeq.current;
     setLoading(true);
     try {
-      const allDays: OvertimeDayRow[] = [];
-      let lastSummary: OvertimeSummary | null = null;
-      for (let page = 1; ; page += 1) {
-        const res = await overtimeApi.query({ page, limit: 200, filters });
-        lastSummary = res.summary;
-        allDays.push(...res.data);
-        if (allDays.length >= res.total || res.data.length === 0) break;
-      }
-      const weekly = await scheduleApi.weeklyOvertime(dateKey);
+      const loadDays = async () => {
+        const allDays: OvertimeDayRow[] = [];
+        let lastSummary: OvertimeSummary | null = null;
+        for (let page = 1; ; page += 1) {
+          const res = await overtimeApi.query({ page, limit: 200, filters });
+          lastSummary = res.summary;
+          allDays.push(...res.data);
+          if (allDays.length >= res.total || res.data.length === 0) break;
+        }
+        return { allDays, lastSummary };
+      };
+      const [{ allDays, lastSummary }, weekly] = await Promise.all([loadDays(), scheduleApi.weeklyOvertime(dateKey)]);
       if (seq !== loadSeq.current) return;
       setDays(allDays);
       setSummary(lastSummary);
@@ -300,7 +304,7 @@ export const useOvertimeApproval = ({ canApprove, canConfirm, downloadPdf }: Use
       await downloadPdf({
         rows: days,
         summary,
-        meta: { period: "WEEK", date: dateKey, timezone: summary.range.timezone || BROWSER_TIMEZONE },
+        meta: { period: "WEEK", date: dateKey, timezone: summary.range.timezone || fallbackTimezone },
         canApprove,
       });
     } catch (e) {
@@ -308,7 +312,7 @@ export const useOvertimeApproval = ({ canApprove, canConfirm, downloadPdf }: Use
     } finally {
       setExportingPdf(false);
     }
-  }, [summary, days, downloadPdf, dateKey, canApprove, t]);
+  }, [summary, days, downloadPdf, dateKey, canApprove, fallbackTimezone, t]);
 
   const exportCsv = useCallback(() => {
     if (days.length === 0) {
@@ -368,7 +372,7 @@ export const useOvertimeApproval = ({ canApprove, canConfirm, downloadPdf }: Use
     departments,
     search,
     setSearch,
-    timezone: summary?.range.timezone || BROWSER_TIMEZONE,
+    timezone: summary?.range.timezone || fallbackTimezone,
     loading,
     version,
     people,

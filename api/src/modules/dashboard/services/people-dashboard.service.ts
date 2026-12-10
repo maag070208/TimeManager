@@ -10,6 +10,7 @@ type SysConfigReader = (key: string) => Promise<string | null>;
 
 const personalRoles = (): string[] => staffRoleKeys();
 const UPCOMING_DAYS = 7;
+const CONTRACT_WARNING_DAYS = 30;
 const MS_PER_DAY = 86_400_000;
 
 /**
@@ -71,13 +72,21 @@ export class PeopleDashboardService {
     nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
     const withDisciplinary = scopeOf(actor, "hr.disciplinary_reports") !== "NONE";
 
-    const [active, hires, departures, people, disciplinary] = await Promise.all([
+    const today = new Date(`${date}T00:00:00.000Z`);
+    const contractHorizon = new Date(today.getTime() + CONTRACT_WARNING_DAYS * MS_PER_DAY);
+    const [active, hires, departures, people, contracts, disciplinary] = await Promise.all([
       this.db.user.count({ where: { role: { in: personalRoles() }, active: true } }),
       this.db.user.count({ where: { role: { in: personalRoles() }, hireDate: { gte: monthStart, lt: nextMonth } } }),
       this.db.user.count({ where: { role: { in: personalRoles() }, deactivatedAt: { gte: monthStart, lt: nextMonth } } }),
       this.db.user.findMany({
         where: { role: { in: personalRoles() }, active: true, OR: [{ birthDate: { not: null } }, { hireDate: { not: null } }] },
         select: { id: true, name: true, birthDate: true, hireDate: true, department: { select: { name: true } } },
+      }),
+      // Vencidos que siguen activos y los que vencen en los próximos 30 días.
+      this.db.user.findMany({
+        where: { role: { in: personalRoles() }, active: true, contractEndDate: { not: null, lte: contractHorizon } },
+        orderBy: { contractEndDate: "asc" },
+        select: { id: true, name: true, contractEndDate: true, department: { select: { name: true } } },
       }),
       withDisciplinary
         ? this.db.disciplinaryReport.findMany({
@@ -118,6 +127,13 @@ export class PeopleDashboardService {
       departuresThisMonth: departures,
       birthdays,
       anniversaries,
+      contractsEnding: contracts.map((p) => ({
+        userId: p.id,
+        name: p.name,
+        departmentName: p.department?.name ?? null,
+        date: p.contractEndDate!.toISOString().slice(0, 10),
+        daysLeft: Math.round((p.contractEndDate!.getTime() - today.getTime()) / MS_PER_DAY),
+      })),
       disciplinaryThisMonth: disciplinary
         ? {
             count: disciplinary.length,

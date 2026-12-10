@@ -273,6 +273,8 @@ model User {
 
   birthDate DateTime? @db.Date
   hireDate  DateTime? @db.Date
+  /// Fin del contrato (por tiempo determinado); nulo si es indefinido.
+  contractEndDate DateTime? @db.Date
 
   rfc  String?
   curp String?

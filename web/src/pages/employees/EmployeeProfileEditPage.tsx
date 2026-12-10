@@ -76,6 +76,7 @@ const formFromProfile = (p: PersonalProfile): FormState => ({
   allergies: p.allergies ?? "",
   birthDate: p.birthDate ?? "",
   hireDate: p.hireDate ?? "",
+  contractEndDate: p.contractEndDate ?? "",
   rfc: p.rfc ?? "",
   curp: p.curp ?? "",
   nss: p.nss ?? "",
@@ -182,7 +183,7 @@ export default function EmployeeProfileEditPage() {
       setForm((f) => ({ ...f, [name]: e.target.value }));
 
   const dateField =
-    (name: "birthDate" | "hireDate") =>
+    (name: "birthDate" | "hireDate" | "contractEndDate") =>
     (
       e: React.ChangeEvent<HTMLInputElement> | { target: { name: string; value: Date | [Date | null, Date | null] } }
     ) => {
@@ -443,6 +444,16 @@ export default function EmployeeProfileEditPage() {
                 onChange={dateField("hireDate")}
               />
             </Cell>
+            <Cell>
+              <ITDatePicker
+                name="contractEndDate"
+                label={tt("detail.fields.contractEndDate")}
+                value={dateStrToLocal(form.contractEndDate)}
+                onChange={dateField("contractEndDate")}
+              />
+            </Cell>
+          </Row>
+          <Row>
             <Cell>
               <ITInput name="rfc" label={tt("detail.fields.rfc")} value={form.rfc ?? ""} onChange={field("rfc")} aria-invalid={!!errors.rfc} />
               {errors.rfc && <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">{errors.rfc}</ITText>}

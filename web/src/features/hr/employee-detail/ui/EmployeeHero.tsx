@@ -8,7 +8,7 @@ import {
   ITText,
 } from "@axzydev/axzy_ui_system";
 import { resolvePhotoUrl, type PersonalProfile } from "@entities/hr";
-import { roleLabel, useHasPunchChannel } from "@entities/user";
+import { roleLabel, useHasPunchChannel, useTenantTodayKey } from "@entities/user";
 import { ProfileAvatar } from "@shared/ui/profile-avatar";
 import { BentoKpiGrid } from "@shared/ui/bento-filter-cards";
 
@@ -55,10 +55,28 @@ export default function EmployeeHero({ profile, onPhotoUpload, documents }: Prop
   const years = months === null ? 0 : Math.floor(months / 12);
   const restMonths = months === null ? 0 : months % 12;
   const docsLeft = Math.max(0, documents.total - documents.done);
+  const todayKey = useTenantTodayKey();
+  const contractDaysLeft = profile.contractEndDate
+    ? Math.round((Date.parse(`${profile.contractEndDate}T00:00:00Z`) - Date.parse(`${todayKey}T00:00:00Z`)) / 86_400_000)
+    : null;
+  const contractTag =
+    contractDaysLeft === null
+      ? ""
+      : contractDaysLeft < 0
+        ? tt("detail.contract.expired")
+        : contractDaysLeft === 0
+          ? tt("detail.contract.endsToday")
+          : contractDaysLeft <= 30
+            ? tt("detail.contract.endsIn", { count: contractDaysLeft })
+            : "";
 
   // Solo se muestran los datos que existen: una fila de guiones no aporta nada.
   const facts = [
     { label: tt("detail.fields.hireDate"), value: profile.hireDate ? formatDateOnly(profile.hireDate) : null },
+    {
+      label: tt("detail.fields.contractEndDate"),
+      value: profile.contractEndDate ? [formatDateOnly(profile.contractEndDate), contractTag].filter(Boolean).join(" · ") : null,
+    },
     { label: tt("detail.fields.subarea"), value: profile.subarea?.name },
     ...(hasClock
       ? [{

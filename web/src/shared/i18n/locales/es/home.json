@@ -274,6 +274,13 @@
       "unlinked": "Números sin persona",
       "withoutClock": "Sin reloj",
       "withoutSchedule": "Sin horario"
+    },
+    "contracts": {
+      "title": "Contratos por vencer",
+      "endsIn_one": "vence en {{count}} día",
+      "endsIn_other": "vence en {{count}} días",
+      "endsToday": "vence hoy",
+      "expired": "vencido"
     }
   }
 }

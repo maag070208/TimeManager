@@ -18,6 +18,7 @@ import {
 } from "@entities/schedule";
 import { useHasPunchChannel } from "@entities/user";
 import { makeClientTableFetch } from "@shared/api/clientTable";
+import { formatMinutesAsHhMm } from "@shared/utils/dates";
 import { ProfileAvatar } from "@shared/ui/profile-avatar";
 import { dyn } from "@shared/i18n/dyn";
 import { dateLocale } from "@shared/i18n";
@@ -210,6 +211,7 @@ export default function WeeklyAttendanceTable({
           <ITText className="text-[11px] font-bold text-slate-700">
             {t("columns.hours")}: {hoursDecimal(r.totals.workedMin)}
           </ITText>
+          <ITText className="text-[10px] font-semibold text-slate-500">{formatMinutesAsHhMm(r.totals.workedMin)} h</ITText>
           <ITText className="text-[10px] font-bold text-emerald-700">
             {t("columns.approved")}: {hoursDecimal(r.totals.approvedExtraMin)}
           </ITText>

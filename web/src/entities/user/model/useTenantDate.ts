@@ -12,8 +12,9 @@ import { getSelectedTenant } from "@shared/api/tenant";
 export const useTenantSlug = (): string | null =>
   useSelector((state: RootState) => state.auth.user?.tenant?.slug ?? null) ?? getSelectedTenant()?.slug ?? null;
 
+/** Zona del cliente: la de la sesión o, para plataforma, la del cliente elegido. */
 export const useTenantTimezone = (): string | undefined =>
-  useSelector((state: RootState) => state.auth.user?.tenant?.timezone ?? undefined);
+  useSelector((state: RootState) => state.auth.user?.tenant?.timezone ?? undefined) ?? getSelectedTenant()?.timezone ?? undefined;
 
 /** Clave `YYYY-MM-DD` del día de HOY en la zona del cliente. */
 export const useTenantTodayKey = (): string => todayKeyInTimeZone(useTenantTimezone());

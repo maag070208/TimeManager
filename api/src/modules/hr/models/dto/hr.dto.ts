@@ -120,6 +120,7 @@ export const PersonalProfileSchema = z
 
     birthDate: z.string().nullish(),
     hireDate: z.string().nullish(),
+    contractEndDate: z.string().nullish(),
 
     rfc: z.string().nullish(),
     curp: z.string().nullish(),
@@ -171,6 +172,7 @@ export const PersonalProfileUpdateDto = z
 
     birthDate: z.string().nullable().optional(),
     hireDate: z.string().nullable().optional(),
+    contractEndDate: z.string().nullable().optional(),
 
     rfc: z
       .string()

@@ -75,6 +75,7 @@ export interface PersonalProfile {
 
   birthDate?: string | null;
   hireDate?: string | null;
+  contractEndDate?: string | null;
 
   rfc?: string | null;
   curp?: string | null;
@@ -120,6 +121,7 @@ export interface PersonalProfileUpdateInput {
 
   birthDate?: string | null;
   hireDate?: string | null;
+  contractEndDate?: string | null;
 
   rfc?: string | null;
   curp?: string | null;

@@ -45,6 +45,7 @@ export const personalProfileToDto = (entity: PersonalProfileEntity): PersonalPro
 
   birthDate: dateOnly(entity.birthDate),
   hireDate: dateOnly(entity.hireDate),
+  contractEndDate: dateOnly(entity.contractEndDate),
 
   rfc: entity.rfc,
   curp: entity.curp,

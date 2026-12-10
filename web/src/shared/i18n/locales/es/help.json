@@ -32,7 +32,8 @@
       "title": "Inicio",
       "tips": [
         "Aquí ves de un vistazo cómo va la asistencia de hoy.",
-        "Si algo sale en rojo, ábrelo: te lleva directo a la pantalla donde se atiende."
+        "Si algo sale en rojo, ábrelo: te lleva directo a la pantalla donde se atiende.",
+        "«Contratos por vencer» aparece cuando a alguien le vence el contrato en 30 días o ya se le venció. La fecha se pone en su expediente, en «Fin de contrato»."
       ],
       "tour": [
         {

@@ -220,7 +220,8 @@
       "bloodType": "Blood Type",
       "condition": "Medical Condition",
       "allergies": "Allergies",
-      "name": "First name"
+      "name": "First name",
+      "contractEndDate": "Contract end"
     },
     "subGroups": {
       "identification": "Identification",
@@ -259,7 +260,13 @@
     "autosaving": "Saving…",
     "autosaved": "Saved ✓",
     "autosaveError": "Could not save",
-    "sectionHint": "View and manage the information in this section."
+    "sectionHint": "View and manage the information in this section.",
+    "contract": {
+      "endsIn_one": "Ends in {{count}} day",
+      "endsIn_other": "Ends in {{count}} days",
+      "endsToday": "Ends today",
+      "expired": "Expired"
+    }
   },
   "catalog": {
     "title": "Document Catalog",

@@ -103,7 +103,7 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   entrar, relojes, agente y suspender/reactivar viven en el detalle `/tenants/:id`.
 - Con cliente (o sesión de cliente) = inicio del cliente
   (`features/home/client-overview`, con esqueleto de la página mientras cargan sus bloques): tableros de personal, expedientes,
-  asistencia de hoy, tiempo extra y huecos de configuración.
+  asistencia de hoy, tiempo extra, contratos por vencer (solo si hay alguno) y huecos de configuración.
 - Configuración inicial del cliente (`/settings/setup`, `pages/setup/ClientSetupPage`,
   `features/tenant/client-setup`, permiso `departments.manage`): asistente de
   departamentos, puestos (salario opcional), día en que empieza la semana de

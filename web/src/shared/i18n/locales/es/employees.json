@@ -220,7 +220,8 @@
       "bloodType": "Tipo de Sangre",
       "condition": "Padecimiento",
       "allergies": "Alergias",
-      "name": "Nombre(s)"
+      "name": "Nombre(s)",
+      "contractEndDate": "Fin de contrato"
     },
     "subGroups": {
       "identification": "Identificación",
@@ -259,7 +260,13 @@
     "autosaving": "Guardando…",
     "autosaved": "Guardado ✓",
     "autosaveError": "No se pudo guardar",
-    "sectionHint": "Consulta y administra la información de esta sección."
+    "sectionHint": "Consulta y administra la información de esta sección.",
+    "contract": {
+      "endsIn_one": "Vence en {{count}} día",
+      "endsIn_other": "Vence en {{count}} días",
+      "endsToday": "Vence hoy",
+      "expired": "Vencido"
+    }
   },
   "catalog": {
     "title": "Catálogo de Documentos",

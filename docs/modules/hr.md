@@ -26,7 +26,7 @@ Expediente completo del empleado: datos personales y fiscales, foto, documentos,
 
 ## Modelos
 
-`User` (expediente extendido: RFC, CURP, NSS, dirección, contacto de emergencia, etc.), `EmployeeDocument`, `DocumentType`, `Gender`, `BloodType`, `DisciplinaryReport`, `EmployeeDiscount`.
+`User` (expediente extendido: RFC, CURP, NSS, dirección, contacto de emergencia, fecha de ingreso y `contractEndDate` —fin de contrato opcional, nulo si es indefinido; migración `20261221000000_user_contract_end_date`—, etc.), `EmployeeDocument`, `DocumentType`, `Gender`, `BloodType`, `DisciplinaryReport`, `EmployeeDiscount`.
 
 ## Permisos
 

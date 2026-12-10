@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { ITBadget, ITButton, ITCard, ITSkeleton, ITText } from "@axzydev/axzy_ui_system";
 import { useCan, useTenantSlug, useTenantTimezone } from "@entities/user";
-import { LuArrowRight, LuCalendarClock, LuCalendarDays, LuCircleCheck, LuCircle, LuClock3, LuFolderOpen, LuSettings2, LuUsersRound } from "react-icons/lu";
+import { LuArrowRight, LuCalendarClock, LuCalendarDays, LuFileClock, LuCircleCheck, LuCircle, LuClock3, LuFolderOpen, LuSettings2, LuUsersRound } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { dyn } from "@shared/i18n";
@@ -356,6 +356,26 @@ export default function ClientOverview() {
                 );
               }}
             </Block>
+          </PanelCard>
+        )}
+
+        {fx.can.records && (fx.people?.contractsEnding?.length ?? 0) > 0 && (
+          <PanelCard className="lg:col-span-5" icon={<LuFileClock size={16} />} title={t("client.contracts.title")} actions={seeAll("/employees/records")}>
+            <ul className="tm-rows">
+              {fx.people!.contractsEnding!.slice(0, 5).map((c) => (
+                <li key={c.userId} className="flex items-center justify-between gap-3 py-2.5 text-[12.5px]">
+                  <span className="min-w-0 truncate font-semibold text-slate-800">{c.name}</span>
+                  <span className={`shrink-0 ${c.daysLeft < 0 ? "font-semibold text-red-700" : c.daysLeft <= 7 ? "font-semibold text-amber-700" : "text-slate-500"}`}>
+                    {shortDate(c.date)} ·{" "}
+                    {c.daysLeft < 0
+                      ? t("client.contracts.expired")
+                      : c.daysLeft === 0
+                        ? t("client.contracts.endsToday")
+                        : t("client.contracts.endsIn", { count: c.daysLeft })}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </PanelCard>
         )}
 

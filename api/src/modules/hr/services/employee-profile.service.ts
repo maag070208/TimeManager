@@ -213,6 +213,7 @@ export class EmployeeProfileService {
         allergies: data.allergies,
         birthDate: toDateOrNull(data.birthDate),
         hireDate: toDateOrNull(data.hireDate),
+        contractEndDate: toDateOrNull(data.contractEndDate),
         rfc: data.rfc,
         curp: data.curp,
         nss: data.nss,

@@ -13,6 +13,7 @@ import {
   type WeeklyAttendanceRow,
 } from "@entities/schedule";
 import { PDF_COLORS, pdfDay, pdfTheme, pdfTimestamp } from "@shared/pdf/theme";
+import { formatMinutesAsHhMm } from "@shared/utils/dates";
 import PdfKpis, { type PdfKpi } from "@shared/pdf/PdfKpis";
 import { dyn } from "@shared/i18n/dyn";
 import PdfLetterhead from "@shared/pdf/PdfLetterhead";
@@ -164,7 +165,7 @@ export default function WeeklyAttendancePdf({ report, mode, rows, meta }: Weekly
                   </View>
                   {row.days.map((_day, di) => summaryDay(row, di))}
                   <View style={{ width: SUMMARY_COL.total, paddingLeft: 10 }}>
-                    <Text style={styles.totalHours}>{hoursDecimal(row.totals.workedMin)} h</Text>
+                    <Text style={styles.totalHours}>{hoursDecimal(row.totals.workedMin)} h · {formatMinutesAsHhMm(row.totals.workedMin)}</Text>
                     <Text style={styles.totalLine}>
                       {t("columns.approved")}{" "}
                       <Text style={row.totals.approvedExtraMin ? { color: TEXT.overtime, fontFamily: "Helvetica-Bold" } : {}}>
