@@ -148,6 +148,21 @@ export interface RecordAgreementProposal {
 }
 
 /** Conformidad periódica con el resumen de jornada (R-01). */
+/** Horas de la persona en una semana laboral del cliente (rango local inclusivo). */
+export interface MyWeek {
+  periodStart: string;
+  periodEnd: string;
+  workedMin: number;
+  extraMin: number;
+  days: Array<{ date: string; workedMin: number }>;
+}
+
+/** Semana en curso (informativa) y última semana cerrada (la que se confirma). */
+export interface MyWeeks {
+  current: MyWeek;
+  previous: MyWeek;
+}
+
 export interface WorkRecordAcknowledgment {
   id: string;
   periodStart: string;

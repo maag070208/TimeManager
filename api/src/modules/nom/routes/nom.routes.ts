@@ -115,6 +115,7 @@ export const createNomRouter = (controller: NomController): Router => {
   router.get("/me/record-agreement", asyncHandler(controller.myRecordAgreement));
   router.get("/me/record-agreement/proposal", asyncHandler(controller.recordAgreementProposal));
   router.post("/me/record-agreement/accept", asyncHandler(controller.acceptRecordAgreement));
+  router.get("/me/weeks", asyncHandler(controller.myWeeks));
   router.get("/me/record-acknowledgments", asyncHandler(controller.myAcknowledgments));
   router.post("/me/record-acknowledgments", asyncHandler(controller.acknowledgeRecord));
   router.get("/record-agreements", canRead, asyncHandler(controller.listRecordAgreements));

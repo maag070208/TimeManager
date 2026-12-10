@@ -1,7 +1,8 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
 import { HttpError } from "@core/middlewares/error.middleware";
-import { localDateKey } from "@core/utils/timezone";
+import { localDateKey, resolveTimezone } from "@core/utils/timezone";
+import { tenantCalendar } from "@core/utils/tenant-timezone";
 import type { ScheduleOvertimeDay } from "@modules/schedules/models/entity/schedule.entity";
 import { classifyWeeklyOvertime, type WeeklyOvertimeDayInput } from "@modules/overtime/services/weekly-overtime-engine";
 import type { AuditLogger } from "@modules/users/services/user.service";
@@ -54,6 +55,40 @@ export class WeeklyOvertimeService {
   }
 
   /** Calcula (o recalcula si sigue DRAFT) la semana y devuelve los ledgers. */
+  /**
+   * Horas de UNA persona en la semana laboral del cliente que contiene `date`
+   * (portal del trabajador): total y por día, con el rango local inclusivo.
+   */
+  async personWeek(userId: string, date: string) {
+    const { days, range } = await this.calculator.computeOvertimeDays({
+      page: 1,
+      limit: 100000,
+      filters: { period: "WEEK", date, employeeId: userId },
+      sort: undefined,
+    });
+    const mine = days.filter((day) => day.userId === userId).sort((a, b) => a.date.localeCompare(b.date));
+    return {
+      periodStart: localDateKey(range.start, range.timezone),
+      periodEnd: localDateKey(new Date(range.end.getTime() - 1), range.timezone),
+      workedMin: mine.reduce((sum, day) => sum + day.workedMin, 0),
+      extraMin: mine.reduce((sum, day) => sum + day.extraMin, 0),
+      days: mine.map((day) => ({ date: day.date, workedMin: day.workedMin })),
+    };
+  }
+
+  /**
+   * Semana en curso (solo informativa) y la última semana cerrada, que es la
+   * que la persona confirma: una semana a medias no se puede dar por buena.
+   */
+  async myWeeks(tenantId: string, userId: string) {
+    const timezone = (await tenantCalendar(tenantId)).timezone ?? resolveTimezone();
+    const current = await this.personWeek(userId, localDateKey(new Date(), timezone));
+    const dayBefore = new Date(`${current.periodStart}T12:00:00.000Z`);
+    dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+    const previous = await this.personWeek(userId, dayBefore.toISOString().slice(0, 10));
+    return { current, previous };
+  }
+
   async computeWeek(tenantId: string, date: string): Promise<unknown[]> {
     return this.list(tenantId, await this.refreshWeek(tenantId, date));
   }

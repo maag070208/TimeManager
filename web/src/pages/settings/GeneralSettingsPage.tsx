@@ -234,7 +234,7 @@ export default function GeneralSettingsPage() {
               <div className="mt-4 grid gap-3" style={fieldSet}>
                 <ITInput name="workdayLimitMinutes" label="Jornada máxima diaria (horas)" type="number" value={String(form.workdayLimitMinutes / 60)} onChange={(e) => set("workdayLimitMinutes", Math.round(Number(e.target.value) * 60))} />
                 <ITInput name="weeklyLimitMinutes" label="Jornada máxima semanal (horas)" type="number" value={String(form.weeklyLimitMinutes / 60)} onChange={(e) => set("weeklyLimitMinutes", Math.round(Number(e.target.value) * 60))} />
-                <ITInput name="retentionMonths" label="Retención de registros (meses)" placeholder="Ej. 24" type="number" value={form.retentionMonths} onChange={(e) => set("retentionMonths", e.target.value)} />
+                <ITInput name="retentionMonths" label="Retención de registros (meses)" placeholder="Ej. 24" type="number" value={form.retentionMonths} onChange={(e) => set("retentionMonths", String(e.target.value ?? ""))} />
               </div>
               <ITText muted className="mt-2 block !text-[12px]">
                 Solo puedes fijar topes iguales o más estrictos que la ley. Los registros más viejos que la retención se archivan; no se borran.

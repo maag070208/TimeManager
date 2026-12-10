@@ -56,6 +56,16 @@ export const nextTrail = (input: {
 
 let current: Visit | null = null;
 
+/** Olvida las migajas al iniciar sesión: la ruta de otra cuenta no es la de esta persona. */
+export const resetBreadcrumbTrail = () => {
+  current = null;
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    return;
+  }
+};
+
 const loadRemembered = (): Record<string, TrailCrumb[]> => {
   try {
     return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}") as Record<string, TrailCrumb[]>;

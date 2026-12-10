@@ -251,7 +251,11 @@
       "message": "Hola {{name}}, ya tienes acceso a CheckLab.",
       "done": "Listo",
       "another": "Dar de alta a otra persona"
-    }
+    },
+    "schedule": "Horario",
+    "scheduleNone": "Sin horario por ahora",
+    "scheduleHint": "Se le asigna desde hoy. Lo puedes cambiar después en Asignar horarios.",
+    "scheduleFailed": "La persona quedó dada de alta, pero no se pudo asignar el horario. Asígnalo en Asignar horarios."
   },
   "history": {
     "title": "Historial",

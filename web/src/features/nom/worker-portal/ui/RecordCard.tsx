@@ -2,13 +2,25 @@ import { useState } from "react";
 import { ITBadget, ITButton, ITTextarea } from "@axzydev/axzy_ui_system";
 import { LuCalendarCheck, LuCheck, LuPenLine, LuFileText, LuTriangleAlert } from "react-icons/lu";
 import { BentoKpiGrid } from "@shared/ui/bento-filter-cards";
+import { formatHours } from "@shared/lib/duration";
+import { i18n } from "@shared/i18n";
+import type { MyWeek } from "@entities/nom";
 import type { useWorkerCompliance } from "../model/useWorkerCompliance";
-import { dateOf, type PortalCardProps } from "./format";
+import { dateOf, type PortalCardProps, type Tr } from "./format";
 import { ErrorNote, HeroCard, HeroHeader, Notice, QuietLink, SolidButton } from "./shared";
 
 interface Props extends PortalCardProps {
   wc: ReturnType<typeof useWorkerCompliance>;
 }
+
+const shortDay = (dateKey: string): string =>
+  new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${dateKey}T12:00:00.000Z`)
+  );
+
+const rangeOf = (week: MyWeek, tr: Tr): string => `${shortDay(week.periodStart)} ${tr("record.rangeSep")} ${shortDay(week.periodEnd)}`;
+
+const workedDays = (week: MyWeek) => week.days.filter((day) => day.workedMin > 0);
 
 /** Prueba plena (R-01): conformidad de la semana y el acuerdo del método de registro. */
 export const RecordCard = ({ className, tr, wc }: Props) => {
@@ -17,10 +29,14 @@ export const RecordCard = ({ className, tr, wc }: Props) => {
   const busy = wc.busy !== null;
   const ack = wc.weekAck;
   const agreement = wc.agreement?.acceptedAt ? wc.agreement : null;
+  const weeks = wc.weeks;
+  const closed = weeks?.previous;
+  const closedDays = closed ? workedDays(closed) : [];
+  const nothingToConfirm = !ack && (!closed || closedDays.length === 0);
 
   return (
     <div className={`space-y-3 ${className ?? ""}`}>
-      <HeroCard tone={!ack ? "sky" : ack.status === "ACCEPTED" ? "mint" : "amber"}>
+      <HeroCard tone={!ack ? (nothingToConfirm ? "slate" : "sky") : ack.status === "ACCEPTED" ? "mint" : "amber"}>
         <HeroHeader
           eyebrow={tr("record.ackTitle")}
           title={tr("record.title")}
@@ -33,7 +49,24 @@ export const RecordCard = ({ className, tr, wc }: Props) => {
 
         <div className="mt-4 flex flex-col gap-2">
           {wc.error && <ErrorNote>{wc.error}</ErrorNote>}
-          {ack ? (
+          {closed && closedDays.length > 0 && (
+            <div className="rounded-2xl bg-slate-50/80 p-4">
+              <span className="block text-[12px] font-semibold text-slate-500">{tr("record.closedWeek", { range: rangeOf(closed, tr) })}</span>
+              <span className="mt-1 block text-[15px] font-bold text-slate-900">
+                {tr("record.worked", { time: formatHours(closed.workedMin), count: closedDays.length })}
+              </span>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {closedDays.map((day) => (
+                  <span key={day.date} className="rounded-full bg-white px-2.5 py-1 text-[12px] text-slate-600 ring-1 ring-slate-200">
+                    {shortDay(day.date)} · {formatHours(day.workedMin)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {nothingToConfirm ? (
+            closed && <span className="text-[13.5px] leading-relaxed text-slate-600">{tr("record.noClosedWeek", { range: rangeOf(closed, tr) })}</span>
+          ) : ack ? (
             <Notice
               icon={ack.status === "ACCEPTED" ? <LuCheck size={18} /> : <LuTriangleAlert size={18} />}
               chip={ack.status === "ACCEPTED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}
@@ -64,7 +97,7 @@ export const RecordCard = ({ className, tr, wc }: Props) => {
               <SolidButton
                 color="#059669"
                 icon={<LuCalendarCheck size={22} />}
-                eyebrow="Esta semana"
+                eyebrow={closed ? tr("record.ackEyebrow", { range: rangeOf(closed, tr) }) : undefined}
                 label={tr("record.ackAccept")}
                 busy={busy}
                 cta
@@ -72,6 +105,13 @@ export const RecordCard = ({ className, tr, wc }: Props) => {
               />
               <QuietLink disabled={busy} onClick={() => setReportingWeek(true)}>{tr("record.ackDiscrepancy")}</QuietLink>
             </>
+          )}
+          {weeks && (
+            <span className="mt-1 text-[12.5px] text-slate-500">
+              {weeks.current.workedMin > 0
+                ? tr("record.currentWeek", { range: rangeOf(weeks.current, tr), time: formatHours(weeks.current.workedMin) })
+                : tr("record.currentWeekNone", { range: rangeOf(weeks.current, tr) })}
+            </span>
           )}
         </div>
       </HeroCard>

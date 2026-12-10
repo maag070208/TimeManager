@@ -487,6 +487,10 @@ export class NomController {
     );
   };
 
+  myWeeks = async (req: Request, res: Response) => {
+    res.json(await this.weeklyOvertime.myWeeks(tenantIdOrThrow(), req.user!.id));
+  };
+
   myAcknowledgments = async (req: Request, res: Response) => {
     res.json(await this.record.myAcknowledgments(req.user!.id));
   };

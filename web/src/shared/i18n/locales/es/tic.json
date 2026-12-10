@@ -351,7 +351,8 @@
     },
     "reactions": {
       "department": "¡{{name}} agregado! Llevas {{count}}. ¿Otra área?",
-      "position": "¡{{name}} listo! Llevas {{count}} puestos.",
+      "position_one": "¡{{name}} listo! Llevas {{count}} puesto.",
+      "position_other": "¡{{name}} listo! Llevas {{count}} puestos.",
       "week": "Perfecto: tu semana empieza en {{day}}.",
       "punch": "Anotado: {{option}}.",
       "schedule": "¡Horario {{name}} creado! Lo vas a poder elegir al dar de alta a tu gente.",

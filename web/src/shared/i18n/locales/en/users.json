@@ -251,7 +251,11 @@
       "message": "Hi {{name}}, you now have access to CheckLab.",
       "done": "Done",
       "another": "Add another person"
-    }
+    },
+    "schedule": "Schedule",
+    "scheduleNone": "No schedule for now",
+    "scheduleHint": "Assigned starting today. You can change it later in Assign schedules.",
+    "scheduleFailed": "The person was added, but the schedule couldn't be assigned. Assign it in Assign schedules."
   },
   "history": {
     "title": "History",

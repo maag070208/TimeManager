@@ -351,7 +351,8 @@
     },
     "reactions": {
       "department": "{{name}} added! That's {{count}}. Another area?",
-      "position": "{{name}} is ready! That's {{count}} positions.",
+      "position_one": "{{name}} is ready! That's {{count}} position.",
+      "position_other": "{{name}} is ready! That's {{count}} positions.",
       "week": "Great: your week starts on {{day}}.",
       "punch": "Got it: {{option}}.",
       "schedule": "Schedule {{name}} created! You'll pick it when adding your people.",

@@ -118,8 +118,8 @@ export default function PayrollPositionsPanel() {
         />
         <div className="flex flex-col gap-3">
           <ITInput name="payrollProfileName" label={t("dialog.name")} value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} placeholder={t("dialog.namePlaceholder")} />
-          <ITInput name="payrollProfileSalary" label={t("dialog.salary")} type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: event.target.value }))} />
-          <ITInput name="payrollProfileSbc" label={t("dialog.sbc")} type="number" value={form.sbcDaily} onChange={(event) => setForm((prev) => ({ ...prev, sbcDaily: event.target.value }))} />
+          <ITInput name="payrollProfileSalary" label={t("dialog.salary")} type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: String(event.target.value ?? "") }))} />
+          <ITInput name="payrollProfileSbc" label={t("dialog.sbc")} type="number" value={form.sbcDaily} onChange={(event) => setForm((prev) => ({ ...prev, sbcDaily: String(event.target.value ?? "") }))} />
           <div className="flex justify-end gap-2 pt-2">
             <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setEditing(null)}>{t("dialog.cancel")}</ITButton>
             <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving || form.name.trim().length < 2 || amountOf(form.dailySalary) === undefined || amountOf(form.sbcDaily) === undefined} onClick={() => void save()}>{t("dialog.save")}</ITButton>

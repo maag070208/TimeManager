@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { dyn, i18n } from "@shared/i18n";
 import { useParams } from "react-router-dom";
-import { isStaffRole, useCan, useRolesCatalog, usersApi, type User, type UserRole } from "@entities/user";
+import { isStaffRole, useCan, useRolesCatalog, useTenantTodayKey, usersApi, type User, type UserRole } from "@entities/user";
+import { scheduleApi, type Schedule } from "@entities/schedule";
 import { departmentsApi, type Department } from "@entities/department";
 import { personalApi, type DocumentType } from "@entities/hr";
 import { validateEmail } from "@shared/validation";
@@ -136,6 +137,8 @@ export const useUserForm = (userId?: string) => {
   const { t: tt } = useTranslation(["users", "common"]);
   const dispatch = useDispatch<AppDispatch>();
   const canWriteClock = useCan("time_clock.write");
+  const canAssignSchedule = useCan("schedules.manage");
+  const todayKey = useTenantTodayKey();
   // Dentro de un cliente solo se ofrecen roles de cliente (`staff`); ADMIN y
   // SUPPORT son del equipo CheckLab (el API también lo rechaza).
   const sessionUser = useSelector((s: RootState) => s.auth.user);
@@ -146,6 +149,8 @@ export const useUserForm = (userId?: string) => {
   const tenantSlug = sessionUser?.tenant?.slug ?? getSelectedTenant()?.slug ?? null;
 
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [scheduleId, setScheduleId] = useState("");
   const [form, setForm] = useState<UserFormValues>({
     username: "",
     email: "",
@@ -172,6 +177,14 @@ export const useUserForm = (userId?: string) => {
   // Documentación del alta (opcional): tipos marcados `required` en el catálogo.
   const [documentTypes, setDocumentTypes] = useState<DocumentType[]>([]);
   const [docsFiles, setDocsFiles] = useState<Record<string, File | null>>({});
+
+  useEffect(() => {
+    if (isEdit || !canAssignSchedule) return;
+    scheduleApi
+      .list()
+      .then((list) => setSchedules(list.filter((schedule) => schedule.active)))
+      .catch(() => setSchedules([]));
+  }, [isEdit, canAssignSchedule]);
 
   useEffect(() => {
     personalApi
@@ -239,6 +252,8 @@ export const useUserForm = (userId?: string) => {
     setDocsFiles((prev) => ({ ...prev, [key]: file }));
   /** La documentación del alta es opcional: solo se ofrece a roles con expediente. */
   const showDocs = !isEdit && isStaffRole(form.role) && requiredDocs.length > 0;
+  /** En el alta se puede dejar asignado un horario desde hoy (solo a quien checa). */
+  const showSchedule = !isEdit && canAssignSchedule && isStaffRole(form.role) && schedules.length > 0;
   const guidance = ROLE_GUIDANCE[form.role] ?? ROLE_GUIDANCE.GENERIC;
   const roleGuidance = {
     title: dyn(tt)(guidance.title),
@@ -466,6 +481,14 @@ export const useUserForm = (userId?: string) => {
             void personalApi.notifyRegistration(created.id).catch(() => undefined);
           }
         }
+        let scheduleFailed: string | null = null;
+        if (showSchedule && scheduleId) {
+          try {
+            await scheduleApi.assign({ scheduleId, userIds: [created.id], from: todayKey });
+          } catch (assignError) {
+            scheduleFailed = errorMessage(assignError, i18n.t("users:form.scheduleFailed"));
+          }
+        }
         // Alta en los relojes que aceptan escritura desde la web. Se espera el resultado
         // para mostrar UN solo toast: la pantalla guarda un único mensaje a la vez.
         let clockMessage: string | null = null;
@@ -483,8 +506,8 @@ export const useUserForm = (userId?: string) => {
         const saved = docsFailed ? i18n.t("users:form.createdWithoutDocs") : i18n.t("users:form.created");
         dispatch(
           showToast({
-            message: [saved, clockMessage, docsFailed].filter(Boolean).join(" · "),
-            type: clockOk && !docsFailed ? "success" : "warning",
+            message: [saved, clockMessage, docsFailed, scheduleFailed].filter(Boolean).join(" · "),
+            type: clockOk && !docsFailed && !scheduleFailed ? "success" : "warning",
           })
         );
       }
@@ -560,6 +583,10 @@ export const useUserForm = (userId?: string) => {
     error,
     setError,
     handleSubmit,
+    schedules,
+    scheduleId,
+    setScheduleId,
+    showSchedule,
     canSubmit,
     // Documentación del alta (opcional)
     showDocs,

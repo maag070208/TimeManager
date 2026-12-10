@@ -121,6 +121,13 @@ function UserFormScreen({ onAnother }: { onAnother: () => void }) {
     requiredDocs: userForm.requiredDocs,
     onPickDoc: userForm.setDocFile,
     uniqueness: userForm.uniqueness,
+    schedule: userForm.showSchedule
+      ? {
+          options: userForm.schedules.map((item) => ({ value: item.id, label: item.name })),
+          value: userForm.scheduleId,
+          onChange: userForm.setScheduleId,
+        }
+      : undefined,
   };
 
   // Enter pasa al siguiente campo del formulario, como en un formulario normal.
@@ -230,6 +237,7 @@ function UserFormScreen({ onAnother }: { onAnother: () => void }) {
           <LiveSummaryRow label={tt("form.username")} value={f.username.trim() ? `@${f.username.trim()}` : undefined} />
           <LiveSummaryRow label={tt("form.role")} value={roleName} />
           <LiveSummaryRow label={tt("form.department")} value={departmentName} />
+          {userForm.showSchedule && <LiveSummaryRow label={tt("form.schedule")} value={userForm.schedules.find((item) => item.id === userForm.scheduleId)?.name} />}
           <LiveSummaryRow label={tt("form.email")} value={f.email.trim()} />
         </LiveSummary>
       </div>

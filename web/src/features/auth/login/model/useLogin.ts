@@ -5,6 +5,7 @@ import { clearTotp, isTotpChallenge, loginThunk } from "@entities/user";
 import type { AppDispatch, RootState } from "@app/store";
 import { i18n } from "@shared/i18n";
 import { tenantSlugFromLocation } from "@shared/api/tenant";
+import { resetBreadcrumbTrail } from "@shared/lib/breadcrumb-trail";
 
 export const useLogin = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -39,6 +40,7 @@ export const useLogin = () => {
     setIsSubmitting(true);
     setDeactivatedMsg(null);
     setPlatformMiss(false);
+    resetBreadcrumbTrail();
     const action = await dispatch(loginThunk({ username, password, tenant: tenantSlug }));
     if (loginThunk.fulfilled.match(action)) {
       // Con un reto de 2FA todavía no hay sesión: la página muestra el paso

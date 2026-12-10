@@ -558,7 +558,7 @@ export default function TenantDetailPage() {
         <div className="flex flex-col gap-3">
           <ITInput name="payConcept" label="Concepto" value={form.concept} onChange={(event) => setForm((prev) => ({ ...prev, concept: event.target.value }))} />
           <ITInput name="payPeriod" label="Periodo (YYYY-MM)" value={form.period} onChange={(event) => setForm((prev) => ({ ...prev, period: event.target.value }))} />
-          <ITInput name="payAmount" label="Monto (MXN)" type="number" value={form.amount} onChange={(event) => setForm((prev) => ({ ...prev, amount: event.target.value }))} />
+          <ITInput name="payAmount" label="Monto (MXN)" type="number" value={form.amount} onChange={(event) => setForm((prev) => ({ ...prev, amount: String(event.target.value ?? "") }))} />
           <ITDatePicker name="payDue" label="Vence" value={dateStrToLocal(form.dueDate)} onChange={(event) => { const value = event.target.value; if (value instanceof Date) setForm((prev) => ({ ...prev, dueDate: localToDateStr(value) })); }} />
           <div className="flex justify-end gap-2"><ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setChargeOpen(false)}>Cancelar</ITButton><ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={busy === "charge"} onClick={() => void createCharge()}>Registrar</ITButton></div>
         </div>

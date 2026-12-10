@@ -175,12 +175,12 @@
   },
   "record": {
     "title": "Mi registro de jornada",
-    "hint": "Confirma tu semana para dejar constancia de tus horas.",
+    "hint": "Si coinciden con lo que trabajaste, confírmalo: queda como constancia de tus horas. Si algo no cuadra, avísale a RH con «Algo no coincide».",
     "accept": "Aceptar forma de registro",
     "accepted": "Aceptado",
     "version": "Versión",
-    "ackTitle": "Conformidad de mi semana",
-    "ackHint": "¿Tus horas de esta semana están bien?",
+    "ackTitle": "Confirma tus horas",
+    "ackHint": "¿Estas horas están bien?",
     "ackAccept": "Sí, todo correcto",
     "ackDiscrepancy": "Algo no coincide",
     "ackNote": "Describe la discrepancia",
@@ -192,7 +192,15 @@
     "employerSigned": "Firmado por la empresa",
     "employerPending": "Falta la firma de la empresa",
     "ackDoneHint": "Ya respondiste esta semana.",
-    "ackSend": "Enviar discrepancia"
+    "ackSend": "Enviar discrepancia",
+    "ackEyebrow": "Semana del {{range}}",
+    "closedWeek": "Tu semana pasada · {{range}}",
+    "worked_one": "Trabajaste {{time}} en {{count}} día.",
+    "worked_other": "Trabajaste {{time}} en {{count}} días.",
+    "noClosedWeek": "Tu semana pasada ({{range}}) no tiene horas registradas, así que no hay nada que confirmar. Al cerrar cada semana te pediremos revisar tus horas aquí.",
+    "currentWeek": "Esta semana ({{range}}) llevas {{time}}. La confirmas cuando termine.",
+    "currentWeekNone": "Esta semana ({{range}}) aún no tienes horas registradas.",
+    "rangeSep": "al"
   },
   "requests": {
     "title": "Solicitudes de horas extra",

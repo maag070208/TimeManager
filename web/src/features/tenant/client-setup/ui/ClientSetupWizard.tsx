@@ -244,7 +244,7 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
                   type="number"
                   placeholder="ej. 350"
                   value={positionSalary}
-                  onChange={(e) => setPositionSalary(e.target.value)}
+                  onChange={(e) => setPositionSalary(String(e.target.value ?? ""))}
                   error={salaryInvalid ? "Debe ser mayor a 0" : undefined}
                 />
               </div>

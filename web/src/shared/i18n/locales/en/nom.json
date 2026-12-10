@@ -175,12 +175,12 @@
   },
   "record": {
     "title": "My work record",
-    "hint": "Confirm your week to keep a record of your hours.",
+    "hint": "If they match what you worked, confirm it: it's kept as a record of your hours. If something's off, tell HR with \"Something is off\".",
     "accept": "Accept recording method",
     "accepted": "Method accepted",
     "version": "Version",
-    "ackTitle": "My weekly acknowledgment",
-    "ackHint": "Are this week's hours right?",
+    "ackTitle": "Confirm your hours",
+    "ackHint": "Are these hours right?",
     "ackAccept": "Yes, all correct",
     "ackDiscrepancy": "Something is off",
     "ackNote": "Describe the discrepancy",
@@ -192,7 +192,15 @@
     "employerSigned": "Signed by employer",
     "employerPending": "Employer signature pending",
     "ackDoneHint": "You already answered this week.",
-    "ackSend": "Send discrepancy"
+    "ackSend": "Send discrepancy",
+    "ackEyebrow": "Week of {{range}}",
+    "closedWeek": "Your last week · {{range}}",
+    "worked_one": "You worked {{time}} on {{count}} day.",
+    "worked_other": "You worked {{time}} on {{count}} days.",
+    "noClosedWeek": "Your last week ({{range}}) has no recorded hours, so there's nothing to confirm. When each week closes we'll ask you to review your hours here.",
+    "currentWeek": "This week ({{range}}) you've logged {{time}}. You'll confirm it when it ends.",
+    "currentWeekNone": "This week ({{range}}) you have no recorded hours yet.",
+    "rangeSep": "to"
   },
   "requests": {
     "title": "Overtime requests",

@@ -27,6 +27,7 @@ import type {
   TeleworkPolicyTexts,
   TeleworkRegistration,
   TeleworkStatus,
+  MyWeeks,
 } from "../model/types";
 
 const base = "/nom";
@@ -129,6 +130,7 @@ export const nomApi = {
     roundingPolicy?: string | null;
     correctionRules?: string | null;
   }) => api.post<RecordAgreement>(`${base}/me/record-agreement/accept`, input),
+  myWeeks: () => api.get<MyWeeks>(`${base}/me/weeks`),
   myRecordAcknowledgments: () =>
     api.get<WorkRecordAcknowledgment[]>(`${base}/me/record-acknowledgments`),
   acknowledgeRecord: (input: {

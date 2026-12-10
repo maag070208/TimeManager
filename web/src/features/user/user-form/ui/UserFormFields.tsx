@@ -64,6 +64,8 @@ interface Props {
   onPickDoc?: (key: string, file: File) => void;
   /** Alta: genera otra contraseña provisional. */
   onRegeneratePassword?: () => void;
+  /** Alta: horario que se asigna desde hoy (vacío = sin horario). */
+  schedule?: { options: Array<{ value: string; label: string }>; value: string; onChange: (value: string) => void };
 }
 
 export default function UserFormFields({
@@ -84,6 +86,7 @@ export default function UserFormFields({
   requiredDocs,
   onPickDoc,
   onRegeneratePassword,
+  schedule,
 }: Props) {
   const { t: tt } = useTranslation(["users", "common"]);
   const fieldError = (key: string) => errors?.[key];
@@ -182,6 +185,18 @@ export default function UserFormFields({
             <ITGrid item xs={12} md={6}>
               <ITSearchSelect name="u_sub" label={tt("form.subarea")} options={(selectedDept?.subareas ?? []).map((s) => ({ value: s.id, label: s.name }))} value={form.subareaId} onChange={(event) => onFieldChange("subareaId", event.target.value)} />
             </ITGrid>
+            {schedule && (
+              <ITGrid item xs={12} md={6}>
+                <ITSearchSelect
+                  name="u_schedule"
+                  label={tt("form.schedule")}
+                  options={[{ value: "", label: tt("form.scheduleNone") }, ...schedule.options]}
+                  value={schedule.value}
+                  onChange={(event) => schedule.onChange(event.target.value)}
+                />
+                <ITText className="mt-1 block !text-[11.5px] !text-slate-500">{tt("form.scheduleHint")}</ITText>
+              </ITGrid>
+            )}
           </ITGrid>
         </>
       )}

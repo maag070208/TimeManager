@@ -269,7 +269,7 @@ export default function CatalogsPage() {
             <ITSearchSelect name="catalogRequired" label={t("dialog.required")} value={form.required} onChange={(value) => setForm((f) => ({ ...f, required: String(value) }))} options={[{ value: "false", label: t("values.optional") }, { value: "true", label: t("values.required") }]} />
           )}
           {editing?.catalog === "positions" && (
-            <ITInput name="catalogSalary" type="number" label={t("dialog.salary")} placeholder={t("dialog.salaryPlaceholder")} value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
+            <ITInput name="catalogSalary" type="number" label={t("dialog.salary")} placeholder={t("dialog.salaryPlaceholder")} value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: String(event.target.value ?? "") }))} />
           )}
         </div>
         <div className="mt-5 flex justify-end gap-2">
