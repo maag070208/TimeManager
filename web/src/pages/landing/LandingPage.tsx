@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { IconType } from "react-icons";
 import {
@@ -14,6 +14,7 @@ import {
   LuLayers,
   LuMapPin,
   LuMenu,
+  LuMonitor,
   LuPlane,
   LuScale,
   LuServer,
@@ -38,13 +39,13 @@ const NAV = [
   { id: "producto", label: "Producto" },
   { id: "modulos", label: "Módulos" },
   { id: "cumplimiento", label: "Cumplimiento" },
-  { id: "planes", label: "Planes" },
+  { id: "checar", label: "Cómo checar" },
   { id: "faq", label: "Preguntas" },
 ];
 
 const FACTS = [
   { value: "0", label: "checadas editables", sub: "se corrigen con ajuste aprobado" },
-  { value: "2", label: "formas de checar", sub: "reloj físico o web con ubicación" },
+  { value: "3", label: "formas de checar", sub: "web, app Android/iOS o reloj Hikvision" },
   { value: "12 h", label: "tope diario vigilado", sub: "con alerta a RH" },
   { value: "48→40 h", label: "transición LFT", sub: "aplicada semana a semana" },
 ];
@@ -128,7 +129,7 @@ const STEPS = [
   {
     icon: LuFingerprint,
     title: "Elige cómo checar",
-    text: "Reloj Hikvision con el agente en tu red, checada web desde el teléfono o las dos. Todo llega al mismo registro.",
+    text: "Checada web, app en Android o iPhone, reloj Hikvision o una combinación. Todo llega al mismo registro.",
   },
   {
     icon: LuCalendarClock,
@@ -142,55 +143,30 @@ const STEPS = [
   },
 ];
 
-const PLANS = [
-  {
-    id: "basico",
-    name: "Básico",
-    range: "1–10 personas",
-    price: "69",
-    example: "10 personas = $690 + IVA",
-    tagline: "Para empezar a ordenar la asistencia sin comprar reloj.",
-    features: ["Checada web con ubicación", "Horarios de 7 días", "Asistencia y retardos", "Portal Mi jornada", "Reportes y export"],
-    highlight: false,
-  },
-  {
-    id: "profesional",
-    name: "Profesional",
-    range: "11–49 personas",
-    price: "59",
-    example: "20 personas = $1,180 + IVA",
-    tagline: "El paquete completo de RH, horas extra y pre-nómina.",
-    features: ["Todo lo del Básico", "Reloj físico integrado", "Horas extra LFT dobles/triples", "Pre-nómina y cierres", "Expedientes y documentos", "Teletrabajo NOM-037"],
-    highlight: true,
-  },
-  {
-    id: "empresa",
-    name: "Empresa",
-    range: "50+ personas",
-    price: "49",
-    example: "50 personas = $2,450 + IVA",
-    tagline: "Para operaciones con varios relojes y equipos de RH.",
-    features: ["Todo lo del Profesional", "Varios relojes conectados", "Roles y auditoría avanzada", "API e integraciones", "Onboarding y soporte prioritario"],
-    highlight: false,
-  },
-];
+type CheckOption = { icon: IconType; label: string; title: string; text: string; points: string[] };
 
-/** Filas de la tabla comparativa. `true` = incluido; texto = límite/nota. */
-const COMPARISON: Array<{ label: string; values: [boolean | string, boolean | string, boolean | string] }> = [
-  { label: "Checada web con GPS y mapa", values: [true, true, true] },
-  { label: "Checada con reloj físico", values: [false, true, true] },
-  { label: "Horarios, descansos y turnos nocturnos", values: [true, true, true] },
-  { label: "Asistencia, retardos y faltas", values: [true, true, true] },
-  { label: "Portal Mi jornada", values: [true, true, true] },
-  { label: "Horas extra LFT (dobles/triples/excedente)", values: [true, true, true] },
-  { label: "Pre-nómina, costo y cierre semanal", values: [false, true, true] },
-  { label: "Expedientes y documentos", values: [false, true, true] },
-  { label: "Vacaciones, permisos y convenios", values: [false, true, true] },
-  { label: "Teletrabajo y checklists NOM-037", values: [false, true, true] },
-  { label: "Roles, permisos y auditoría", values: ["1 admin", "Hasta 3 admin", "Ilimitados"] },
-  { label: "Relojes conectados", values: ["—", "Hasta 3", "Sin límite"] },
-  { label: "API e integraciones", values: [false, false, true] },
-  { label: "Soporte", values: ["Correo", "Prioritario", "Dedicado + onboarding"] },
+const CHECK_OPTIONS: CheckOption[] = [
+  {
+    icon: LuMonitor,
+    label: "Web",
+    title: "Checada web",
+    text: "Desde cualquier navegador, en la computadora o en el teléfono. Sin instalar nada.",
+    points: ["Entrada, comida y salida", "Ubicación solo al marcar", "Ideal para oficina y home office"],
+  },
+  {
+    icon: LuSmartphone,
+    label: "Android / iOS",
+    title: "App en el celular",
+    text: "Tu equipo checa desde su teléfono, en Android o iPhone, esté en sitio o en campo.",
+    points: ["Punto en el mapa por marcaje", "Sin rastreo continuo", "Para personal en ruta o en campo"],
+  },
+  {
+    icon: LuFingerprint,
+    label: "Hikvision",
+    title: "Reloj Hikvision",
+    text: "Rostro, huella o tarjeta. El CheckLab Agent lo conecta por tu red local y sube cada checada.",
+    points: ["Sin abrir puertos ni VPN", "Cola local si se cae el internet", "Alta y baja del personal en el reloj"],
+  },
 ];
 
 const FAQ = [
@@ -200,7 +176,7 @@ const FAQ = [
   },
   {
     q: "¿Necesito comprar un reloj checador?",
-    a: "No. Puedes operar solo con la checada web: cada persona marca entrada, salida a comer, regreso y salida desde su teléfono o computadora, y esas checadas cuentan para asistencia y pre-nómina igual que las del reloj. Si prefieres reloj, instalamos uno por sitio.",
+    a: "No. La ley pide un registro electrónico de la jornada, no un aparato en particular. Puedes operar solo con la checada web o con la app en Android o iPhone, y esas checadas cuentan para asistencia y pre-nómina igual que las del reloj. Si prefieres reloj, instalamos un Hikvision por sitio.",
   },
   {
     q: "¿Sirve para home office y personal en campo?",
@@ -214,14 +190,15 @@ const FAQ = [
     q: "¿Cómo se conecta el reloj checador?",
     a: "El CheckLab Agent (app de escritorio) se conecta al reloj por tu red local, lee las checadas y las envía al sistema. No necesitas abrir puertos ni contratar VPN, y si se cae el internet las checadas esperan en una cola local sin duplicarse.",
   },
-  {
-    q: "¿Cómo se cobran los planes?",
-    a: "Por persona activa al mes, más IVA: $69 en el plan Básico (1–10 personas), $59 en Profesional (11–49) y $49 en Empresa (50 o más). Si tienes entre 11 y 19 personas se factura como Profesional. Dar de baja a alguien libera su lugar en el siguiente corte.",
-  },
 ];
 
-const Logo = ({ className = "h-8" }: { className?: string }) => (
-  <img src="/brand/svg/checklab-logo-for-light-bg.svg" alt="CheckLab" width={150} height={32} className={`w-auto ${className}`} />
+const Logo = ({ small = false }: { small?: boolean }) => (
+  <span className={`cl-logo ${small ? "cl-logo--sm" : ""}`}>
+    <img src="/brand/svg/checklab-symbol-for-light-bg.svg" alt="" aria-hidden="true" width={36} height={36} />
+    <span>
+      Check<span className="cl-mint">Lab</span>
+    </span>
+  </span>
 );
 
 const SectionHead = ({ id, eyebrow, title, text }: { id?: string; eyebrow: string; title: string; text?: string }) => (
@@ -276,6 +253,14 @@ const trackPointer = (event: PointerEvent<HTMLDivElement>) => {
   card.style.setProperty("--my", `${event.clientY - rect.top}px`);
 };
 
+function scrollToSection(event: MouseEvent<HTMLElement>) {
+  const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
+  const section = href?.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+  if (!section) return;
+  event.preventDefault();
+  section.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -306,14 +291,14 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div ref={root} className="cl-landing relative min-h-screen antialiased">
+    <div ref={root} className="cl-landing relative min-h-screen antialiased" onClick={scrollToSection}>
       <div className="cl-backdrop" aria-hidden="true" />
 
       {/* ── Navegación ───────────────────────────────────────── */}
       <header className="cl-header sticky top-0 z-50 border-b">
         <div className="cl-wrap flex items-center justify-between gap-4 py-3">
           <a href="#top" aria-label="CheckLab, inicio">
-            <Logo className="h-8" />
+            <Logo />
           </a>
           <nav className="hidden items-center gap-7 text-[14px] font-semibold md:flex" aria-label="Secciones">
             {NAV.map((item) => (
@@ -371,7 +356,7 @@ export default function LandingPage() {
           <div className="cl-hero-glow" aria-hidden="true" />
           <div data-reveal>
             <span className="cl-chip">
-              <span className="cl-pulse" /> Reloj checador o checada web con ubicación
+              <span className="cl-pulse" /> Checada web, app o reloj Hikvision
             </span>
             <h1 className="cl-h1 mt-6 text-balance">
               Cada checada cuenta. <span className="cl-mint">Y se puede comprobar.</span>
@@ -436,7 +421,7 @@ export default function LandingPage() {
             <div className="cl-ticker-track">
               {[0, 1].map((copy) => (
                 <div key={copy} className="flex shrink-0 items-center gap-8 pr-8">
-                  {["Checada web con GPS", "Reloj físico o sin reloj", "Horas extra LFT", "NOM-037 teletrabajo", "Pre-nómina con cierre", "Registro inmutable", "Multi-cliente"].map((item) => (
+                  {["Checada web con GPS", "Web, app o reloj Hikvision", "Horas extra LFT", "NOM-037 teletrabajo", "Pre-nómina con cierre", "Registro inmutable", "Multi-cliente"].map((item) => (
                     <span key={`${copy}-${item}`}>{item}</span>
                   ))}
                 </div>
@@ -670,105 +655,37 @@ export default function LandingPage() {
           </ol>
         </section>
 
-        {/* ── Planes ───────────────────────────────────────────── */}
-        <section id="planes" className="scroll-mt-20 border-y" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+        {/* ── Formas de checar ────────────────────────────────── */}
+        <section id="checar" className="scroll-mt-20 border-y" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
           <div className="cl-wrap py-24 lg:py-28">
             <SectionHead
-              eyebrow="Precios"
-              title="Paga por persona. Sin reloj obligatorio."
-              text="Los tres planes incluyen checada web con ubicación. El precio baja conforme crece tu equipo y todos se facturan por persona activa al mes, más IVA."
+              eyebrow="Formas de checar"
+              title="No necesitas un reloj físico"
+              text="La ley pide registrar de forma electrónica el inicio y fin de la jornada, no comprar un aparato: la checada digital cuenta igual que la del reloj. Usa una forma, combínalas o usa las tres."
             />
-
             <div className="mt-14 grid gap-4 lg:grid-cols-3">
-              {PLANS.map((plan) => (
-                <article
-                  key={plan.id}
-                  data-reveal
-                  className={`cl-card cl-plan-card flex flex-col p-7 ${plan.highlight ? "cl-plan-card--featured" : ""}`}
-                >
-                  {plan.highlight && (
-                    <span className="cl-plan-shine" aria-hidden="true" />
-                  )}
+              {CHECK_OPTIONS.map(({ icon: Icon, label, title, text, points }) => (
+                <article key={title} data-reveal className="cl-card cl-option-card flex flex-col p-7">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h3 className="cl-h3">{plan.name}</h3>
-                      <span className="cl-chip mt-2 inline-flex">
-                        <LuUsers size={13} /> {plan.range}
-                      </span>
-                    </div>
-                    {plan.highlight && <span className="cl-tag cl-tag-mint">Más elegido</span>}
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl" style={{ background: "var(--mint-soft)", color: "var(--mint)" }}>
+                      <Icon size={20} />
+                    </span>
+                    <span className="cl-tag cl-tag-mint">{label}</span>
                   </div>
-
-                  <p className="mt-6 flex items-baseline gap-1.5">
-                    <span className="cl-plan-price text-[44px] font-black leading-none tracking-tight">${plan.price}</span>
-                    <span className="cl-muted text-[13px] font-semibold">MXN / persona / mes</span>
-                  </p>
-                  <p className="cl-faint mt-1 text-[12.5px] font-semibold">+ IVA · {plan.example}</p>
-                  <p className="cl-muted mt-4 text-[14px] leading-relaxed">{plan.tagline}</p>
-
+                  <h3 className="cl-h3 mt-5">{title}</h3>
+                  <p className="cl-muted mt-2 text-[14.5px] leading-relaxed">{text}</p>
                   <ul className="mt-6 space-y-2.5">
-                    {plan.features.map((feature) => (
-                      <Check key={feature}>{feature}</Check>
+                    {points.map((point) => (
+                      <Check key={point}>{point}</Check>
                     ))}
                   </ul>
-                  <a {...DEMO_LINK} className={`cl-btn mt-8 w-full ${plan.highlight ? "cl-btn-primary" : "cl-btn-ghost"}`}>
-                    Solicitar demo <LuArrowRight size={16} />
-                  </a>
                 </article>
               ))}
             </div>
-
-            <div data-reveal className="mt-10 overflow-hidden rounded-[24px] border" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
-              <div className="flex flex-col gap-2 border-b px-6 py-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="cl-eyebrow">Comparativa</p>
-                  <h3 className="cl-h3 mt-1">Qué incluye cada plan</h3>
-                </div>
-                <p className="cl-muted text-[12.5px]">Precio por persona activa · + IVA</p>
-              </div>
-              <div className="cl-compare-wrap">
-                <table className="cl-compare">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="cl-compare-feature">Función</th>
-                      {PLANS.map((plan) => (
-                        <th key={plan.id} scope="col" className={plan.highlight ? "cl-compare-highlight" : ""}>
-                          <span className="block text-[14px] font-extrabold">{plan.name}</span>
-                          <span className="cl-muted block text-[11.5px] font-semibold">${plan.price}/persona</span>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {COMPARISON.map((row) => (
-                      <tr key={row.label}>
-                        <th scope="row">{row.label}</th>
-                        {row.values.map((value, index) => (
-                          <td key={index} className={PLANS[index].highlight ? "cl-compare-highlight" : ""}>
-                            {typeof value === "boolean" ? (
-                              value ? (
-                                <LuCheck size={17} className="cl-mint mx-auto" strokeWidth={3} aria-label="Incluido" />
-                              ) : (
-                                <LuX size={16} className="cl-compare-no mx-auto" aria-label="No incluido" />
-                              )
-                            ) : (
-                              <span className="cl-compare-note">{value}</span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
-              <p className="cl-muted text-[13px]">
-                Precio por persona activa al mes, más IVA. Sin costo de instalación. Si tienes entre 11 y 19 personas, se factura como Profesional.
-              </p>
+            <div className="mt-8 flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
+              <p className="cl-muted text-[13px]">Todas las checadas llegan al mismo registro de jornada, sin importar desde dónde se hicieron.</p>
               <a {...DEMO_LINK} className="cl-btn cl-btn-primary shrink-0">
-                Cotizar mi equipo <LuArrowRight size={16} />
+                Solicitar demo <LuArrowRight size={16} />
               </a>
             </div>
           </div>
@@ -815,14 +732,14 @@ export default function LandingPage() {
 
       <footer className="relative z-10 border-t" style={{ borderColor: "var(--line)" }}>
         <div className="cl-wrap flex flex-col gap-5 py-10 sm:flex-row sm:items-center sm:justify-between">
-          <Logo className="h-7" />
+          <Logo small />
           <p className="cl-muted text-[13px]">Registro de jornada, asistencia y pre-nómina · Hecho por AXZY</p>
           <div className="flex gap-5 text-[13.5px] font-semibold">
             <a href="#cumplimiento" className="cl-link">
               Cumplimiento
             </a>
-            <a href="#planes" className="cl-link">
-              Planes
+            <a href="#checar" className="cl-link">
+              Cómo checar
             </a>
             <Link to="/login" className="cl-link">
               Iniciar sesión

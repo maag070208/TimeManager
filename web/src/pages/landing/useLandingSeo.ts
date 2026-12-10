@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 const TITLE = "CheckLab · Control de asistencia, horas extra y pre-nómina";
 const DESCRIPTION =
-  "Checada con reloj o desde la web con ubicación, horas extra con la LFT, pre-nómina con cierre y registro de jornada con prueba ante la autoridad.";
+  "Checada web, app en Android o iPhone o reloj Hikvision, horas extra con la LFT, pre-nómina con cierre y registro de jornada con prueba ante la autoridad.";
 
 /**
  * Metadatos propios de la landing (la app es una SPA con un solo index.html).

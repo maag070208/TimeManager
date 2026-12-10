@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { authApi } from "@entities/user";
-import { tenantLoginUrl } from "@shared/api/tenant";
+import { openLoginPage, platformCompanyLoginUrl, tenantLoginUrl } from "@shared/api/tenant";
 import { ITAlert, ITButton, ITInput, ITToast, ITText } from "@axzydev/axzy_ui_system";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { LuLogIn, LuUser } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import "./login.css";
@@ -47,9 +47,9 @@ export default function LoginForm({
   onSubmit,
 }: LoginFormProps) {
   const { t: tt } = useTranslation(["auth"]);
-  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [companyCode, setCompanyCode] = useState("");
-  const [companyOpen, setCompanyOpen] = useState(false);
+  const [companyOpen, setCompanyOpen] = useState(() => searchParams.has("empresa"));
   const [companyError, setCompanyError] = useState<string | null>(null);
   const [companyChecking, setCompanyChecking] = useState(false);
   const showCompany = companyOpen || !!platformMiss;
@@ -66,11 +66,7 @@ export default function LoginForm({
       setCompanyError(tt("login.company.notFound", { code }));
       return;
     }
-    // Carga completa: el login toma el cliente de la URL al montar.
-    const url = tenantLoginUrl(branding.slug);
-    const sameDocument = url.split("#")[0] === window.location.href.split("#")[0];
-    window.location.assign(url);
-    if (sameDocument) window.location.reload();
+    openLoginPage(tenantLoginUrl(branding.slug));
   };
   const shortTenant = tenantName?.replace(/^Cliente\s+(E2E\s+)?/i, "") ?? tenantName;
   return (
@@ -176,7 +172,7 @@ export default function LoginForm({
           {tenantSlug ? (
             <button
               type="button"
-              onClick={() => navigate("/login")}
+              onClick={() => openLoginPage(platformCompanyLoginUrl())}
               className="login-muted mt-5 flex w-full items-center justify-center gap-1 text-[12px] font-semibold hover:underline"
             >
               {tt("login.tenantSwitch")}

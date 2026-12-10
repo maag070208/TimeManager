@@ -4,7 +4,7 @@ import { PLATFORM } from "./helpers";
 const HERO = /Cada checada cuenta/i;
 
 test.describe("Landing pública", () => {
-  test("carga sin sesión con el recorrido, capturas reales, planes y acceso al login", async ({ page }) => {
+  test("carga sin sesión con el recorrido, capturas reales, formas de checar y acceso al login", async ({ page }) => {
     await page.goto(`${PLATFORM.base}/#/landing`);
 
     await expect(page.getByRole("heading", { level: 1, name: HERO })).toBeVisible();
@@ -29,15 +29,17 @@ test.describe("Landing pública", () => {
     await expect(page.getByText(/Todo lo que RH opera cada semana/i)).toBeVisible();
     await expect(page.getByText("CheckLab Agent").first()).toBeAttached();
 
-    // Planes por persona y tabla comparativa.
-    await expect(page.getByText("1–10 personas", { exact: true })).toBeAttached();
-    await expect(page.getByText("11–49 personas", { exact: true })).toBeAttached();
-    await expect(page.getByText("50+ personas", { exact: true })).toBeAttached();
-    await expect(page.getByText("$69").first()).toBeAttached();
-    await expect(page.getByText("$59").first()).toBeAttached();
-    await expect(page.getByText("$49").first()).toBeAttached();
-    await expect(page.getByText("Qué incluye cada plan")).toBeAttached();
-    await expect(page.getByText(/Precio por persona activa al mes, más IVA/i)).toBeAttached();
+    // Formas de checar: sin planes ni precios.
+    await expect(page.locator("#planes")).toHaveCount(0);
+    await expect(page.getByText("No necesitas un reloj físico")).toBeAttached();
+    for (const option of ["Checada web", "App en el celular", "Reloj Hikvision"]) {
+      await expect(page.locator("#checar").getByRole("heading", { name: option })).toBeAttached();
+    }
+
+    // El menú baja a la sección sin salir de la landing.
+    await page.locator('header a[href="#checar"]').first().click();
+    await expect(page).toHaveURL(/#\/landing$/);
+    await expect(page.locator("#checar")).toBeInViewport();
 
     // Sin toggle de tema: la landing es clara como la app.
     await expect(page.getByRole("button", { name: /Cambiar a tema/i })).toHaveCount(0);

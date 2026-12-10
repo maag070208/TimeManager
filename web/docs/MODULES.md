@@ -87,6 +87,8 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   campo. «Buscar» valida el código con `/auth/branding` antes de ir: uno que no
   existe se queda en la pantalla con el aviso («no es tu usuario»); uno válido
   recarga en `/#/<código>/login`.
+- «¿No es tu empresa? Cambiar» (login de un cliente) recarga en el acceso general
+  (`/#/login?empresa=1`, sin subdominio de cliente) con el campo de código abierto.
 - Personal (`/employees`): `features/tenant/staff-access` muestra a quien da de
   alta personal el enlace de acceso y el código de la empresa, con botón de copiar.
 
@@ -220,7 +222,11 @@ producto en `public/landing/*.jpg`.
   cliente no la capture). Enlace “Conoce CheckLab” desde el login.
 - Secciones: hero, bento de producto (asistencia, personal, horarios, portal
   móvil, reloj + agente, multi-cliente, cumplimiento), galería, agente,
-  planes 500/750/1000, FAQ y CTA.
+  formas de checar (web, app Android/iOS y reloj Hikvision; sin reloj físico
+  obligatorio), FAQ y CTA. Sin planes ni precios: se cotizan con la demo.
+- Menú y enlaces internos (`#producto`, `#checar`…): el router es de hash, así que
+  un `href="#id"` normal se leería como ruta y caería en el login. `scrollToSection`
+  intercepta esos clics en la raíz de la página y desplaza a la sección.
 - Capturas: se generan con Playwright contra el stack E2E (`api/scripts/e2e-seed.ts`),
   se anonimiza la barra superior (cliente/usuario) y la consola de clientes se
   sustituye por una ilustración con clientes ficticios: la landing es pública y
@@ -228,7 +234,7 @@ producto en `public/landing/*.jpg`.
   iniciando sesión como `acme.admin` / `acme.staff` / `e2e.admin` y guardando en
   `public/landing/`. Para regenerarlas, repetir la captura con el runner
   `node scripts/e2e-run.mjs <spec-de-captura> --project=chromium`.
-- E2E: `tests/e2e/landing.spec.ts` (tema, FAQ, planes, login) y
+- E2E: `tests/e2e/landing.spec.ts` (tema, FAQ, formas de checar, login) y
   `tests/e2e/landing.mobile.spec.ts` (sin desbordes en móvil).
 - Animación: revelado por scroll con `IntersectionObserver` (`[data-reveal]`),
   tarjetas flotantes en el hero, hover de tarjetas/capturas y aurora sutil;

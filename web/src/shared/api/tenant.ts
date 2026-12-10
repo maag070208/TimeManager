@@ -89,6 +89,21 @@ export const tenantUrl = (slug: string): string => {
 export const tenantLoginUrl = (slug: string): string =>
   TENANT_BASE_DOMAIN ? tenantUrl(slug) : `${window.location.origin}/#/${encodeURIComponent(slug)}/login`;
 
+/** Login de plataforma (sin cliente), con el campo de código de empresa abierto. */
+export const platformCompanyLoginUrl = (): string => {
+  if (TENANT_BASE_DOMAIN) return `https://${TENANT_BASE_DOMAIN}/#/login?empresa=1`;
+  const { protocol, hostname, port } = window.location;
+  const host = hostname.endsWith(".localhost") ? "localhost" : hostname;
+  return `${protocol}//${host}${port ? `:${port}` : ""}/#/login?empresa=1`;
+};
+
+/** Carga completa: el login toma el cliente de la URL solo al montar. */
+export const openLoginPage = (url: string): void => {
+  const sameDocument = url.split("#")[0] === window.location.href.split("#")[0];
+  window.location.assign(url);
+  if (sameDocument) window.location.reload();
+};
+
 /**
  * Entrada legible del cliente, sin protocolo: su subdominio cuando hay dominio
  * base (o en local, donde `*.localhost` siempre resuelve) y, sin dominio
