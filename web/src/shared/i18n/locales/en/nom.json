@@ -58,7 +58,7 @@
   },
   "sourceClock": "Clock",
   "sourceAccess": "Access",
-  "sourceRemote": "Remote",
+  "sourceRemote": "Web or app",
   "discrepancy": {
     "reason": "What happened?",
     "send": "Send to HR",

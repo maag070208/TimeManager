@@ -114,6 +114,7 @@ export default function WeeklyAttendancePanel({ fx }: { fx: UseWeeklyAttendance 
       .slice(0, 5);
     return { extraByDay: byDay, extraByDepartment: byDept };
   }, [report]);
+  const currentDay = (report?.range.days ?? []).indexOf(toDayKey(new Date())) + 1;
   const extraTotalMin = summary?.extraMin ?? 0;
   const topIndex = extraByDay.reduce((best, d, i) => (d.value > (extraByDay[best]?.value ?? 0) ? i : best), 0);
   const topDay = {
@@ -138,6 +139,19 @@ export default function WeeklyAttendancePanel({ fx }: { fx: UseWeeklyAttendance 
         onVerify={() => setVerifyOpen(true)}
         onCloseWeek={() => setConfirmClose(true)}
       />
+
+      {currentDay > 0 && (
+        <ITAlert variant="info">
+          <ITFlex align="center" justify="between" gap={3} wrap="wrap">
+            <ITText as="span" className="!text-[12.5px]">
+              <b>{t("currentWeek.title", { day: currentDay, total: report?.range.days.length ?? 7 })}</b> {t("currentWeek.text")}
+            </ITText>
+            <ITButton variant="outlined" color="secondary" size="sm" onClick={fx.previousWeek}>
+              {t("currentWeek.previous")}
+            </ITButton>
+          </ITFlex>
+        </ITAlert>
+      )}
 
       {/* Cifras de la semana en el mosaico bento. Con un departamento elegido,
           el API ya devuelve sus totales: las tarjetas son las de ese departamento. */}

@@ -33,7 +33,9 @@
     "active": "Activos",
     "activeCaption": "vigentes hoy",
     "assigned": "Personas asignadas",
-    "assignedCaption": "con un horario"
+    "assignedCaption": "con un horario",
+    "inactive": "Inactivos",
+    "inactiveCaption": "dados de baja"
   },
   "days": "Días",
   "day1": "Lunes",
@@ -274,5 +276,14 @@
     "confirm": "Activar"
   },
   "mealUnpaid": "Comida sin goce (min)",
-  "mealFallback": "Comida sin horario fijo (min)"
+  "mealFallback": "Comida sin horario fijo (min)",
+  "rulesText": {
+    "tolerance": "{{min}} min de tolerancia al entrar y al salir",
+    "toleranceSplit": "Tolerancia: {{entry}} min al entrar, {{exit}} al salir",
+    "noTolerance": "Sin tolerancia",
+    "meal": "{{time}} de comida",
+    "noMeal": "Sin comida",
+    "overtime": "Horas extra desde {{time}}",
+    "overtimeAny": "Horas extra desde el primer minuto"
+  }
 }

@@ -25,7 +25,7 @@ test.describe("login multi-cliente", () => {
   });
 
   test("el personal de un cliente no puede entrar sin subdominio", async ({ page }) => {
-    await page.goto(`${PLATFORM.base}/`);
+    await page.goto(`${PLATFORM.base}/#/login?admin=1`);
     await loginForm(page).waitFor({ state: "visible" });
     await page.locator('input[name="username"]').fill(ACME.staff);
     await page.locator('input[name="password"]').fill("E2ePrueba123!");

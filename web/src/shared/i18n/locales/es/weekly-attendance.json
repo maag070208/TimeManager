@@ -216,5 +216,10 @@
       "closedAt": "Fecha de cierre",
       "status": "Estado"
     }
+  },
+  "currentWeek": {
+    "title": "Semana en curso: van {{day}} de {{total}} días.",
+    "text": "Las horas se suman conforme tu equipo checa; los días que faltan aún no cuentan.",
+    "previous": "Ver la semana pasada"
   }
 }

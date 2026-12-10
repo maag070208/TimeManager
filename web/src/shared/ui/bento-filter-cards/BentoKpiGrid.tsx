@@ -24,22 +24,39 @@ const TONE = {
   info: { wave: "rgba(14,165,233,0.12)", chip: "bg-sky-50 text-sky-700" },
 } as const;
 
-/** KPIs bento en tarjetas blancas con olas; no son filtros. */
-export default function BentoKpiGrid({ items, minItemWidth = 200 }: { items: BentoKpiItem[]; minItemWidth?: number }) {
+/** KPIs bento en tarjetas blancas con olas. Con `onSelect` cada tarjeta es un botón (p. ej. abre su sección). */
+export default function BentoKpiGrid({
+  items,
+  minItemWidth = 200,
+  activeId,
+  onSelect,
+}: {
+  items: BentoKpiItem[];
+  minItemWidth?: number;
+  activeId?: string;
+  onSelect?: (id: string) => void;
+}) {
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${minItemWidth}px, 1fr))` }}>
       {items.map((item) => {
         const tone = TONE[item.tone ?? "neutral"];
+        const Tag = onSelect ? "button" : "div";
+        const selected = activeId === item.id;
         return (
-          <div key={item.id} className="dash-card relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-sm" style={{ borderColor: "#eef1f5" }}>
+          <Tag
+            key={item.id}
+            {...(onSelect ? { type: "button" as const, onClick: () => onSelect(item.id), "aria-pressed": selected } : {})}
+            className={`dash-card relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-sm ${onSelect ? `cursor-pointer transition ${selected ? "shadow-md ring-2 ring-emerald-500/60" : "hover:-translate-y-0.5 hover:shadow-md"}` : ""}`}
+            style={{ borderColor: "#eef1f5" }}
+          >
             <Waves color={tone.wave} />
             <span className="relative flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
               {item.icon && <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${tone.chip}`}>{item.icon}</span>}
               {item.label}
             </span>
             <span className="relative mt-1 block text-[26px] font-black tabular-nums text-slate-900">{item.value}</span>
-            {item.caption && <span className="relative text-[11.5px] text-slate-500">{item.caption}</span>}
-          </div>
+            {item.caption && <span className="relative block text-[11.5px] text-slate-500">{item.caption}</span>}
+          </Tag>
         );
       })}
     </div>

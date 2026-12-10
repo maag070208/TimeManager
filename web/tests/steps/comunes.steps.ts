@@ -21,7 +21,7 @@ Given("que abro el acceso del cliente {string}", async ({ page }, slug: string) 
 });
 
 Given("que abro el acceso de plataforma", async ({ page }) => {
-  await page.goto(`${PLATFORM.base}/`);
+  await page.goto(`${PLATFORM.base}/#/login?admin=1`);
 });
 
 Given("que abro la ruta {string}", async ({ page }, path: string) => {

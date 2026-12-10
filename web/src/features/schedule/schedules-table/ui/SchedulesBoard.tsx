@@ -32,6 +32,29 @@ function dayMinutes(d: ScheduleDay, mealBreakMin: number): number {
 }
 
 /** "08:00–16:00 · descanso 14:00–15:00" del primer día laborable. */
+/** «1 h», «1 h 30 min» o «45 min». */
+const duration = (minutes: number): string => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+};
+
+/** Reglas de jornada dichas en palabras (antes «E10/S10 · Comida (min) 60…»). */
+function rulesText(
+  h: { entryToleranceMin: number; exitToleranceMin: number; mealBreakMin: number; minOvertimeMin: number },
+  t: (key: string, options?: Record<string, unknown>) => string
+): string[] {
+  const tolerance =
+    !h.entryToleranceMin && !h.exitToleranceMin
+      ? t("rulesText.noTolerance")
+      : h.entryToleranceMin === h.exitToleranceMin
+        ? t("rulesText.tolerance", { min: h.entryToleranceMin })
+        : t("rulesText.toleranceSplit", { entry: h.entryToleranceMin, exit: h.exitToleranceMin });
+  const meal = h.mealBreakMin ? t("rulesText.meal", { time: duration(h.mealBreakMin) }) : t("rulesText.noMeal");
+  const overtime = h.minOvertimeMin ? t("rulesText.overtime", { time: duration(h.minOvertimeMin) }) : t("rulesText.overtimeAny");
+  return [tolerance, meal, overtime];
+}
+
 function daySummary(days: ScheduleDay[]): string {
   const first = [...days].sort((a, b) => a.weekday - b.weekday).find((d) => !d.restDay);
   if (!first?.startTime || !first.endTime) return "—";
@@ -204,10 +227,13 @@ export default function SchedulesBoard() {
       type: "string",
       width: 300,
       render: (h) => (
-        <ITText muted className="!text-[11.5px]">
-          {daySummary(h.days)} · E{h.entryToleranceMin}/S{h.exitToleranceMin} · {t("meal")} {h.mealBreakMin} ·{" "}
-          {t("minExtra")} {h.minOvertimeMin}
-        </ITText>
+        <ul className="flex flex-wrap gap-1" aria-label={t("columns.rules")}>
+          {[daySummary(h.days), ...rulesText(h, (key, options) => String(t(key as never, options as never)))].map((rule) => (
+            <li key={rule} className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              {rule}
+            </li>
+          ))}
+        </ul>
       ),
     },
     {
@@ -279,7 +305,7 @@ export default function SchedulesBoard() {
             icon: <LuCalendarDays size={14} />,
           },
           { id: "active", label: t("summary.active"), value: totals.active, caption: t("summary.activeCaption"), icon: <LuCalendarCheck size={14} /> },
-          { id: "inactive", label: t("inactive"), value: totals.inactive, icon: <LuUserMinus size={14} /> },
+          { id: "inactive", label: t("summary.inactive"), value: totals.inactive, caption: t("summary.inactiveCaption"), icon: <LuUserMinus size={14} /> },
         ]}
         activeId={filter}
         onSelect={(id: string) => setFilter(id as Filter)}

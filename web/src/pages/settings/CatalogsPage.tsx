@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DataTable } from "@shared/ui/data-table";
 import { newId } from "@shared/lib/newId";
 import { useSearchParams } from "react-router-dom";
@@ -9,7 +9,7 @@ import { BentoKpiGrid } from "@shared/ui/bento-filter-cards";
 import { RowAction } from "@shared/ui/row-action";
 import { DialogHeader } from "@shared/ui/dialog-header";
 import { HelpTip } from "@shared/ui/help-tip";
-import { LuBookOpen, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuBookOpen, LuBriefcase, LuBuilding2, LuFileText, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
 import { nomApi, type LeaveType } from "@entities/nom";
 import { personalApi, type DocumentType } from "@entities/hr";
 import { departmentsApi, type Department } from "@entities/department";
@@ -52,6 +52,7 @@ export default function CatalogsPage() {
     setTabState(value);
     setSearchParams({ tab: value }, { replace: true });
   };
+  const tableRef = useRef<HTMLDivElement>(null);
   const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([]);
   const [documentTypes, setDocumentTypes] = useState<DocumentType[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -157,9 +158,10 @@ export default function CatalogsPage() {
     key: "actions",
     label: "Acciones",
     type: "actions",
-    cellClassName: "min-w-[110px] whitespace-nowrap",
+    width: 110,
+    cellClassName: "whitespace-nowrap",
     actions: (row) => (
-      <div className="flex justify-end gap-1.5">
+      <div className="flex gap-1.5">
         <RowAction icon={<LuPencil size={14} />} label="Editar" onClick={() => openEdit(catalog, row as unknown as EditTarget["row"])} />
         <RowAction icon={<LuTrash2 size={14} />} label="Dar de baja" tone="danger" onClick={() => setRemoving({ catalog, row: row as unknown as EditTarget["row"] })} />
       </div>
@@ -218,13 +220,21 @@ export default function CatalogsPage() {
           Los catálogos afectan solicitudes, expedientes y nómina. Al dar de baja un registro se conserva el historial; no se borran datos históricos.
         </ITAlert>
 
-        <BentoKpiGrid items={[
-          { id: "leave", label: "Tipos de permiso", value: leaveTypes.length, caption: "configurados", icon: <LuBookOpen size={14} />, tone: "info" },
-          { id: "docs", label: "Tipos de documento", value: documentTypes.length, caption: "del expediente", tone: "neutral" },
-          { id: "depts", label: "Departamentos", value: departments.length, caption: "del cliente", tone: "success" },
-          { id: "positions", label: "Puestos", value: positions.length, caption: "con su salario diario", tone: "warning" },
-        ]} />
+        <BentoKpiGrid
+          items={[
+            { id: "leave", label: "Tipos de permiso", value: leaveTypes.length, caption: "configurados", icon: <LuBookOpen size={14} />, tone: "info" },
+            { id: "documents", label: "Tipos de documento", value: documentTypes.length, caption: "del expediente", icon: <LuFileText size={14} />, tone: "neutral" },
+            { id: "departments", label: "Departamentos", value: departments.length, caption: "del cliente", icon: <LuBuilding2 size={14} />, tone: "success" },
+            { id: "positions", label: "Puestos", value: positions.length, caption: "con su salario diario", icon: <LuBriefcase size={14} />, tone: "warning" },
+          ]}
+          activeId={tab}
+          onSelect={(id) => {
+            setTab(id as CatalogKey);
+            tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
 
+        <div ref={tableRef} className="scroll-mt-4" />
         <TabBar items={[
           { id: "leave", label: `Permisos (${leaveTypes.length})` },
           { id: "documents", label: `Documentos (${documentTypes.length})` },

@@ -3,7 +3,7 @@ import { authApi } from "@entities/user";
 import { openLoginPage, platformCompanyLoginUrl, tenantLoginUrl } from "@shared/api/tenant";
 import { ITAlert, ITButton, ITInput, ITToast, ITText } from "@axzydev/axzy_ui_system";
 import { Link, useSearchParams } from "react-router-dom";
-import { LuLogIn, LuUser } from "react-icons/lu";
+import { LuArrowLeft, LuArrowRight, LuBuilding2, LuLogIn, LuUser } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import "./login.css";
 
@@ -49,10 +49,10 @@ export default function LoginForm({
   const { t: tt } = useTranslation(["auth"]);
   const [searchParams] = useSearchParams();
   const [companyCode, setCompanyCode] = useState("");
-  const [companyOpen, setCompanyOpen] = useState(() => searchParams.has("empresa"));
+  const [adminMode, setAdminMode] = useState(() => searchParams.has("admin"));
   const [companyError, setCompanyError] = useState<string | null>(null);
   const [companyChecking, setCompanyChecking] = useState(false);
-  const showCompany = companyOpen || !!platformMiss;
+  const showCompanyForm = !tenantSlug && !adminMode;
 
   const goToCompany = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -95,15 +95,19 @@ export default function LoginForm({
                 </ITText>
               )
             ) : (
-              <ITText as="span" className="login-muted text-[12px]">{tt("login.platform")}</ITText>
+              <ITText as="span" className="login-muted text-[12px]">{adminMode ? tt("login.platform") : tt("login.company.intro")}</ITText>
             )}
           </div>
           {tenantInvalid && (
             <div className="mt-4">
               <ITAlert variant="warning">{tt("login.tenantInvalidHint")}</ITAlert>
-              <Link to="/login" className="login-muted mt-3 inline-block text-[12px] font-semibold underline-offset-4 hover:underline">
-                {tt("login.platformAccess")} →
-              </Link>
+              <button
+                type="button"
+                onClick={() => openLoginPage(platformCompanyLoginUrl())}
+                className="login-muted mt-3 inline-block text-[12px] font-semibold underline-offset-4 hover:underline"
+              >
+                {tt("login.company.retry")} →
+              </button>
             </div>
           )}
 
@@ -113,112 +117,142 @@ export default function LoginForm({
             </div>
           )}
 
-          <form onSubmit={onSubmit} className="bento-stagger mt-6 space-y-4" noValidate>
-            <div>
-              <ITInput
-                name="username"
-                size="lg"
-                label={tenantSlug ? tt("login.userLabelTenant") : tt("login.userLabel")}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
-                autoFocus
-                iconRight={<LuUser aria-hidden size={16} />}
-                aria-invalid={!!errors.username}
-              />
-              {errors.username && (
-                <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">
-                  {errors.username}
-                </ITText>
-              )}
-            </div>
-            <div>
-              <ITInput
-                name="password"
-                size="lg"
-                type="password"
-                label={tt("login.passwordLabel")}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                aria-invalid={!!errors.password}
-              />
-              {errors.password && (
-                <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">
-                  {errors.password}
-                </ITText>
-              )}
-            </div>
-
-            <ITButton
-              type="submit"
-              variant="filled"
-              color="primary"
-              size="lg"
-              disabled={isSubmitting || !canSubmit}
-              className="login-submit w-full flex items-center justify-center gap-2 py-3"
-            >
-              <ITText as="span" className="flex items-center justify-center gap-2 text-sm font-bold">
-                <LuLogIn aria-hidden size={16} className="login-submit-icon" />
-                {isSubmitting
-                  ? tt("login.submitting")
-                  : tenantSlug && tenantName
-                    ? tt("login.submitTenant", { name: shortTenant })
-                    : tt("login.submit")}
-              </ITText>
-            </ITButton>
-          </form>
-
-          {tenantSlug ? (
-            <button
-              type="button"
-              onClick={() => openLoginPage(platformCompanyLoginUrl())}
-              className="login-muted mt-5 flex w-full items-center justify-center gap-1 text-[12px] font-semibold hover:underline"
-            >
-              {tt("login.tenantSwitch")}
-            </button>
-          ) : (
-            <div className={`mt-5 rounded-2xl border p-3 ${platformMiss ? "border-amber-300 bg-amber-50/70" : "border-slate-200 bg-slate-50/60"}`}>
-              {platformMiss && (
-                <ITText role="alert" className="mb-2 block !text-[12px] font-semibold !text-amber-800">
-                  {tt("login.company.missHint")}
-                </ITText>
-              )}
-              <button
-                type="button"
-                onClick={() => setCompanyOpen((open) => !open)}
-                className="flex w-full items-start justify-between gap-3 text-left"
-              >
-                <span>
-                  <ITText className="block !text-[12px] font-bold !text-slate-700">{tt("login.company.title")}</ITText>
-                  <ITText className="block !text-[11.5px] !text-slate-500">{tt("login.company.text")}</ITText>
-                </span>
-                <span aria-hidden className="mt-0.5 text-slate-400">→</span>
-              </button>
-              {showCompany && (
-                <>
-                <form onSubmit={goToCompany} className="mt-3 flex gap-2">
+          {showCompanyForm ? (
+            <>
+              <form onSubmit={goToCompany} className="bento-stagger mt-6 space-y-4" noValidate>
+                <div>
                   <ITInput
                     name="companyCode"
-                    size="sm"
+                    size="lg"
+                    label={tt("login.company.label")}
                     placeholder={tt("login.company.placeholder")}
                     value={companyCode}
                     onChange={(event) => {
                       setCompanyCode(event.target.value);
                       setCompanyError(null);
                     }}
+                    autoFocus
+                    iconRight={<LuBuilding2 aria-hidden size={16} />}
                     aria-invalid={!!companyError}
                   />
-                  <ITButton type="submit" variant="filled" color="primary" size="sm" disabled={!companyCode.trim() || companyChecking}>
-                    {tt("login.company.go")}
-                  </ITButton>
-                </form>
-                <ITText as="span" role={companyError ? "alert" : undefined} className={`mt-2 block !text-[11.5px] ${companyError ? "!text-red-600" : "!text-slate-500"}`}>
-                  {companyError ?? tt("login.company.help")}
-                </ITText>
-                </>
+                  <ITText as="span" role={companyError ? "alert" : undefined} className={`mt-1.5 block !text-[12px] ${companyError ? "!text-red-600" : "!text-slate-500"}`}>
+                    {companyError ?? tt("login.company.help")}
+                  </ITText>
+                </div>
+                <ITButton
+                  type="submit"
+                  variant="filled"
+                  color="primary"
+                  size="lg"
+                  disabled={!companyCode.trim() || companyChecking}
+                  className="login-submit w-full flex items-center justify-center gap-2 py-3"
+                >
+                  <ITText as="span" className="flex items-center justify-center gap-2 text-sm font-bold">
+                    {companyChecking ? tt("login.company.checking") : tt("login.company.go")}
+                    <LuArrowRight aria-hidden size={16} />
+                  </ITText>
+                </ITButton>
+              </form>
+              <div className="mt-6 border-t border-slate-200 pt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => setAdminMode(true)}
+                  className="login-muted text-[12px] font-semibold underline-offset-4 hover:underline"
+                >
+                  {tt("login.adminLink")}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {platformMiss && !tenantSlug && (
+                <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50/70 p-3">
+                  <ITText role="alert" className="block !text-[12px] font-semibold !text-amber-800">
+                    {tt("login.company.missHint")}
+                  </ITText>
+                  <button
+                    type="button"
+                    onClick={() => setAdminMode(false)}
+                    className="mt-2 text-[12px] font-bold text-amber-900 underline underline-offset-4"
+                  >
+                    {tt("login.company.useCode")}
+                  </button>
+                </div>
               )}
-            </div>
+          <form onSubmit={onSubmit} className="bento-stagger mt-6 space-y-4" noValidate>
+              <div>
+                <ITInput
+                  name="username"
+                  size="lg"
+                  label={tenantSlug ? tt("login.userLabelTenant") : tt("login.userLabel")}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="admin"
+                  autoFocus
+                  iconRight={<LuUser aria-hidden size={16} />}
+                  aria-invalid={!!errors.username}
+                />
+                {errors.username && (
+                  <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">
+                    {errors.username}
+                  </ITText>
+                )}
+              </div>
+              <div>
+                <ITInput
+                  name="password"
+                  size="lg"
+                  type="password"
+                  label={tt("login.passwordLabel")}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  aria-invalid={!!errors.password}
+                />
+                {errors.password && (
+                  <ITText as="span" role="alert" className="text-red-500 text-xs mt-1 block">
+                    {errors.password}
+                  </ITText>
+                )}
+              </div>
+  
+              <ITButton
+                type="submit"
+                variant="filled"
+                color="primary"
+                size="lg"
+                disabled={isSubmitting || !canSubmit}
+                className="login-submit w-full flex items-center justify-center gap-2 py-3"
+              >
+                <ITText as="span" className="flex items-center justify-center gap-2 text-sm font-bold">
+                  <LuLogIn aria-hidden size={16} className="login-submit-icon" />
+                  {isSubmitting
+                    ? tt("login.submitting")
+                    : tenantSlug && tenantName
+                      ? tt("login.submitTenant", { name: shortTenant })
+                      : tt("login.submit")}
+                </ITText>
+              </ITButton>
+            </form>
+  
+              {tenantSlug ? (
+                <button
+                  type="button"
+                  onClick={() => openLoginPage(platformCompanyLoginUrl())}
+                  className="login-muted mt-5 flex w-full items-center justify-center gap-1 text-[12px] font-semibold hover:underline"
+                >
+                  {tt("login.tenantSwitch")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAdminMode(false)}
+                  className="login-muted mt-5 flex w-full items-center justify-center gap-1 text-[12px] font-semibold hover:underline"
+                >
+                  <LuArrowLeft aria-hidden size={13} /> {tt("login.company.useCode")}
+                </button>
+              )}
+            </>
           )}
 
           <footer className="login-muted mt-8 flex items-center justify-between text-[11.5px]">

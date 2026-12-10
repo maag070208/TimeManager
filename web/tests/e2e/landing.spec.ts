@@ -51,7 +51,7 @@ test.describe("Landing pública", () => {
     // Acceso al sistema desde la landing.
     await page.getByRole("link", { name: /^Iniciar sesión$/ }).first().click();
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.locator('input[name="username"]')).toBeVisible();
+    await expect(page.locator('input[name="companyCode"]')).toBeVisible();
   });
 
   test("desde el login se puede volver a la landing", async ({ page }) => {

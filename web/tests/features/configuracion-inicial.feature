@@ -2,7 +2,7 @@
 Característica: Configuración inicial del cliente
   Para que cada empresa tenga sus propios catálogos desde el principio
   como administrador del cliente
-  quiero un asistente que me pida departamentos, puestos y cómo checa mi personal
+  quiero un asistente que me pida departamentos, puestos, el inicio de semana y cómo checa mi personal
 
   Antecedentes:
     Dado que inicié sesión en "acme" como "acme.admin"
@@ -14,6 +14,9 @@ Característica: Configuración inicial del cliente
     Cuando pulso el botón "Continuar"
     Y agrego el puesto "Almacenista" con salario "350"
     Entonces veo el puesto agregado
+    Cuando pulso el botón "Continuar"
+    Y elijo que la semana empieza en "Lunes"
+    Entonces veo el texto "Tu semana quedaría"
     Cuando pulso el botón "Continuar"
     Y elijo la checada "Solo entrada y salida"
     Y pulso el botón "Continuar"

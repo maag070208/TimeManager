@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LuCircleCheck, LuHourglass, LuPenLine } from "react-icons/lu";
+import { LuArrowDown, LuArrowRight, LuCircleCheck, LuHourglass, LuPenLine } from "react-icons/lu";
 import { ProfileAvatar } from "@shared/ui/profile-avatar";
 
 export type StatusTone = "todo" | "wait" | "ok" | "idle";
@@ -29,7 +29,7 @@ export function TopicCard({
       role="tab"
       aria-selected={active}
       onClick={onSelect}
-      className={`tm-hero-card tm-hero-card--${active ? "mint" : "slate"} dash-card flex flex-col items-start gap-2 rounded-2xl p-4 pb-10 text-left transition ${active ? "shadow-md" : "hover:-translate-y-0.5 hover:shadow-md"}`}
+      className={`tm-hero-card tm-hero-card--${active ? "mint" : "slate"} dash-card group flex flex-col items-start gap-2 rounded-2xl p-4 pb-10 text-left transition ${active ? "shadow-md ring-2 ring-emerald-500" : "cursor-pointer opacity-80 hover:-translate-y-0.5 hover:opacity-100 hover:shadow-md"}`}
     >
       <span className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
         <span className="flex h-6 w-6 items-center justify-center rounded-lg" style={active ? { backgroundColor: "#ecfdf5", color: "#047857" } : { backgroundColor: "#f1f5f9", color: "#475569" }}>
@@ -45,6 +45,15 @@ export function TopicCard({
         {tone.icon}
         {status.text}
       </span>
+      {active ? (
+        <span className="inline-flex items-center gap-1 text-[12px] font-bold text-emerald-700">
+          Viendo este tema <LuArrowDown size={13} />
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-[12px] font-bold text-slate-500 group-hover:text-slate-800">
+          Abrir <LuArrowRight size={13} className="transition group-hover:translate-x-0.5" />
+        </span>
+      )}
     </button>
   );
 }

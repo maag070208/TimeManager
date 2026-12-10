@@ -37,3 +37,9 @@ When("elijo la checada {string}", async ({ page }, opcion: string) => {
   await radio.click();
   await expect(radio).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
 });
+
+When("elijo que la semana empieza en {string}", async ({ page }, dia: string) => {
+  const radio = page.getByRole("radiogroup", { name: "Inicio de semana" }).getByRole("radio", { name: dia, exact: true });
+  await radio.click();
+  await expect(radio).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
+});

@@ -21,6 +21,8 @@ import type {
 } from "../models/dto/tenant.dto";
 
 const CLIENT_ADMIN_ROLE = "CLIENT_ADMIN";
+/** Los clientes nuevos cortan la semana en lunes; el default de la tabla (miércoles) es del cliente original. */
+const NEW_TENANT_WEEK_START_DAY = 1;
 
 interface Actor {
   id: string;
@@ -236,6 +238,7 @@ export class TenantService {
               name: input.name,
               slug: input.slug,
               timezone: input.timezone ?? DEFAULT_TIMEZONE,
+              weekStartDay: NEW_TENANT_WEEK_START_DAY,
               planId: plan?.id ?? null,
               employeeLimit: input.employeeLimit ?? null,
               ...(input.punchChannels !== undefined && { punchChannels: input.punchChannels }),

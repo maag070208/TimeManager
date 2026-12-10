@@ -82,13 +82,15 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - Login usuario/password por cliente (slug en la URL), token + sesión
   (`shared/api/session`), `me`, refresh y logout. `PrivateRoutes` redirige sin
   token y fuerza el cambio de contraseña provisional.
-- Acceso general (`/#/login`, sin cliente): si las credenciales fallan, avisa
-  que el personal de una empresa entra con el código de su empresa y abre ese
-  campo. «Buscar» valida el código con `/auth/branding` antes de ir: uno que no
-  existe se queda en la pantalla con el aviso («no es tu usuario»); uno válido
-  recarga en `/#/<código>/login`.
-- «¿No es tu empresa? Cambiar» (login de un cliente) recarga en el acceso general
-  (`/#/login?empresa=1`, sin subdominio de cliente) con el campo de código abierto.
+- Acceso general (`/#/login`, sin cliente): lo primero que pide es el **código de
+  la empresa**. «Continuar» lo valida con `/auth/branding`: uno que no existe se
+  queda en la pantalla con el aviso («no es tu usuario»); uno válido recarga en
+  `/#/<código>/login`. Usuario y contraseña de plataforma quedan detrás de
+  «¿Eres del equipo de CheckLab? Entra como administrador» (o `/#/login?admin=1`,
+  que usan las pruebas); si ahí fallan las credenciales, avisa que el personal
+  entra con el código de su empresa.
+- «¿No es tu empresa? Cambiar» (login de un cliente) y «Escribir otro código»
+  (cliente que no existe) recargan en el acceso general, sin subdominio de cliente.
 - Personal (`/employees`): `features/tenant/staff-access` muestra a quien da de
   alta personal el enlace de acceso y el código de la empresa, con botón de copiar.
 
@@ -104,7 +106,8 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   asistencia de hoy, tiempo extra y huecos de configuración.
 - Configuración inicial del cliente (`/settings/setup`, `pages/setup/ClientSetupPage`,
   `features/tenant/client-setup`, permiso `departments.manage`): asistente de
-  departamentos, puestos (salario opcional) y checada web con o sin comida. Cada
+  departamentos, puestos (salario opcional), día en que empieza la semana de
+  nómina (`nomApi.updateConfig({ weekStartDay })`) y checada web con o sin comida. Cada
   alta se guarda al momento. Si el cliente no tiene departamentos o puestos
   activos, el inicio lo abre solo la primera vez (marca por cliente y navegador
   en `shared/lib/clientSetupFlag`) y lo deja como primer paso de «Primeros pasos».
@@ -184,6 +187,12 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - `pages/schedules/*`, `pages/overtime/*`, `features/schedule/*`
 - Horarios y asignación masiva, aprobación de tiempo extra y pre nómina semanal.
   Endpoints: `/schedules/*`, `/overtime/*`.
+- Horarios: las reglas de jornada se muestran en palabras («10 min de tolerancia
+  al entrar y al salir · 1 h de comida · Horas extra desde 1 h»).
+- Asignar horario: cada persona tiene «Agregar»/«Quitar»; al marcar varias aparece
+  «Agregar al horario»/«Quitar del horario» al pie de la lista (sin flechas al centro).
+- Pre Nómina: si la semana incluye hoy, un aviso dice cuántos días van y ofrece
+  «Ver la semana pasada».
 
 ## Widgets (`widgets/`)
 

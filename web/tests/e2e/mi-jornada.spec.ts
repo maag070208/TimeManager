@@ -109,8 +109,8 @@ test.describe("Mi jornada (portal del trabajador)", () => {
     }
     expect([200, 201]).toContain(status);
 
-    // La UI refleja el marcaje: aparece la fuente REMOTO y no hay alerta de error.
-    await expect(page.getByText("Remoto").first()).toBeVisible({ timeout: 20_000 });
+    // La UI refleja el marcaje: aparece la fuente «Web o app» y no hay alerta de error.
+    await expect(page.getByText("Web o app").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".border-red-200")).toHaveCount(0);
     const after = await remotePunchesToday(page);
     expect(after.length).toBeGreaterThanOrEqual(remote.length + 1);

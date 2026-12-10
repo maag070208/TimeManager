@@ -52,6 +52,10 @@ describe("alta de cliente: su administrador puede entrar", () => {
     const second = await login(slug, "maria.perez", next);
     expectStatus(second, 200, "login con la contraseña nueva");
     assert.equal(second.body?.user?.mustChangePassword, false);
+
+    const me = await api("GET", "/auth/me", { token: second.body?.token as string });
+    expectStatus(me, 200, "sesión del administrador");
+    assert.equal(me.body?.tenant?.weekStartDay ?? me.body?.user?.tenant?.weekStartDay, 1, "un cliente nuevo corta su semana en lunes");
     expectError(await login(slug, "maria.perez", temporary), 401, "INVALID_CREDENTIALS", "la provisional ya no sirve");
   });
 

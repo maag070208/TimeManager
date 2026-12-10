@@ -12,7 +12,7 @@ import {
   ITText,
   ITToast,
 } from "@axzydev/axzy_ui_system";
-import { FaArrowLeft, FaArrowRight, FaMinus, FaPlus } from "react-icons/fa";
+import { FaArrowLeft, FaArrowRight, FaPlus } from "react-icons/fa";
 import { LuArrowLeftRight } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { usersApi, type User } from "@entities/user";
@@ -234,7 +234,7 @@ export default function AssignSchedules() {
       </ITFlex>
       <div className="max-h-[430px] min-h-[260px] overflow-y-auto p-2">
         {rows.length === 0 ? (
-          <TicState kind="empty" size="sm" title={side === "left" ? "Nadie tiene este horario" : "Todos ya lo tienen"} description={side === "left" ? "Mueve personas desde la derecha." : "No hay personas pendientes con estos filtros."} />
+          <TicState kind="empty" size="sm" title={side === "left" ? "Nadie tiene este horario" : "Todos ya lo tienen"} description={side === "left" ? "Agrégalas desde la lista de la derecha." : "No hay personas pendientes con estos filtros."} />
         ) : (
           <div className="flex flex-col gap-1.5">
             {rows.map((row) => (
@@ -252,13 +252,13 @@ export default function AssignSchedules() {
                 </ITFlex>
                 <span onClick={(event) => event.stopPropagation()}>
                   <ITButton
-                    variant="text"
+                    variant="outlined"
                     color={side === "left" ? "danger" : "success"}
                     size="sm"
-                    title={side === "left" ? "Quitar horario" : "Asignar horario"}
+                    disabled={saving}
                     onClick={() => (side === "left" ? void remove([row.id]) : requestAssign([row.id]))}
                   >
-                    {side === "left" ? <FaMinus size={11} /> : <FaPlus size={11} />}
+                    {side === "left" ? "Quitar" : "Agregar"}
                   </ITButton>
                 </span>
               </div>
@@ -266,6 +266,20 @@ export default function AssignSchedules() {
           </div>
         )}
       </div>
+      {selected.size > 0 && (
+        <ITFlex align="center" justify="between" gap={2} wrap="wrap" className="border-t border-slate-100 px-4 py-3">
+          <ITText className="!text-[12px] font-semibold !text-slate-700">{selected.size} {selected.size === 1 ? "seleccionada" : "seleccionadas"}</ITText>
+          <ITButton
+            variant={side === "left" ? "outlined" : "filled"}
+            color={side === "left" ? "danger" : "success"}
+            size="sm"
+            disabled={saving}
+            onClick={() => (side === "left" ? void remove([...selected]) : requestAssign([...selected]))}
+          >
+            {side === "left" ? "Quitar del horario" : "Agregar al horario"}
+          </ITButton>
+        </ITFlex>
+      )}
     </ITCard>
   );
 
@@ -292,37 +306,12 @@ export default function AssignSchedules() {
           <ITFlex className="min-w-[180px] flex-1">
             <ITInput name="searchPerson" label={t("assign.searchLabel")} placeholder={t("assign.search")} value={q} onChange={(e) => setQ(e.target.value)} className="w-full min-w-0" />
           </ITFlex>
-          <HelpTip text="Marca personas en cualquier columna y usa las flechas del centro para moverlas. Una persona solo puede tener un horario vigente: al asignar otro, se reemplaza el anterior. Se aplica al instante." />
+          <HelpTip text="Usa «Agregar» o «Quitar» en cada persona, o marca varias y usa el botón de abajo de la lista. Una persona solo puede tener un horario vigente: al asignar otro, se reemplaza el anterior. Se aplica al instante." />
         </ITFlex>
       </ITCard>
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {pane("Con este horario", assigned.length, assignedRows, toRemove, setToRemove, "left")}
-
-        <div className="flex flex-row items-center justify-center gap-2 lg:flex-col">
-          <ITButton
-            variant="filled"
-            color="success"
-            className="tm-save-button"
-            disabled={saving || toAssign.size === 0}
-            title="Asignar seleccionados"
-            onClick={() => requestAssign([...toAssign])}
-          >
-            <FaArrowLeft size={12} />
-            <ITText as="span" className="ml-1 font-bold text-[11px] lg:hidden xl:inline">Asignar ({toAssign.size})</ITText>
-          </ITButton>
-          <ITButton
-            variant="outlined"
-            color="danger"
-            className="tm-save-button"
-            disabled={saving || toRemove.size === 0}
-            title="Quitar seleccionados"
-            onClick={() => void remove([...toRemove])}
-          >
-            <FaArrowRight size={12} />
-            <ITText as="span" className="ml-1 font-bold text-[11px] lg:hidden xl:inline">Quitar ({toRemove.size})</ITText>
-          </ITButton>
-        </div>
 
         {pane("Sin este horario", availableRows.length, availableRows, toAssign, setToAssign, "right")}
       </div>

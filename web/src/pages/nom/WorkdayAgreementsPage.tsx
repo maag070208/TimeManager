@@ -142,7 +142,7 @@ export default function WorkdayAgreementsPage() {
   return (
     <ITPage
       title="Acuerdos con el personal"
-      description="Lo que la empresa y cada persona dejan por escrito sobre su horario, sus checadas y sus datos. Elige un tema para ver qué hay pendiente."
+      description="Lo que la empresa y cada persona dejan por escrito sobre su horario, sus checadas y sus datos. Cada tarjeta es un tema distinto: ábrela para ver y atender lo que tiene pendiente."
       icon={<LuSignature size={20} />}
       maxWidth="7xl"
       loading={loading}

@@ -216,5 +216,10 @@
       "closedAt": "Closed on",
       "status": "Status"
     }
+  },
+  "currentWeek": {
+    "title": "Week in progress: day {{day}} of {{total}}.",
+    "text": "Hours add up as your team punches in; the remaining days do not count yet.",
+    "previous": "See last week"
   }
 }

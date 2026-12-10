@@ -33,7 +33,9 @@
     "active": "Active",
     "activeCaption": "in force today",
     "assigned": "People assigned",
-    "assignedCaption": "with a schedule"
+    "assignedCaption": "with a schedule",
+    "inactive": "Inactive",
+    "inactiveCaption": "deactivated"
   },
   "days": "Days",
   "day1": "Monday",
@@ -274,5 +276,14 @@
     "confirm": "Activate"
   },
   "mealUnpaid": "Unpaid meal break (min)",
-  "mealFallback": "Meal break without a fixed time (min)"
+  "mealFallback": "Meal break without a fixed time (min)",
+  "rulesText": {
+    "tolerance": "{{min}} min grace on entry and exit",
+    "toleranceSplit": "Grace: {{entry}} min on entry, {{exit}} on exit",
+    "noTolerance": "No grace period",
+    "meal": "{{time}} meal break",
+    "noMeal": "No meal break",
+    "overtime": "Overtime from {{time}}",
+    "overtimeAny": "Overtime from the first minute"
+  }
 }

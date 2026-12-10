@@ -34,5 +34,5 @@ Característica: Acceso multi-cliente
     Dado que abro la ruta "/#/noexiste/login"
     Entonces veo el texto "Cliente no encontrado"
     Y ya no veo el texto "Acceso suspendido"
-    Cuando pulso el botón "Ir al acceso de plataforma"
-    Entonces sigo en el formulario de acceso
+    Cuando pulso el botón "Escribir otro código"
+    Entonces veo el texto "Código de tu empresa"

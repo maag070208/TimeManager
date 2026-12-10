@@ -58,7 +58,7 @@
   },
   "sourceClock": "Reloj",
   "sourceAccess": "Acceso",
-  "sourceRemote": "Remoto",
+  "sourceRemote": "Web o app",
   "discrepancy": {
     "reason": "¿Qué pasó?",
     "send": "Enviar a RH",

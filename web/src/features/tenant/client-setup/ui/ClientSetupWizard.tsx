@@ -1,18 +1,34 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ITAlert, ITButton, ITCard, ITInput, ITText } from "@axzydev/axzy_ui_system";
-import { LuArrowLeft, LuArrowRight, LuBriefcase, LuBuilding2, LuCircleCheck, LuClock3, LuPlus } from "react-icons/lu";
+import { LuArrowLeft, LuArrowRight, LuBriefcase, LuBuilding2, LuCalendarDays, LuCircleCheck, LuClock3, LuPlus } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { ContentSkeleton } from "@shared/ui/content-skeleton";
 import { useClientSetup } from "../model/useClientSetup";
 
-type StepId = "departments" | "positions" | "punch" | "done";
+type StepId = "departments" | "positions" | "week" | "punch" | "done";
 
 const STEPS: Array<{ id: StepId; label: string; icon: ReactNode }> = [
   { id: "departments", label: "Departamentos", icon: <LuBuilding2 size={14} /> },
   { id: "positions", label: "Puestos", icon: <LuBriefcase size={14} /> },
+  { id: "week", label: "Semana", icon: <LuCalendarDays size={14} /> },
   { id: "punch", label: "Checada", icon: <LuClock3 size={14} /> },
   { id: "done", label: "Listo", icon: <LuCircleCheck size={14} /> },
 ];
+
+/** Orden de `Date.getDay()`: domingo = 0. Se muestran de lunes a domingo. */
+const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+/** Semana que contiene hoy, empezando en `startDay`: «lunes 7 a domingo 13 de diciembre». */
+const weekPreview = (startDay: number) => {
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(today.getDate() - ((today.getDay() - startDay + 7) % 7));
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  const day = (d: Date) => d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric" });
+  return `${day(start)} a ${day(end)} de ${end.toLocaleDateString("es-MX", { month: "long" })}`;
+};
 
 const money = (value: number) => value.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 
@@ -29,7 +45,7 @@ function Chips({ items, empty }: { items: Array<{ id: string; label: string }>; 
   );
 }
 
-/** Asistente de configuración inicial del cliente (departamentos, puestos y checada). */
+/** Asistente de configuración inicial del cliente (departamentos, puestos, semana y checada). */
 export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }) {
   const navigate = useNavigate();
   const fx = useClientSetup();
@@ -63,7 +79,7 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <ol className="grid grid-cols-4 gap-2" aria-label="Pasos">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Pasos">
         {STEPS.map((s, i) => (
           <li key={s.id}>
             <button
@@ -139,6 +155,33 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
               items={fx.positions.map((p) => ({ id: p.id, label: p.dailySalary ? `${p.name} · ${money(p.dailySalary)}` : p.name }))}
               empty="Todavía no hay puestos."
             />
+          </section>
+        )}
+
+        {step === "week" && (
+          <section className="flex flex-col gap-4">
+            <div>
+              <ITText as="h2" className="!text-[18px] font-extrabold !text-slate-900">¿Qué día empieza tu semana de nómina?</ITText>
+              <ITText className="!text-[13px] !text-slate-500">Con este día se cortan la pre-nómina, el tiempo extra y los cierres. Lo puedes cambiar en Configuración general.</ITText>
+            </div>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Inicio de semana">
+              {WEEK_ORDER.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={fx.weekStartDay === value}
+                  onClick={() => void fx.saveWeekStartDay(value)}
+                  disabled={fx.busy}
+                  className={`rounded-xl border px-4 py-2.5 text-[13px] font-bold transition ${
+                    fx.weekStartDay === value ? "border-emerald-600 bg-emerald-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+                  }`}
+                >
+                  {DAYS[value]}
+                </button>
+              ))}
+            </div>
+            <ITText className="!text-[12.5px] !text-slate-600">Tu semana quedaría: {weekPreview(fx.weekStartDay)}.</ITText>
           </section>
         )}
 

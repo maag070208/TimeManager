@@ -89,12 +89,12 @@ export const tenantUrl = (slug: string): string => {
 export const tenantLoginUrl = (slug: string): string =>
   TENANT_BASE_DOMAIN ? tenantUrl(slug) : `${window.location.origin}/#/${encodeURIComponent(slug)}/login`;
 
-/** Login de plataforma (sin cliente), con el campo de código de empresa abierto. */
+/** Acceso general (sin cliente): abre pidiendo el código de empresa. */
 export const platformCompanyLoginUrl = (): string => {
-  if (TENANT_BASE_DOMAIN) return `https://${TENANT_BASE_DOMAIN}/#/login?empresa=1`;
+  if (TENANT_BASE_DOMAIN) return `https://${TENANT_BASE_DOMAIN}/#/login`;
   const { protocol, hostname, port } = window.location;
   const host = hostname.endsWith(".localhost") ? "localhost" : hostname;
-  return `${protocol}//${host}${port ? `:${port}` : ""}/#/login?empresa=1`;
+  return `${protocol}//${host}${port ? `:${port}` : ""}/#/login`;
 };
 
 /** Carga completa: el login toma el cliente de la URL solo al montar. */

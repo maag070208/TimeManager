@@ -9,7 +9,7 @@ import { errorMessage } from "@shared/api/errors";
 
 /**
  * Configuración inicial del cliente: los catálogos que cada empresa define a su
- * medida (departamentos y puestos) y cómo checa su personal. Cada alta se guarda
+ * medida (departamentos y puestos), el día en que corta su semana y cómo checa su personal. Cada alta se guarda
  * al momento, así que el asistente se puede dejar y retomar sin perder nada.
  */
 export const useClientSetup = () => {
@@ -17,6 +17,7 @@ export const useClientSetup = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<PayrollPosition[]>([]);
   const [lunchPunch, setLunchPunch] = useState(true);
+  const [weekStartDay, setWeekStartDay] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +28,7 @@ export const useClientSetup = () => {
         setDepartments(depts.filter((d) => d.active));
         setPositions(rows.filter((p) => p.active));
         setLunchPunch(config.lunchPunchEnabled ?? true);
+        setWeekStartDay(config.weekStartDay);
       })
       .catch((cause) => setError(errorMessage(cause, "No se pudo cargar la configuración.")))
       .finally(() => setLoading(false));
@@ -65,5 +67,25 @@ export const useClientSetup = () => {
       await dispatch(meThunk()).unwrap().catch(() => undefined);
     }, "No se pudo guardar cómo checa tu personal.");
 
-  return { departments, positions, lunchPunch, loading, busy, error, setError, addDepartment, addPosition, saveLunchPunch };
+  const saveWeekStartDay = (day: number) =>
+    run(async () => {
+      await nomApi.updateConfig({ weekStartDay: day });
+      setWeekStartDay(day);
+      await dispatch(meThunk()).unwrap().catch(() => undefined);
+    }, "No se pudo guardar el día en que empieza tu semana.");
+
+  return {
+    departments,
+    positions,
+    lunchPunch,
+    weekStartDay,
+    loading,
+    busy,
+    error,
+    setError,
+    addDepartment,
+    addPosition,
+    saveLunchPunch,
+    saveWeekStartDay,
+  };
 };

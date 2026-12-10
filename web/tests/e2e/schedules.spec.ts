@@ -265,7 +265,7 @@ test.describe("horarios (acme.admin)", () => {
     expect(personName.length).toBeGreaterThan(0);
     await candidateRow.click();
     const assignDirect = waitForApi(page, "/schedules/assignments");
-    await page.getByTitle("Asignar seleccionados").click();
+    await page.getByRole("button", { name: "Agregar al horario" }).click();
     expect((await assignDirect).ok()).toBe(true);
     await expect(page.getByText(/Se asignó el horario a 1 persona/)).toBeVisible();
     await expect(leftPane.getByText(personName, { exact: true })).toBeVisible({ timeout: 20_000 });
@@ -274,7 +274,7 @@ test.describe("horarios (acme.admin)", () => {
     await pickSearchSelect(page, "schedule", second.label);
     await expect(rightPane.getByText(personName, { exact: true })).toBeVisible({ timeout: 20_000 });
     await rightPane.getByText(personName, { exact: true }).click();
-    await page.getByTitle("Asignar seleccionados").click();
+    await page.getByRole("button", { name: "Agregar al horario" }).click();
     const changeDialog = dialog(page, "Cambiar horario");
     await expect(changeDialog).toBeVisible();
     await expect(changeDialog).toContainText(actual);
@@ -283,7 +283,7 @@ test.describe("horarios (acme.admin)", () => {
     await expect(changeDialog).toBeHidden();
 
     // 3) Confirmar el aviso: se reemplaza la vigencia previa (una sola vigente).
-    await page.getByTitle("Asignar seleccionados").click();
+    await page.getByRole("button", { name: "Agregar al horario" }).click();
     const confirmChange = dialog(page, "Cambiar horario");
     const assignReplace = waitForApi(page, "/schedules/assignments");
     await confirmChange.getByRole("button", { name: "Cambiar horario", exact: true }).click();
@@ -299,7 +299,7 @@ test.describe("horarios (acme.admin)", () => {
     const leftRow = leftPane.locator("div.cursor-pointer").filter({ hasText: personName }).first();
     await expect(leftRow).toBeVisible({ timeout: 20_000 });
     const removed = waitForApi(page, "/schedules/assignments/remove");
-    await leftRow.getByTitle("Quitar horario").click();
+    await leftRow.getByRole("button", { name: "Quitar", exact: true }).click();
     expect((await removed).ok()).toBe(true);
     await expect(page.getByText(/Se quitó el horario a 1 persona/)).toBeVisible();
   });

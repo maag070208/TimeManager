@@ -37,7 +37,8 @@ export const loginForm = (page: Page) =>
 
 /** Login por la UI; deja la sesión en la pestaña actual. */
 export async function login(page: Page, options: LoginOptions): Promise<void> {
-  await page.goto(`${options.base}/`);
+  // El acceso general abre con el código de empresa; `?admin=1` muestra usuario y contraseña.
+  await page.goto(`${options.base}/#/login?admin=1`);
   const form = loginForm(page);
   await form.waitFor({ state: "visible", timeout: 20_000 });
   await page.locator('input[name="username"]').fill(options.username);
