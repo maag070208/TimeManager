@@ -184,7 +184,7 @@ export default function EmployeesTable({
             variant="outlined"
             color="primary"
             className="tm-icon-button"
-            aria-label={tt("table.viewProfile")}
+            ariaLabel={tt("table.viewProfile")}
             title={tt("table.viewProfile")}
           >
             <LuUserRound size={15} />
@@ -195,7 +195,7 @@ export default function EmployeesTable({
               variant="outlined"
               color="warning"
               className="tm-icon-button"
-              aria-label={tt("table.editEmployee")}
+              ariaLabel={tt("table.editEmployee")}
               title={tt("table.editEmployee")}
             >
               <LuPencil size={15} />

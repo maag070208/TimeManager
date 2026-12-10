@@ -3,7 +3,7 @@ import type { IconType } from "react-icons";
 import { LuCalendarClock, LuFileChartColumn, LuFingerprint, LuTimer } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { ITFlex, ITText } from "@axzydev/axzy_ui_system";
-import logoForDarkBg from "@shared/assets/brand/checklab-logo-for-dark-bg.svg";
+import { BrandLogo } from "@shared/ui/brand-logo";
 import type { PublicBranding } from "@entities/user";
 import "./login.css";
 
@@ -57,11 +57,9 @@ export default function LoginBrandPanel({ branding }: { branding: PublicBranding
             </div>
           </div>
         ) : (
-          <img
-            src={logoForDarkBg}
-            alt={tt("login.brand.logoAlt")}
-            style={{ height: 68, width: "auto" }}
-          />
+          <span role="img" aria-label={tt("login.brand.logoAlt")}>
+            <BrandLogo tone="dark" size={52} />
+          </span>
         )}
         <ITText className="login-on-brand-muted mt-3 block pl-0.5 text-[9.5px] font-bold uppercase tracking-[0.18em]">
           {tt("login.brand.eyebrow")}

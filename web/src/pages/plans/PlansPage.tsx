@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ITAlert, ITButton, ITStack, ITText } from "@axzydev/axzy_ui_system";
 import { ITPage } from "@shared/ui/page";
 import { LuBadgeDollarSign, LuCircleCheck, LuCirclePause, LuLayers, LuPlus } from "react-icons/lu";
@@ -24,7 +24,10 @@ export default function PlansPage() {
   const goBack = useGoBack();
   const fx = usePlansConsole();
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
-  const rows = (fx.plans ?? []).filter((plan) => filter === "all" || (filter === "active" ? plan.active : !plan.active));
+  const rows = useMemo(
+    () => (fx.plans ?? []).filter((plan) => filter === "all" || (filter === "active" ? plan.active : !plan.active)),
+    [fx.plans, filter]
+  );
 
   const newPlan = fx.canManage ? (
     <ITButton variant="filled" color="primary" onClick={fx.openCreate}>

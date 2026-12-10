@@ -81,5 +81,101 @@
     "total": "Total",
     "active": "Activos",
     "inactive": "Inactivos"
+  },
+  "client": {
+    "title": "Catálogos",
+    "description": "Datos maestros del cliente. Aquí se agregan, editan y dan de baja.",
+    "add": "Agregar",
+    "history": "Dar de baja un registro no borra su historial: lo que ya lo usa (solicitudes, expedientes, nómina) lo conserva.",
+    "plural": {
+      "leave": "Tipos de permiso",
+      "documents": "Tipos de documento",
+      "departments": "Departamentos",
+      "positions": "Puestos"
+    },
+    "singular": {
+      "leave": "Tipo de permiso",
+      "documents": "Tipo de documento",
+      "departments": "Departamento",
+      "positions": "Puesto"
+    },
+    "tabs": {
+      "leave": "Permisos ({{count}})",
+      "documents": "Documentos ({{count}})",
+      "departments": "Departamentos ({{count}})",
+      "positions": "Puestos ({{count}})"
+    },
+    "captions": {
+      "leave": "configurados",
+      "documents": "del expediente",
+      "departments": "del cliente",
+      "positions": "con su salario diario"
+    },
+    "help": {
+      "leave": "Tipos que el personal puede solicitar. Con goce paga el día; sin goce no.",
+      "documents": "Documentos que el expediente puede solicitar. Los obligatorios marcan faltantes.",
+      "departments": "Departamentos usados en personas, filtros y reportes.",
+      "positions": "Puestos del personal. Se eligen en la ficha de cada persona; el salario diario (opcional) es el que usa la pre-nómina."
+    },
+    "cols": {
+      "name": "Nombre",
+      "key": "Clave",
+      "paid": "Goce de sueldo",
+      "status": "Estado",
+      "required": "Obligatorio",
+      "people": "Personas",
+      "position": "Puesto",
+      "salary": "Salario diario",
+      "actions": "Acciones"
+    },
+    "values": {
+      "paid": "Con goce",
+      "unpaid": "Sin goce",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "required": "Obligatorio",
+      "optional": "Opcional",
+      "noSalary": "Sin salario"
+    },
+    "actions": {
+      "edit": "Editar",
+      "remove": "Dar de baja",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…"
+    },
+    "dialog": {
+      "editTitle": "Editar {{what}}",
+      "addTitle": "Agregar {{what}}",
+      "subtitle": "Los cambios aplican a todo el cliente.",
+      "key": "Clave",
+      "keyPlaceholder": "EJ. PERMISO_ESPECIAL",
+      "name": "Nombre",
+      "paid": "Goce de sueldo",
+      "required": "Obligatorio",
+      "salary": "Salario diario (MXN)",
+      "salaryPlaceholder": "Opcional"
+    },
+    "remove": {
+      "title": "Dar de baja del catálogo",
+      "message": "El registro dejará de estar disponible para nuevos movimientos. Si es un puesto, se quitará a las personas que lo tienen. El historial y los datos existentes se conservan.",
+      "confirm": "Dar de baja"
+    },
+    "toast": {
+      "leaveUpdated": "Tipo de permiso actualizado.",
+      "leaveAdded": "Tipo de permiso agregado.",
+      "documentUpdated": "Tipo de documento actualizado.",
+      "documentAdded": "Tipo de documento agregado.",
+      "departmentUpdated": "Departamento actualizado.",
+      "departmentAdded": "Departamento agregado.",
+      "positionUpdated": "Puesto actualizado.",
+      "positionAdded": "Puesto agregado.",
+      "removed": "Registro dado de baja. El historial se conserva."
+    },
+    "errors": {
+      "load": "No se pudieron cargar los catálogos.",
+      "save": "No se pudo guardar el catálogo.",
+      "remove": "No se pudo dar de baja."
+    }
   }
 }

@@ -257,7 +257,7 @@ export default function TimeClockEmployeesTab({ fx, onSeeReport }: Props) {
                     color="primary"
                     size="sm"
                     className="tm-icon-button"
-                    aria-label={r.link ? t("employees.actions.change") : t("employees.actions.linkEmployee")}
+                    ariaLabel={r.link ? t("employees.actions.change") : t("employees.actions.linkEmployee")}
                     title={r.link ? t("employees.actions.change") : t("employees.actions.linkEmployee")}
                     disabled={ocupada}
                     onClick={() => openLink(r)}
@@ -270,7 +270,7 @@ export default function TimeClockEmployeesTab({ fx, onSeeReport }: Props) {
                       color="danger"
                       size="sm"
                       className="tm-icon-button"
-                      aria-label={t("employees.actions.unlinkEmployee")}
+                      ariaLabel={t("employees.actions.unlinkEmployee")}
                       title={t("employees.actions.unlinkEmployee")}
                       disabled={ocupada}
                       onClick={() => void unlinkEmployee(r)}

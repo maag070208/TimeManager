@@ -31,12 +31,13 @@ export default function TabBar<T extends string>({ items, value, onChange, size 
 
   if (bento) {
     return (
-      <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div data-tour="tabs" className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => {
           const active = item.id === value;
           return (
             <button
               key={item.id}
+              data-tour={`tab-${item.id}`}
               type="button"
               onClick={() => onChange(item.id)}
               aria-pressed={active}
@@ -71,12 +72,13 @@ export default function TabBar<T extends string>({ items, value, onChange, size 
   }
 
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div data-tour="tabs" className="flex gap-1 overflow-x-auto border-b border-slate-200">
       {items.map((item) => {
         const active = item.id === value;
         return (
           <button
             key={item.id}
+            data-tour={`tab-${item.id}`}
             type="button"
             onClick={() => onChange(item.id)}
             className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 !bg-transparent font-bold transition ${

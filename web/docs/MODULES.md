@@ -219,6 +219,31 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 - Carga: `ITPage loading` para página completa, `ContentSkeleton` para bloques.
 - PDF: diseño de la web sobre blanco, desde `shared/pdf`. `PdfLetterhead` (logo, cliente, título, subtítulo con el periodo y línea con el color del cliente), `PdfKpis` (tarjetas con franja de tono `info`/`success`/`warning`/`danger`/`neutral`), `PdfFooter` y `pdfTheme` (tabla de encabezado claro, insignias). Nada de bandas oscuras propias en cada reporte.
 - Sin comentarios en código salvo casos no obvios.
+- Ayuda de Tic (`features/help/help-assistant`): botón flotante en todas las
+  pantallas privadas con sugerencias de la pantalla actual, recorrido guiado
+  (`shared/ui/guided-tour`) y preguntas frecuentes con buscador (estas solo con
+  `users.view`). El contenido está en el namespace i18n `help` (`pages` por ruta,
+  `faqs`); la ruta registrada más larga gana. Los pasos del recorrido señalan
+  elementos con `data-tour`: `kpis`, `tabs` y `table` vienen de los componentes
+  compartidos; `assign-panes`, `agreements-topics` y `help` están puestos a mano.
+  Guías de tareas (`guides`, 44 en todas las pantallas del menú; lista y estado
+  en `docs/AYUDA_TIC.md`). Se muestran según los permisos de cada persona
+  (`permission` de la guía) y primero las de la pantalla más cercana a la ruta: un
+  paso con `click` espera el clic de la persona en lo señalado y avanza solo; los
+  pasos sin `click` (escribir en un campo) avanzan con «Siguiente». Un paso señala
+  por `target` (`data-tour`), `selector` CSS o `label` (texto del botón). La
+  tarjeta de Tic no cuenta como clic fuera, así que no cierra el diálogo abierto.
+  Cada tarjeta KPI lleva `data-tour="kpi-<id>"` y cada pestaña `tab-<id>`.
+  Si una guía deja de funcionar al cambiar un botón, revisa su `label`/`selector`;
+  `helpGuides.screens.test.ts` falla si un paso apunta a un texto, `name` o
+  `data-tour` que ya no existe. El contenido deja espacio abajo (`!pb-24`) para
+  que el botón de Tic no tape la última fila.
+- `ITButton` no pasa `aria-label` al botón: usa la prop `ariaLabel`.
+  No usa IA ni sale del navegador.
+- Logo de CheckLab en la app y el login: `shared/ui/brand-logo` (símbolo + nombre
+  escrito, siempre «CheckLab»; los SVG con wordmark dicen «Checklab»).
+- Nombres capturados todo en mayúsculas se muestran con `displayName`
+  (`shared/lib/displayName`); el dato guardado no cambia.
 
 ## Landing pública (`/#/landing`)
 

@@ -156,20 +156,20 @@ export default function TeleworkAdminPage() {
             <div className="lg:col-span-12">
               <BentoKpiGrid
                 items={[
-                  { id: "people", label: "Teletrabajadores", value: registrations.filter((row) => row.status === "ACTIVE").length, caption: "activos", icon: <LuUsersRound size={14} />, tone: "success" },
-                  { id: "checklists", label: "Checklists", value: checklists.length, caption: "recibidos", icon: <LuClipboardCheck size={14} />, tone: "info" },
-                  { id: "contacts", label: "Comunicaciones", value: contacts.length, caption: "fuera de jornada", icon: <LuMessageSquare size={14} />, tone: "warning" },
-                  { id: "version", label: "Política", value: `v${policy?.policyVersion ?? 1}`, caption: `aviso v${policy?.privacyNoticeVersion ?? 1}`, icon: <LuBriefcaseBusiness size={14} /> },
+                  { id: "people", label: t("admin.kpi.people"), value: registrations.filter((row) => row.status === "ACTIVE").length, caption: t("admin.kpi.peopleCaption"), icon: <LuUsersRound size={14} />, tone: "success" },
+                  { id: "checklists", label: t("admin.kpi.checklists"), value: checklists.length, caption: t("admin.kpi.checklistsCaption"), icon: <LuClipboardCheck size={14} />, tone: "info" },
+                  { id: "contacts", label: t("admin.kpi.contacts"), value: contacts.length, caption: t("admin.kpi.contactsCaption"), icon: <LuMessageSquare size={14} />, tone: "warning" },
+                  { id: "version", label: t("admin.kpi.policy"), value: `v${policy?.policyVersion ?? 1}`, caption: t("admin.kpi.policyCaption", { version: policy?.privacyNoticeVersion ?? 1 }), icon: <LuBriefcaseBusiness size={14} /> },
                 ]}
               />
             </div>
 
             <TabBar
               items={[
-                { id: "policy", label: "Política y avisos", icon: <LuBriefcaseBusiness size={12} /> },
-                { id: "people", label: `Teletrabajadores (${registrations.filter((row) => row.status === "ACTIVE").length})`, icon: <LuUsersRound size={12} /> },
-                { id: "checklists", label: `Checklists (${checklists.length})`, icon: <LuClipboardCheck size={12} /> },
-                { id: "contacts", label: `Comunicaciones (${contacts.length})`, icon: <LuMessageSquare size={12} /> },
+                { id: "policy", label: t("admin.tabs.policy"), icon: <LuBriefcaseBusiness size={12} /> },
+                { id: "people", label: t("admin.tabs.people", { count: registrations.filter((row) => row.status === "ACTIVE").length }), icon: <LuUsersRound size={12} /> },
+                { id: "checklists", label: t("admin.tabs.checklists", { count: checklists.length }), icon: <LuClipboardCheck size={12} /> },
+                { id: "contacts", label: t("admin.tabs.contacts", { count: contacts.length }), icon: <LuMessageSquare size={12} /> },
               ]}
               value={tab}
               onChange={(value) => setTab(value as typeof tab)}
@@ -180,7 +180,7 @@ export default function TeleworkAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ITText className="font-bold">{t("admin.policyTitle")}</ITText>
-                    <HelpTip text="Textos que el trabajador acepta con versión. Al guardar sube la versión y debe aceptarlos de nuevo." />
+                    <HelpTip text={t("admin.policyHelp")} />
                   </div>
                   <ITButton variant="outlined" color="primary" size="sm" className="tm-row-button" onClick={() => setPolicyOpen(true)}>
                     <LuPencil size={13} className="mr-1" /> Editar política
@@ -199,7 +199,7 @@ export default function TeleworkAdminPage() {
                   ].map((item) => (
                     <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                       <ITText className="block !text-[11px] font-semibold uppercase tracking-wide text-slate-500">{item.label}</ITText>
-                      <ITText className="mt-1 line-clamp-5 block !text-[12.5px] text-slate-700">{item.text || "Sin definir. Usa Editar política para capturarlo."}</ITText>
+                      <ITText className="mt-1 line-clamp-5 block !text-[12.5px] text-slate-700">{item.text || t("admin.undefinedText")}</ITText>
                     </div>
                   ))}
                 </div>
@@ -211,7 +211,7 @@ export default function TeleworkAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ITText className="font-bold">{t("admin.registrationsTitle")}</ITText>
-                    <HelpTip text="Alta del teletrabajador con modo y domicilio. La baja conserva historial." />
+                    <HelpTip text={t("admin.peopleHelp")} />
                   </div>
                   <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" onClick={() => setRegisterOpen(true)}>
                     <LuPlus size={13} className="mr-1" /> Nuevo
@@ -219,7 +219,7 @@ export default function TeleworkAdminPage() {
                 </div>
                 {registrations.length === 0 ? (
                   <div className="mt-3">
-                    <TicState kind="empty" size="sm" title="Sin teletrabajadores" description="Registra al primero con su modalidad y domicilio." />
+                    <TicState kind="empty" size="sm" title={t("admin.empty.peopleTitle")} description={t("admin.empty.peopleText")} />
                   </div>
                 ) : (
                   <div className="mt-3 flex flex-col gap-2">
@@ -247,10 +247,10 @@ export default function TeleworkAdminPage() {
               <ITCard className="tm-hero-card tm-hero-card--amber" contentClassName="!p-5">
                 <div className="flex items-center gap-2">
                   <ITText className="font-bold">{t("admin.checklistsTitle")}</ITText>
-                  <HelpTip text="Checklist del lugar de trabajo; el inicial se levanta al registrar y el periódico se repite." />
+                  <HelpTip text={t("admin.checklistsHelp")} />
                 </div>
                 {checklists.length === 0 ? (
-                  <div className="mt-2"><TicState kind="empty" size="sm" title="Sin checklists" description="Se reciben cuando el trabajador contesta el checklist inicial o periódico." /></div>
+                  <div className="mt-2"><TicState kind="empty" size="sm" title={t("admin.empty.checklistsTitle")} description={t("admin.empty.checklistsText")} /></div>
                 ) : (
                   <div className="mt-3 flex flex-col gap-2">
                     {checklists.slice(0, 10).map((checklist) => (
@@ -270,7 +270,7 @@ export default function TeleworkAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ITText className="font-bold">{t("admin.contactsTitle")}</ITText>
-                    <HelpTip text="Derecho a la desconexión: registra cada contacto con motivo y canal; queda auditado." />
+                    <HelpTip text={t("admin.contactsHelp")} />
                   </div>
                   <ITButton variant="outlined" color="primary" size="sm" className="tm-row-button" onClick={() => setContactOpen(true)}>
                     <LuPlus size={13} className="mr-1" /> Registrar
@@ -278,7 +278,7 @@ export default function TeleworkAdminPage() {
                 </div>
                 <ITText muted className="mt-1 block !text-[11.5px]">{t("admin.contactsHint")}</ITText>
                 {contacts.length === 0 ? (
-                  <div className="mt-2"><TicState kind="empty" size="sm" title="Sin comunicaciones" description="No hay contactos fuera de jornada registrados." /></div>
+                  <div className="mt-2"><TicState kind="empty" size="sm" title={t("admin.empty.contactsTitle")} description={t("admin.empty.contactsText")} /></div>
                 ) : (
                   <div className="mt-3 flex flex-col gap-2">
                     {contacts.slice(0, 10).map((contact) => (
@@ -301,7 +301,7 @@ export default function TeleworkAdminPage() {
                 <ITTextarea name="returnToOfficePolicy" label={t("telework.returnTitle")} value={policyForm.returnToOfficePolicy} onChange={(value) => setPolicyForm((form) => ({ ...form, returnToOfficePolicy: value }))} rows={4} />
                 <ITTextarea name="privacyNotice" label={t("telework.privacyTitle")} value={policyForm.privacyNotice} onChange={(value) => setPolicyForm((form) => ({ ...form, privacyNotice: value }))} rows={6} />
                 <div className="flex justify-end gap-2">
-                  <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setPolicyOpen(false)}>Cancelar</ITButton>
+                  <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setPolicyOpen(false)}>{t("cancel")}</ITButton>
                   <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={busy} onClick={() => void run(async () => { await nomApi.updateTeleworkPolicy(policyForm); setPolicyOpen(false); })}>{t("admin.savePolicy")}</ITButton>
                 </div>
               </div>
@@ -313,7 +313,7 @@ export default function TeleworkAdminPage() {
                 <ITSearchSelect name="registrationMode" label={t("admin.mode")} value={newRegistration.mode} onChange={(event) => setNewRegistration((form) => ({ ...form, mode: event.target.value as TeleworkMode }))} options={[{ value: "REMOTO", label: t("telework.mode.REMOTO") }, { value: "HIBRIDO", label: t("telework.mode.HIBRIDO") }, { value: "CAMPO", label: t("telework.mode.CAMPO") }]} />
                 <ITInput name="homeAddress" label={t("admin.homeAddress")} value={newRegistration.homeAddress} onChange={(event) => setNewRegistration((form) => ({ ...form, homeAddress: event.target.value }))} />
                 <div className="flex justify-end gap-2">
-                  <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setRegisterOpen(false)}>Cancelar</ITButton>
+                  <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setRegisterOpen(false)}>{t("cancel")}</ITButton>
                   <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={busy || !newRegistration.userId} onClick={() => void run(async () => { await nomApi.registerTelework({ userId: newRegistration.userId, mode: newRegistration.mode, homeAddress: newRegistration.homeAddress || undefined }); setNewRegistration({ userId: "", mode: "REMOTO", homeAddress: "" }); setRegisterOpen(false); })}>{t("admin.register")}</ITButton>
                 </div>
               </div>
@@ -325,7 +325,7 @@ export default function TeleworkAdminPage() {
                 <ITSearchSelect name="contactChannel" label={t("admin.channel")} value={newContact.channel} onChange={(event) => setNewContact((form) => ({ ...form, channel: event.target.value as typeof form.channel }))} options={[{ value: "CALL", label: t("admin.channels.CALL") }, { value: "MESSAGE", label: t("admin.channels.MESSAGE") }, { value: "EMAIL", label: t("admin.channels.EMAIL") }, { value: "OTHER", label: t("admin.channels.OTHER") }]} />
                 <ITInput name="contactReason" label={t("admin.reason")} value={newContact.reason} onChange={(event) => setNewContact((form) => ({ ...form, reason: event.target.value }))} />
                 <div className="flex justify-end gap-2">
-                  <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setContactOpen(false)}>Cancelar</ITButton>
+                  <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setContactOpen(false)}>{t("cancel")}</ITButton>
                   <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={busy || !newContact.userId || newContact.reason.trim().length < 5} onClick={() => void run(async () => { await nomApi.registerOutOfHoursContact({ userId: newContact.userId, channel: newContact.channel, reason: newContact.reason.trim() }); setNewContact({ userId: "", channel: "CALL", reason: "" }); setContactOpen(false); })}>{t("admin.registerContact")}</ITButton>
                 </div>
               </div>

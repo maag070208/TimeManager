@@ -20,8 +20,10 @@ import catalogEn from "./locales/en/catalog.json";
 import rolesEn from "./locales/en/roles.json";
 import plansEn from "./locales/en/plans.json";
 import ticEn from "./locales/en/tic.json";
+import helpEn from "./locales/en/help.json";
 import homeEn from "./locales/en/home.json";
 import nomEn from "./locales/en/nom.json";
+import payrollEn from "./locales/en/payroll.json";
 
 import accessReportEs from "./locales/es/access-report.json";
 import timeClockEs from "./locales/es/time-clock.json";
@@ -42,8 +44,10 @@ import catalogEs from "./locales/es/catalog.json";
 import rolesEs from "./locales/es/roles.json";
 import plansEs from "./locales/es/plans.json";
 import ticEs from "./locales/es/tic.json";
+import helpEs from "./locales/es/help.json";
 import homeEs from "./locales/es/home.json";
 import nomEs from "./locales/es/nom.json";
+import payrollEs from "./locales/es/payroll.json";
 
 export const defaultNS = "common" as const;
 
@@ -70,8 +74,10 @@ export const NS_LIST = [
   "overtime",
   "weekly-attendance",
   "tic",
+  "help",
   "home",
   "nom",
+  "payroll",
 ] as const;
 
 export const resources = {
@@ -95,8 +101,10 @@ export const resources = {
     overtime: overtimeEn,
     "weekly-attendance": weeklyAttendanceEn,
     tic: ticEn,
+    help: helpEn,
     home: homeEn,
     nom: nomEn,
+    payroll: payrollEn,
   },
   es: {
     common: commonEs,
@@ -118,8 +126,10 @@ export const resources = {
     overtime: overtimeEs,
     "weekly-attendance": weeklyAttendanceEs,
     tic: ticEs,
+    help: helpEs,
     home: homeEs,
     nom: nomEs,
+    payroll: payrollEs,
   },
 } as const;
 

@@ -49,8 +49,8 @@ export default function PlansTable({ rows, canManage, onEdit, onToggleStatus }: 
         <div className="flex justify-end gap-1.5">
           {canManage && (
             <>
-              <ITButton variant="outlined" color="primary" className="tm-icon-button" aria-label={t("actions.edit")} title={t("actions.edit")} onClick={() => onEdit(row)}><LuPencil size={14} /></ITButton>
-              <ITButton variant="outlined" color={row.active ? "warning" : "success"} className="tm-icon-button" aria-label={t(row.active ? "actions.deactivate" : "actions.activate")} title={t(row.active ? "actions.deactivate" : "actions.activate")} onClick={() => onToggleStatus(row)}>{row.active ? <LuPowerOff size={14} /> : <LuPower size={14} />}</ITButton>
+              <ITButton variant="outlined" color="primary" className="tm-icon-button" ariaLabel={t("actions.edit")} title={t("actions.edit")} onClick={() => onEdit(row)}><LuPencil size={14} /></ITButton>
+              <ITButton variant="outlined" color={row.active ? "warning" : "success"} className="tm-icon-button" ariaLabel={t(row.active ? "actions.deactivate" : "actions.activate")} title={t(row.active ? "actions.deactivate" : "actions.activate")} onClick={() => onToggleStatus(row)}>{row.active ? <LuPowerOff size={14} /> : <LuPower size={14} />}</ITButton>
             </>
           )}
         </div>
@@ -74,6 +74,7 @@ export default function PlansTable({ rows, canManage, onEdit, onToggleStatus }: 
       virtualizedMaxHeight={400}
       rowHeight={50}
       columns={columns as unknown as Column<Record<string, unknown>>[]}
+      refreshOn={rows}
       fetchData={fetchData as never}
       onRowClick={(row) => onEdit(row as unknown as Plan)}
     />

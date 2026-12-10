@@ -19,7 +19,8 @@ import { isPathInDisabledModule } from "@shared/lib/tenant-modules";
 import type { TrailState } from "@shared/lib/breadcrumb-trail";
 import { setTenantBrand } from "@shared/lib/tenantBrand";
 import { setDefaultTimeZone } from "@shared/utils/dates";
-import logoUrl from "@shared/assets/brand/checklab-logo-for-light-bg.svg";
+import { BrandLogo } from "@shared/ui/brand-logo";
+import { HelpAssistant } from "@features/help/help-assistant";
 import symbolUrl from "@shared/assets/brand/checklab-symbol-for-light-bg.svg";
 import { AboutDialog } from "@features/about/app-versions";
 
@@ -319,11 +320,9 @@ export default function PrivateRoutes() {
   const topBar = {
     variant: "bento" as const,
     logo: (
-      <img
-        src={logoUrl}
-        alt="CheckLab"
-        className="h-12 w-auto object-contain"
-      />
+      <span role="img" aria-label="CheckLab">
+        <BrandLogo size={30} />
+      </span>
     ),
     children: <TenantSwitcher />,
     userMenu: user
@@ -356,12 +355,13 @@ export default function PrivateRoutes() {
 
   return (
     <>
-      <ITLayout className="bg-white" topBar={topBar} sidebar={sidebar} sidebarFullHeight contentClassName="max-w-screen! m-0! !px-2 bg-white">
+      <ITLayout className="bg-white" topBar={topBar} sidebar={sidebar} sidebarFullHeight contentClassName="max-w-screen! m-0! !px-2 !pb-24 bg-white">
         <Suspense fallback={<ITPage loading><div /></ITPage>}>
           <Outlet />
         </Suspense>
       </ITLayout>
       <AboutDialog isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <HelpAssistant />
       {toast && (
         <ITToast
           message={toast}

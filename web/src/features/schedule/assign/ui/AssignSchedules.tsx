@@ -12,8 +12,8 @@ import {
   ITText,
   ITToast,
 } from "@axzydev/axzy_ui_system";
-import { FaArrowLeft, FaArrowRight, FaPlus } from "react-icons/fa";
-import { LuArrowLeftRight } from "react-icons/lu";
+import { displayName } from "@shared/lib/displayName";
+import { LuArrowLeftRight, LuCalendarCheck, LuCalendarX, LuUsers } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { usersApi, type User } from "@entities/user";
 import { useDepartmentOptions } from "@entities/department";
@@ -242,7 +242,7 @@ export default function AssignSchedules() {
                 <ITCheckbox name={`assign-${side}-${row.id}`} checked={selected.has(row.id)} onChange={() => toggle(selected, setSelected, row.id)} />
                 <ProfileAvatar name={row.name} size="sm" />
                 <ITFlex direction="column" gap={0} className="min-w-0 flex-1">
-                  <ITText className="truncate !text-[12.5px] font-semibold">{row.name}</ITText>
+                  <ITText className="truncate !text-[12.5px] font-semibold">{displayName(row.name)}</ITText>
                   <ITFlex align="center" gap={1} wrap="wrap">
                     <ITText muted className="truncate !text-[11px]">{personMeta(row.employeeNumber, row.jobTitle, row.department ?? undefined) || "—"}</ITText>
                     {side === "right" && row.currentSchedule && (
@@ -289,16 +289,18 @@ export default function AssignSchedules() {
 
       <BentoKpiGrid
         items={[
-          { id: "assigned", label: "En este horario", value: assigned.length, caption: currentSchedule?.name ?? "—", icon: <FaArrowLeft size={14} />, tone: "success" },
-          { id: "pending", label: "Sin este horario", value: availableRows.length, caption: "con estos filtros", icon: <FaArrowRight size={14} />, tone: "warning" },
-          { id: "people", label: "Personal", value: employees.length, caption: "en el filtro", icon: <FaPlus size={14} />, tone: "info" },
+          { id: "assigned", label: "En este horario", value: assigned.length, caption: currentSchedule?.name ?? "—", icon: <LuCalendarCheck size={14} />, tone: "success" },
+          { id: "pending", label: "Sin este horario", value: availableRows.length, caption: "con estos filtros", icon: <LuCalendarX size={14} />, tone: "warning" },
+          { id: "people", label: "Personal", value: employees.length, caption: "en el filtro", icon: <LuUsers size={14} />, tone: "info" },
         ]}
       />
 
       <ITCard contentClassName="!p-4">
         <ITFlex wrap="wrap" align="end" gap={3}>
           <ITFlex className="min-w-[220px] flex-1">
-            <ITSearchSelect name="schedule" label={t("assign.schedule")} options={scheduleOptions} value={scheduleId} onChange={(v) => setScheduleId(String(v))} className="w-full min-w-0" />
+            <div data-tour="assign-schedule" className="w-full min-w-0">
+              <ITSearchSelect name="schedule" label={t("assign.schedule")} options={scheduleOptions} value={scheduleId} onChange={(v) => setScheduleId(String(v))} className="w-full min-w-0" />
+            </div>
           </ITFlex>
           <ITFlex className="min-w-[180px] flex-1">
             <ITSearchSelect name="department" label={t("assign.department")} options={departmentOptions} value={departmentId} onChange={(value) => { setDepartmentId(String(value)); setToAssign(new Set()); setToRemove(new Set()); }} className="w-full min-w-0" />
@@ -310,7 +312,7 @@ export default function AssignSchedules() {
         </ITFlex>
       </ITCard>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div data-tour="assign-panes" className="grid items-start gap-4 lg:grid-cols-2">
         {pane("Con este horario", assigned.length, assignedRows, toRemove, setToRemove, "left")}
 
         {pane("Sin este horario", availableRows.length, availableRows, toAssign, setToAssign, "right")}

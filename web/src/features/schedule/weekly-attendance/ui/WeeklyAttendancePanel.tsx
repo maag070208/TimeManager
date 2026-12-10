@@ -32,6 +32,10 @@ const shortMonth = (date: Date): string =>
   date.toLocaleDateString(dateLocale(), { month: "short" }).replace(/\./g, "");
 
 /** "2 – 8 nov" (mismo mes) o "29 oct – 4 nov" (mes distinto). */
+const moneyShort = (value: number | null | undefined): string =>
+  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(
+    typeof value === "number" && Number.isFinite(value) ? value : 0,
+  );
 const money = (value: number | null | undefined): string =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 2 }).format(
     typeof value === "number" && Number.isFinite(value) ? value : 0,
@@ -207,7 +211,7 @@ export default function WeeklyAttendancePanel({ fx }: { fx: UseWeeklyAttendance 
                 id: "cost",
                 label: "Costo de plantilla",
                 value: money(summary.dailySalaryTotal),
-                caption: `Semana: ${money(summary.weeklySalaryCost)} · ${summary.withSalary ?? 0} con salario`,
+                caption: `al día · ${moneyShort(summary.weeklySalaryCost)} a la semana`,
                 icon: <LuWallet size={14} />,
                 tone: "info",
               },

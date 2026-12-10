@@ -106,7 +106,7 @@ export const MyPunchesCard = ({ className, tr, fx, labels: PUNCH_LABEL }: Props)
                               size="sm"
                               className="!h-7 !min-h-7 !w-7 !border-0 !bg-slate-100 !p-0 !text-slate-500"
                               title="Ver ubicación en el mapa"
-                              aria-label="Ver ubicación en el mapa"
+                              ariaLabel="Ver ubicación en el mapa"
                               onClick={() => setMapPunch(row)}
                             >
                               <LuMapPin size={12} />

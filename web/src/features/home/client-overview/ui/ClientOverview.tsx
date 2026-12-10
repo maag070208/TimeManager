@@ -222,7 +222,7 @@ export default function ClientOverview() {
                       {!step.done && <ITText className="block !text-[10.5px] text-slate-500">{tr(`client.onboarding.${step.id}Hint`, { count: step.hintCount })}</ITText>}
                     </div>
                     {!step.done && (
-                      <ITButton variant="outlined" color="primary" size="sm" className="tm-icon-button" aria-label={`${t("client.onboarding.go")}: ${tr(`client.onboarding.${step.id}`)}`} title={`${t("client.onboarding.go")}: ${tr(`client.onboarding.${step.id}`)}`} onClick={() => navigate(step.to)}>
+                      <ITButton variant="outlined" color="primary" size="sm" className="tm-icon-button" ariaLabel={`${t("client.onboarding.go")}: ${tr(`client.onboarding.${step.id}`)}`} title={`${t("client.onboarding.go")}: ${tr(`client.onboarding.${step.id}`)}`} onClick={() => navigate(step.to)}>
                         <LuArrowRight size={13} />
                       </ITButton>
                     )}

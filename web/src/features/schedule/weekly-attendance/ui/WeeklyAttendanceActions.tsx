@@ -130,7 +130,7 @@ export default function WeeklyAttendanceActions({
               >
                 <ITFlex align="center" gap={1}>
                   <LuShieldCheck size={13} />
-                  <ITText as="span" className={`text-[11px] font-semibold ${allReviewed ? "!text-slate-900" : "!text-slate-400"}`}>
+                  <ITText as="span" className={`text-[11px] font-semibold ${allReviewed ? "!text-slate-900" : "!text-slate-600"}`}>
                     {t("actionsBar.close")}
                   </ITText>
                 </ITFlex>

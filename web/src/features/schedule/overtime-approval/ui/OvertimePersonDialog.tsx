@@ -38,7 +38,7 @@ export default function OvertimePersonDialog({ fx }: { fx: UseOvertimeApproval }
       const item = [{ userId: d.userId, date: d.date }];
       return (
         <ITFlex align="center" gap={2} justify="end">
-          <ITButton variant="outlined" color="danger" size="sm" title={t("actions.reject")} aria-label={t("actions.reject")} disabled={fx.saving} onClick={() => fx.startReject(item)}>
+          <ITButton variant="outlined" color="danger" size="sm" title={t("actions.reject")} ariaLabel={t("actions.reject")} disabled={fx.saving} onClick={() => fx.startReject(item)}>
             <FaTimes size={11} />
           </ITButton>
           <ITButton variant="filled" color="success" size="sm" disabled={fx.saving} onClick={() => void fx.approveDays(item)}>

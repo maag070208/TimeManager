@@ -101,6 +101,7 @@ export default function TimeClockCameraView({ clockSerial }: { clockSerial: stri
 
       <DataTable showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50}
         columns={columns as unknown as Column<Record<string, unknown>>[]}
+        refreshOn={camera}
         fetchData={fetchData as never}
       />
       {camera.streams.length === 0 && (

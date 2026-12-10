@@ -42,6 +42,8 @@ export interface SelectedTenant {
   /** Canales de checada del cliente elegido (los define la plataforma). */
   punchChannels?: PunchChannel[];
   timezone?: string;
+  /** Primer día de la semana del cliente (0=domingo … 6=sábado). */
+  weekStartDay?: number;
 }
 
 const STORAGE_KEY = "tm_selected_tenant_v1";

@@ -137,7 +137,7 @@ export default function EmployeesListPage() {
             rowActions={
               canEditAccounts
                 ? (u) => (
-                    <ITButton variant="outlined" color="secondary" className="tm-icon-button" aria-label={tt("users:access.button")} title={tt("users:access.button")} onClick={() => openAccount(u)}>
+                    <ITButton variant="outlined" color="secondary" className="tm-icon-button" ariaLabel={tt("users:access.button")} title={tt("users:access.button")} onClick={() => openAccount(u)}>
                       <LuKeyRound size={15} />
                     </ITButton>
                   )

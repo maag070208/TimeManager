@@ -81,5 +81,101 @@
     "total": "Total",
     "active": "Active",
     "inactive": "Inactive"
+  },
+  "client": {
+    "title": "Catalogs",
+    "description": "Your company's master data. Add, edit and deactivate here.",
+    "add": "Add",
+    "history": "Deactivating a record doesn't erase its history: whatever already uses it (requests, records, payroll) keeps it.",
+    "plural": {
+      "leave": "Leave types",
+      "documents": "Document types",
+      "departments": "Departments",
+      "positions": "Positions"
+    },
+    "singular": {
+      "leave": "leave type",
+      "documents": "document type",
+      "departments": "department",
+      "positions": "position"
+    },
+    "tabs": {
+      "leave": "Leave ({{count}})",
+      "documents": "Documents ({{count}})",
+      "departments": "Departments ({{count}})",
+      "positions": "Positions ({{count}})"
+    },
+    "captions": {
+      "leave": "configured",
+      "documents": "for HR records",
+      "departments": "in your company",
+      "positions": "with their daily wage"
+    },
+    "help": {
+      "leave": "Types your staff can request. Paid leave pays the day; unpaid doesn't.",
+      "documents": "Documents a record can ask for. Required ones flag what's missing.",
+      "departments": "Departments used for people, filters and reports.",
+      "positions": "Staff positions. Picked on each person's record; the optional daily wage is what pre-payroll uses."
+    },
+    "cols": {
+      "name": "Name",
+      "key": "Key",
+      "paid": "Paid",
+      "status": "Status",
+      "required": "Required",
+      "people": "People",
+      "position": "Position",
+      "salary": "Daily wage",
+      "actions": "Actions"
+    },
+    "values": {
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "active": "Active",
+      "inactive": "Inactive",
+      "required": "Required",
+      "optional": "Optional",
+      "noSalary": "No wage"
+    },
+    "actions": {
+      "edit": "Edit",
+      "remove": "Deactivate",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "dialog": {
+      "editTitle": "Edit {{what}}",
+      "addTitle": "Add {{what}}",
+      "subtitle": "Changes apply to your whole company.",
+      "key": "Key",
+      "keyPlaceholder": "E.G. SPECIAL_LEAVE",
+      "name": "Name",
+      "paid": "Paid",
+      "required": "Required",
+      "salary": "Daily wage (MXN)",
+      "salaryPlaceholder": "Optional"
+    },
+    "remove": {
+      "title": "Deactivate from catalog",
+      "message": "The record will no longer be available for new entries. If it's a position, it will be removed from the people who have it. History and existing data are kept.",
+      "confirm": "Deactivate"
+    },
+    "toast": {
+      "leaveUpdated": "Leave type updated.",
+      "leaveAdded": "Leave type added.",
+      "documentUpdated": "Document type updated.",
+      "documentAdded": "Document type added.",
+      "departmentUpdated": "Department updated.",
+      "departmentAdded": "Department added.",
+      "positionUpdated": "Position updated.",
+      "positionAdded": "Position added.",
+      "removed": "Record deactivated. History is kept."
+    },
+    "errors": {
+      "load": "Couldn't load the catalogs.",
+      "save": "Couldn't save the catalog.",
+      "remove": "Couldn't deactivate."
+    }
   }
 }

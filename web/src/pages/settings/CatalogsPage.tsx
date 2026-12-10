@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DataTable } from "@shared/ui/data-table";
 import { newId } from "@shared/lib/newId";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ITAlert, ITBadget, ITButton, ITCard, ITConfirmDialog, ITDialog, ITFlex, ITInput, ITSearchSelect, ITText, ITToast, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
 import { ITPage } from "@shared/ui/page";
 import { TabBar } from "@shared/ui/tab-bar";
@@ -25,24 +26,12 @@ const salaryOf = (raw: string): number | null | undefined => {
   return value > 0 ? value : undefined;
 };
 
-const CATALOG_LABEL: Record<CatalogKey, string> = {
-  leave: "Tipos de permiso",
-  documents: "Tipos de documento",
-  departments: "Departamentos",
-  positions: "Puestos",
-};
-const CATALOG_SINGULAR: Record<CatalogKey, string> = {
-  leave: "Tipo de permiso",
-  documents: "Tipo de documento",
-  departments: "Departamento",
-  positions: "Puesto",
-};
-
 interface EditTarget { catalog: CatalogKey; row?: LeaveType | DocumentType | Department | PayrollPosition }
 type CatalogRow = LeaveType & DocumentType & Department & PayrollPosition;
 
 /** Catálogos maestros del cliente, con alta, edición y baja lógica. */
 export default function CatalogsPage() {
+  const { t } = useTranslation("catalog", { keyPrefix: "client" });
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");
   const [tab, setTabState] = useState<CatalogKey>(
@@ -77,9 +66,9 @@ export default function CatalogsPage() {
       setDepartments(nextDepts);
       setPositions(nextPositions);
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudieron cargar los catálogos."));
+      setError(errorMessage(cause, t("errors.load")));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -103,33 +92,33 @@ export default function CatalogsPage() {
       const id = editing.row?.id;
       if (editing.catalog === "leave" && "key" in (editing.row ?? {})) {
         await nomApi.updateType(id!, { name: form.name.trim(), paid: form.paid === "true" });
-        setToast("Tipo de permiso actualizado.");
+        setToast(t("toast.leaveUpdated"));
       } else if (editing.catalog === "leave") {
         await nomApi.createType({ key: form.key || form.name, name: form.name.trim(), paid: form.paid === "true" });
-        setToast("Tipo de permiso agregado.");
+        setToast(t("toast.leaveAdded"));
       } else if (editing.catalog === "documents" && "required" in (editing.row ?? {})) {
         await personalApi.updateDocumentType(id!, { name: form.name.trim(), required: form.required === "true" });
-        setToast("Tipo de documento actualizado.");
+        setToast(t("toast.documentUpdated"));
       } else if (editing.catalog === "documents") {
         await personalApi.createDocumentType(form.name.trim());
-        setToast("Tipo de documento agregado.");
+        setToast(t("toast.documentAdded"));
       } else if (editing.catalog === "departments" && id) {
         await departmentsApi.update(id, { name: form.name.trim() });
-        setToast("Departamento actualizado.");
+        setToast(t("toast.departmentUpdated"));
       } else if (editing.catalog === "departments") {
         await departmentsApi.create({ name: form.name.trim() });
-        setToast("Departamento agregado.");
+        setToast(t("toast.departmentAdded"));
       } else if (editing.catalog === "positions" && id) {
         await payrollApi.updatePosition(id, { name: form.name.trim(), dailySalary: salaryOf(form.dailySalary) });
-        setToast("Puesto actualizado.");
+        setToast(t("toast.positionUpdated"));
       } else if (editing.catalog === "positions") {
         await payrollApi.createPosition({ name: form.name.trim(), dailySalary: salaryOf(form.dailySalary) });
-        setToast("Puesto agregado.");
+        setToast(t("toast.positionAdded"));
       }
       setEditing(null);
       await load();
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo guardar el catálogo."));
+      setError(errorMessage(cause, t("errors.save")));
     } finally {
       setSaving(false);
     }
@@ -144,11 +133,11 @@ export default function CatalogsPage() {
       else if (removing.catalog === "documents") await personalApi.removeDocumentType(id);
       else if (removing.catalog === "departments") await departmentsApi.remove(id);
       else await payrollApi.updatePosition(id, { active: false });
-      setToast("Registro dado de baja. El historial se conserva.");
+      setToast(t("toast.removed"));
       setRemoving(null);
       await load();
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo dar de baja."));
+      setError(errorMessage(cause, t("errors.remove")));
     } finally {
       setSaving(false);
     }
@@ -156,14 +145,14 @@ export default function CatalogsPage() {
 
   const actionsColumn = (catalog: CatalogKey): Column<CatalogRow> => ({
     key: "actions",
-    label: "Acciones",
+    label: t("cols.actions"),
     type: "actions",
     width: 110,
     cellClassName: "whitespace-nowrap",
     actions: (row) => (
       <div className="flex gap-1.5">
-        <RowAction icon={<LuPencil size={14} />} label="Editar" onClick={() => openEdit(catalog, row as unknown as EditTarget["row"])} />
-        <RowAction icon={<LuTrash2 size={14} />} label="Dar de baja" tone="danger" onClick={() => setRemoving({ catalog, row: row as unknown as EditTarget["row"] })} />
+        <RowAction icon={<LuPencil size={14} />} label={t("actions.edit")} onClick={() => openEdit(catalog, row as unknown as EditTarget["row"])} />
+        <RowAction icon={<LuTrash2 size={14} />} label={t("actions.remove")} tone="danger" onClick={() => setRemoving({ catalog, row: row as unknown as EditTarget["row"] })} />
       </div>
     ),
   });
@@ -178,29 +167,29 @@ export default function CatalogsPage() {
   const tableKey = useMemo(() => `${tab}-${newId()}`, [tab, activeRows]);
 
   const leaveColumns: Column<CatalogRow>[] = [
-    { key: "name", label: "Nombre", type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
-    { key: "key", label: "Clave", type: "string", width: 220, render: (row) => <span className="font-mono text-[11.5px] text-slate-500">{row.key}</span> },
-    { key: "paid", label: "Goce de sueldo", type: "string", width: 160, render: (row) => <ITBadget color={row.paid ? "success" : "gray"} size="sm">{row.paid ? "Con goce" : "Sin goce"}</ITBadget> },
-    { key: "active", label: "Estado", type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
+    { key: "name", label: t("cols.name"), type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
+    { key: "key", label: t("cols.key"), type: "string", width: 220, render: (row) => <span className="font-mono text-[11.5px] text-slate-500">{row.key}</span> },
+    { key: "paid", label: t("cols.paid"), type: "string", width: 160, render: (row) => <ITBadget color={row.paid ? "success" : "gray"} size="sm">{row.paid ? t("values.paid") : t("values.unpaid")}</ITBadget> },
+    { key: "active", label: t("cols.status"), type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? t("values.active") : t("values.inactive")}</ITBadget> },
     actionsColumn("leave"),
   ];
   const docColumns: Column<CatalogRow>[] = [
-    { key: "name", label: "Nombre", type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
-    { key: "required", label: "Obligatorio", type: "string", width: 180, render: (row) => <ITBadget color={row.required ? "warning" : "gray"} size="sm">{row.required ? "Obligatorio" : "Opcional"}</ITBadget> },
-    { key: "active", label: "Estado", type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
+    { key: "name", label: t("cols.name"), type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
+    { key: "required", label: t("cols.required"), type: "string", width: 180, render: (row) => <ITBadget color={row.required ? "warning" : "gray"} size="sm">{row.required ? t("values.required") : t("values.optional")}</ITBadget> },
+    { key: "active", label: t("cols.status"), type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? t("values.active") : t("values.inactive")}</ITBadget> },
     actionsColumn("documents"),
   ];
   const deptColumns: Column<CatalogRow>[] = [
-    { key: "name", label: "Nombre", type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
-    { key: "people", label: "Personas", type: "number", width: 140, render: (row) => <span className="tabular-nums text-[12px]">{row._count?.users ?? 0}</span> },
-    { key: "active", label: "Estado", type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
+    { key: "name", label: t("cols.name"), type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
+    { key: "people", label: t("cols.people"), type: "number", width: 140, render: (row) => <span className="tabular-nums text-[12px]">{row._count?.users ?? 0}</span> },
+    { key: "active", label: t("cols.status"), type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? t("values.active") : t("values.inactive")}</ITBadget> },
     actionsColumn("departments"),
   ];
   const positionColumns: Column<CatalogRow>[] = [
-    { key: "name", label: "Puesto", type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
-    { key: "salary", label: "Salario diario", type: "number", width: 160, render: (row) => row.dailySalary != null ? <span className="tabular-nums text-[12px]">${row.dailySalary.toFixed(2)}</span> : <span className="text-[12px] text-slate-400">Sin salario</span> },
-    { key: "people", label: "Personas", type: "number", width: 120, render: (row) => <span className="tabular-nums text-[12px]">{row.employees.length}</span> },
-    { key: "active", label: "Estado", type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
+    { key: "name", label: t("cols.position"), type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
+    { key: "salary", label: t("cols.salary"), type: "number", width: 160, render: (row) => row.dailySalary != null ? <span className="tabular-nums text-[12px]">${row.dailySalary.toFixed(2)}</span> : <span className="text-[12px] text-slate-400">{t("values.noSalary")}</span> },
+    { key: "people", label: t("cols.people"), type: "number", width: 120, render: (row) => <span className="tabular-nums text-[12px]">{row.employees.length}</span> },
+    { key: "active", label: t("cols.status"), type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? t("values.active") : t("values.inactive")}</ITBadget> },
     actionsColumn("positions"),
   ];
 
@@ -211,21 +200,21 @@ export default function CatalogsPage() {
   };
 
   return (
-    <ITPage title="Catálogos" description="Datos maestros del cliente. Aquí se agregan, editan y dan de baja." icon={<LuBookOpen size={20} />}
-      actions={<ITButton variant="filled" color="primary" className="tm-row-button" onClick={openCreate}><LuPlus size={13} className="mr-1" /> Agregar</ITButton>}
+    <ITPage title={t("title")} description={t("description")} icon={<LuBookOpen size={20} />}
+      actions={<ITButton variant="filled" color="primary" className="tm-row-button" onClick={openCreate}><LuPlus size={13} className="mr-1" /> {t("add")}</ITButton>}
     >
       <div className="flex flex-col gap-4 pb-12">
         {error && <ITAlert variant="error" dismissible onDismiss={() => setError(null)}>{error}</ITAlert>}
-        <ITAlert variant="warning" dismissible={false}>
-          Los catálogos afectan solicitudes, expedientes y nómina. Al dar de baja un registro se conserva el historial; no se borran datos históricos.
-        </ITAlert>
+        <ITText muted className="!text-[12px]">
+          {t("history")}
+        </ITText>
 
         <BentoKpiGrid
           items={[
-            { id: "leave", label: "Tipos de permiso", value: leaveTypes.length, caption: "configurados", icon: <LuBookOpen size={14} />, tone: "info" },
-            { id: "documents", label: "Tipos de documento", value: documentTypes.length, caption: "del expediente", icon: <LuFileText size={14} />, tone: "neutral" },
-            { id: "departments", label: "Departamentos", value: departments.length, caption: "del cliente", icon: <LuBuilding2 size={14} />, tone: "success" },
-            { id: "positions", label: "Puestos", value: positions.length, caption: "con su salario diario", icon: <LuBriefcase size={14} />, tone: "warning" },
+            { id: "leave", label: t("plural.leave"), value: leaveTypes.length, caption: t("captions.leave"), icon: <LuBookOpen size={14} />, tone: "info" },
+            { id: "documents", label: t("plural.documents"), value: documentTypes.length, caption: t("captions.documents"), icon: <LuFileText size={14} />, tone: "neutral" },
+            { id: "departments", label: t("plural.departments"), value: departments.length, caption: t("captions.departments"), icon: <LuBuilding2 size={14} />, tone: "success" },
+            { id: "positions", label: t("plural.positions"), value: positions.length, caption: t("captions.positions"), icon: <LuBriefcase size={14} />, tone: "warning" },
           ]}
           activeId={tab}
           onSelect={(id) => {
@@ -236,16 +225,16 @@ export default function CatalogsPage() {
 
         <div ref={tableRef} className="scroll-mt-4" />
         <TabBar items={[
-          { id: "leave", label: `Permisos (${leaveTypes.length})` },
-          { id: "documents", label: `Documentos (${documentTypes.length})` },
-          { id: "departments", label: `Departamentos (${departments.length})` },
-          { id: "positions", label: `Puestos (${positions.length})` },
+          { id: "leave", label: t("tabs.leave", { count: leaveTypes.length }) },
+          { id: "documents", label: t("tabs.documents", { count: documentTypes.length }) },
+          { id: "departments", label: t("tabs.departments", { count: departments.length }) },
+          { id: "positions", label: t("tabs.positions", { count: positions.length }) },
         ]} value={tab} onChange={(id) => setTab(id as CatalogKey)} />
 
         <ITCard className="tm-hero-card tm-hero-card--sky" contentClassName="!p-5">
           <ITFlex align="center" gap={2}>
-            <ITText className="font-bold">{CATALOG_LABEL[tab]}</ITText>
-            <HelpTip text={tab === "leave" ? "Tipos que el personal puede solicitar. Con goce paga el día; sin goce no." : tab === "documents" ? "Documentos que el expediente puede solicitar. Los obligatorios marcan faltantes." : tab === "departments" ? "Departamentos usados en personas, filtros y reportes." : "Puestos del personal. Se eligen en la ficha de cada persona; el salario diario (opcional) es el que usa la pre-nómina."} />
+            <ITText className="font-bold">{t(`plural.${tab}`)}</ITText>
+            <HelpTip text={t(`help.${tab}`)} />
           </ITFlex>
           <div className="mt-3">
             <DataTable
@@ -267,25 +256,25 @@ export default function CatalogsPage() {
       </div>
 
       <ITDialog isOpen={!!editing} onClose={() => setEditing(null)} className="max-w-lg">
-        <DialogHeader icon={<LuBookOpen size={20} />} title={editing?.row ? `Editar ${CATALOG_SINGULAR[editing.catalog]}` : `Agregar ${editing ? CATALOG_SINGULAR[editing.catalog] : ""}`} subtitle="Los cambios aplican a todo el cliente." />
+        <DialogHeader icon={<LuBookOpen size={20} />} title={editing ? t(editing.row ? "dialog.editTitle" : "dialog.addTitle", { what: t(`singular.${editing.catalog}`) }) : ""} subtitle={t("dialog.subtitle")} />
         <div className="flex flex-col gap-3">
           {editing?.catalog === "leave" && !editing.row && (
-            <ITInput name="catalogKey" label="Clave" placeholder="EJ. PERMISO_ESPECIAL" value={form.key} onChange={(event) => setForm((f) => ({ ...f, key: event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") }))} />
+            <ITInput name="catalogKey" label={t("dialog.key")} placeholder={t("dialog.keyPlaceholder")} value={form.key} onChange={(event) => setForm((f) => ({ ...f, key: event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") }))} />
           )}
-          <ITInput name="catalogName" label="Nombre" value={form.name} onChange={(event) => setForm((f) => ({ ...f, name: event.target.value }))} />
+          <ITInput name="catalogName" label={t("dialog.name")} value={form.name} onChange={(event) => setForm((f) => ({ ...f, name: event.target.value }))} />
           {editing?.catalog === "leave" && (
-            <ITSearchSelect name="catalogPaid" label="Goce de sueldo" value={form.paid} onChange={(value) => setForm((f) => ({ ...f, paid: String(value) }))} options={[{ value: "false", label: "Sin goce" }, { value: "true", label: "Con goce" }]} />
+            <ITSearchSelect name="catalogPaid" label={t("dialog.paid")} value={form.paid} onChange={(value) => setForm((f) => ({ ...f, paid: String(value) }))} options={[{ value: "false", label: t("values.unpaid") }, { value: "true", label: t("values.paid") }]} />
           )}
           {editing?.catalog === "documents" && editing.row && (
-            <ITSearchSelect name="catalogRequired" label="Obligatorio" value={form.required} onChange={(value) => setForm((f) => ({ ...f, required: String(value) }))} options={[{ value: "false", label: "Opcional" }, { value: "true", label: "Obligatorio" }]} />
+            <ITSearchSelect name="catalogRequired" label={t("dialog.required")} value={form.required} onChange={(value) => setForm((f) => ({ ...f, required: String(value) }))} options={[{ value: "false", label: t("values.optional") }, { value: "true", label: t("values.required") }]} />
           )}
           {editing?.catalog === "positions" && (
-            <ITInput name="catalogSalary" type="number" label="Salario diario (MXN)" placeholder="Opcional" value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
+            <ITInput name="catalogSalary" type="number" label={t("dialog.salary")} placeholder={t("dialog.salaryPlaceholder")} value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: event.target.value }))} />
           )}
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <ITButton variant="outlined" color="secondary" className="tm-save-button" onClick={() => setEditing(null)} disabled={saving}>Cancelar</ITButton>
-          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3 || (editing?.catalog === "positions" && salaryOf(form.dailySalary) === undefined)}>{saving ? "Guardando…" : "Guardar"}</ITButton>
+          <ITButton variant="outlined" color="secondary" className="tm-save-button" onClick={() => setEditing(null)} disabled={saving}>{t("actions.cancel")}</ITButton>
+          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3 || (editing?.catalog === "positions" && salaryOf(form.dailySalary) === undefined)}>{saving ? t("actions.saving") : t("actions.save")}</ITButton>
         </div>
       </ITDialog>
 
@@ -293,10 +282,10 @@ export default function CatalogsPage() {
         isOpen={!!removing}
         onClose={() => setRemoving(null)}
         onConfirm={() => void remove()}
-        title="Dar de baja del catálogo"
-        message="El registro dejará de estar disponible para nuevos movimientos. Si es un puesto, se quitará a las personas que lo tienen. El historial y los datos existentes se conservan."
-        confirmLabel="Dar de baja"
-        cancelLabel="Cancelar"
+        title={t("remove.title")}
+        message={t("remove.message")}
+        confirmLabel={t("remove.confirm")}
+        cancelLabel={t("actions.cancel")}
         variant="danger"
         loading={saving}
       />

@@ -10,6 +10,7 @@ import type { PayrollIsrBracket, PayrollImssRate, PayrollSettings } from "@entit
 import PayrollPositionsPanel from "@features/payroll/payroll-positions/ui/PayrollPositionsPanel";
 import { TabBar } from "@shared/ui/tab-bar";
 import { errorMessage, UserMessageError } from "@shared/api/errors";
+import { useTranslation } from "react-i18next";
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
@@ -26,6 +27,7 @@ const fromSettings = (settings: PayrollSettings): FormState => ({
 
 /** Configuración fiscal y de prestaciones por cliente; todo es editable. */
 export default function PayrollSettingsPage() {
+  const { t } = useTranslation("payroll", { keyPrefix: "settings" });
   const [tab, setTab] = useState<"positions" | "settings">("positions");
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,8 +40,8 @@ export default function PayrollSettingsPage() {
     payrollApi
       .settings()
       .then((settings) => setForm(fromSettings(settings)))
-      .catch((cause) => setError(errorMessage(cause, "No se pudo cargar la configuración.")));
-  }, []);
+      .catch((cause) => setError(errorMessage(cause, t("errors.load"))));
+  }, [t]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
@@ -55,14 +57,14 @@ export default function PayrollSettingsPage() {
         isrBrackets = JSON.parse(form.isrBracketsText) as PayrollIsrBracket[];
         imssRates = JSON.parse(form.imssRatesText) as PayrollImssRate[];
       } catch {
-        throw new UserMessageError("Las tablas ISR/IMSS deben tener un formato válido.");
+        throw new UserMessageError(t("errors.tables"));
       }
       const { isrBracketsText: _a, imssRatesText: _b, ...settings } = form;
       const saved = await payrollApi.updateSettings({ ...settings, isrBrackets, imssRates });
       setForm(fromSettings(saved));
-      setToast("Configuración de nómina guardada.");
+      setToast(t("saved"));
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo guardar."));
+      setError(errorMessage(cause, t("errors.save")));
     } finally {
       setSaving(false);
     }
@@ -82,13 +84,13 @@ export default function PayrollSettingsPage() {
         })
       );
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo calcular."));
+      setError(errorMessage(cause, t("errors.calculate")));
     }
   };
 
   if (!form) {
     return (
-      <ITPage title="Nómina configurable" icon={<LuWallet size={20} />} maxWidth="7xl">
+      <ITPage title={t("title")} icon={<LuWallet size={20} />} maxWidth="7xl">
         {error ? <ITAlert variant="error">{error}</ITAlert> : <ContentSkeleton />}
       </ITPage>
     );
@@ -100,19 +102,19 @@ export default function PayrollSettingsPage() {
   const doubleCapAmount = hour * 2 * form.overtimeDoubleHoursPerWeek;
   const money = (value: number) => value.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 
-  const field = (key: keyof FormState, label: string) => (
+  const field = (key: keyof FormState) => (
     <ITInput
       name={String(key)}
-      label={label}
+      label={t(`fields.${String(key)}` as never)}
       type="number"
       value={form[key] === null || form[key] === undefined ? "" : String(form[key])}
       onChange={(event) => set(key, (event.target.value === "" ? null : Number(event.target.value)) as FormState[typeof key])}
     />
   );
-  const fieldInt = (key: keyof FormState, label: string) => (
+  const fieldInt = (key: keyof FormState) => (
     <ITInput
       name={String(key)}
-      label={label}
+      label={t(`fields.${String(key)}` as never)}
       type="number"
       value={String(form[key] ?? 0)}
       onChange={(event) => set(key, Number(event.target.value) as FormState[typeof key])}
@@ -123,14 +125,14 @@ export default function PayrollSettingsPage() {
   return (
     <ITPage
       className="min-w-full! max-w-none!"
-      title="Nómina configurable"
-      description="Salario, horas extra, prestaciones, ISR e IMSS por cliente. Cálculo y evidencia dentro de la plataforma; sin CFDI ni presentación externa."
+      title={t("title")}
+      description={t("description")}
       icon={<LuWallet size={20} />}
       actions={
         <div className="lg:hidden">
           <ITButton variant="filled" color="primary" onClick={() => void save()} disabled={saving} className="tm-save-button text-[12.5px] font-semibold shadow-none">
             <LuSave size={14} className="mr-1.5" />
-            {saving ? "Guardando…" : "Guardar configuración"}
+            {saving ? t("saving") : t("save")}
           </ITButton>
         </div>
       }
@@ -138,8 +140,8 @@ export default function PayrollSettingsPage() {
       <div className="mb-4">
         <TabBar
           items={[
-            { id: "positions", label: "Puestos" },
-            { id: "settings", label: "Configuración general" },
+            { id: "positions", label: t("tabs.positions") },
+            { id: "settings", label: t("tabs.settings") },
           ]}
           value={tab}
           onChange={(value) => setTab(value as typeof tab)}
@@ -162,27 +164,27 @@ export default function PayrollSettingsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <ITText className="!text-[11px] font-semibold uppercase tracking-[0.08em] !text-slate-500">
-                    Salario y jornada
+                    {t("hero.label")}
                   </ITText>
                   <ITText className="!text-2xl font-extrabold !text-slate-900">
-                    {configured ? money(form.defaultDailySalary ?? 0) : "Configura el salario diario"}
+                    {configured ? money(form.defaultDailySalary ?? 0) : t("hero.configure")}
                   </ITText>
                   <ITText className="!text-[12px] !text-slate-600">
                     {configured
-                      ? `${money(hour)}/hora · ${money(weekly)} por semana de 6 días`
-                      : "Sin salario no se puede calcular nómina"}
+                      ? t("hero.perHour", { hour: money(hour), week: money(weekly) })
+                      : t("hero.noSalary")}
                   </ITText>
                 </div>
                 <ITBadget color={configured ? "success" : "warning"} size="sm">
-                  {configured ? "Listo para calcular" : "Falta salario"}
+                  {configured ? t("hero.ready") : t("hero.missing")}
                 </ITBadget>
               </div>
               <div className="mt-3 grid gap-2" style={grid(150)}>
                 {[
-                  { label: "Hora ordinaria", value: money(hour), icon: <LuClock size={13} /> },
-                  { label: "Tope doble", value: `${form.overtimeDoubleHoursPerWeek} h · ${money(doubleCapAmount)}`, icon: <LuCalculator size={13} /> },
-                  { label: "Aguinaldo", value: `${form.aguinaldoDays} días`, icon: <LuReceipt size={13} /> },
-                  { label: "PTU", value: `${form.ptuRatePct}%`, icon: <LuPercent size={13} /> },
+                  { label: t("hero.hour"), value: money(hour), icon: <LuClock size={13} /> },
+                  { label: t("hero.doubleCap"), value: `${form.overtimeDoubleHoursPerWeek} h · ${money(doubleCapAmount)}`, icon: <LuCalculator size={13} /> },
+                  { label: t("hero.aguinaldo"), value: t("hero.aguinaldoDays", { count: form.aguinaldoDays }), icon: <LuReceipt size={13} /> },
+                  { label: t("hero.ptu"), value: `${form.ptuRatePct}%`, icon: <LuPercent size={13} /> },
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl bg-white/60 px-3 py-2">
                     <span className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wide text-white/60">
@@ -194,60 +196,60 @@ export default function PayrollSettingsPage() {
               </div>
             </div>
             <div className="grid gap-3 p-4" style={grid(200)}>
-              {field("defaultDailySalary", "Salario diario (MXN)")}
-              {field("sbcDaily", "SBC diario (opcional)")}
-              {field("umaDaily", "UMA diaria (opcional)")}
-              {fieldInt("overtimeHourlyDivisor", "Horas base del día")}
+              {field("defaultDailySalary")}
+              {field("sbcDaily")}
+              {field("umaDaily")}
+              {fieldInt("overtimeHourlyDivisor")}
             </div>
           </ITCard>
 
           <ITCard contentClassName="!p-5">
             <div className="flex items-center gap-2">
               <LuClock size={16} className="text-slate-500" />
-              <ITText className="font-bold">Horas extra</ITText>
-              <HelpTip text="Horas base = divisor del salario diario (normalmente 8). Hasta el tope se pagan al multiplicador doble; el excedente al triple." />
+              <ITText className="font-bold">{t("overtime.title")}</ITText>
+              <HelpTip text={t("overtime.help")} />
             </div>
             <div className="mt-3 grid gap-3" style={grid(200)}>
-              {fieldInt("overtimeDoubleHoursPerWeek", "Tope de horas dobles / semana")}
-              {field("overtimeDoubleMultiplier", "Multiplicador doble")}
-              {field("overtimeTripleMultiplier", "Multiplicador triple")}
+              {fieldInt("overtimeDoubleHoursPerWeek")}
+              {field("overtimeDoubleMultiplier")}
+              {field("overtimeTripleMultiplier")}
             </div>
             <ITText muted className="mt-2 block !text-[11px]">
-              El excedente del tope se paga con el multiplicador triple; se calcula sobre la hora ordinaria.
+              {t("overtime.note")}
             </ITText>
           </ITCard>
 
           <ITCard contentClassName="!p-5">
             <div className="flex items-center gap-2">
               <LuReceipt size={16} className="text-slate-500" />
-              <ITText className="font-bold">Prestaciones</ITText>
-              <HelpTip text="Aguinaldo y prima vacacional se prorratean por días trabajados. Las exenciones se capturan en UMA; vales y fondo se prorratean al periodo y su tope exento es mensual." />
+              <ITText className="font-bold">{t("benefits.title")}</ITText>
+              <HelpTip text={t("benefits.help")} />
             </div>
             <div className="mt-3 grid gap-3" style={grid(200)}>
-              {fieldInt("aguinaldoDays", "Días de aguinaldo")}
-              {field("aguinaldoExemptUmas", "Aguinaldo exento (UMA)")}
-              {field("vacationPremiumPct", "Prima vacacional (%)")}
-              {field("primaVacacionalExemptUmas", "Prima exenta (UMA)")}
-              {field("valesMonthly", "Vales mensuales")}
-              {field("valesExemptMonthly", "Vales exentos")}
-              {field("fondoAhorroPct", "Fondo de ahorro (%)")}
-              {field("fondoAhorroCapMonthly", "Tope fondo mensual")}
-              {field("fondoAhorroExemptMonthly", "Fondo exento")}
-              {field("ptuRatePct", "PTU (%)")}
+              {fieldInt("aguinaldoDays")}
+              {field("aguinaldoExemptUmas")}
+              {field("vacationPremiumPct")}
+              {field("primaVacacionalExemptUmas")}
+              {field("valesMonthly")}
+              {field("valesExemptMonthly")}
+              {field("fondoAhorroPct")}
+              {field("fondoAhorroCapMonthly")}
+              {field("fondoAhorroExemptMonthly")}
+              {field("ptuRatePct")}
             </div>
           </ITCard>
 
           <ITCard contentClassName="!p-5">
             <div className="flex items-center gap-2">
               <LuShieldCheck size={16} className="text-slate-500" />
-              <ITText className="font-bold">Finiquito</ITText>
-              <HelpTip text="Prima de antigüedad: días por año con tope diario configurable. Indemnización: meses y días por año solo para despido injustificado." />
+              <ITText className="font-bold">{t("severance.title")}</ITText>
+              <HelpTip text={t("severance.help")} />
             </div>
             <div className="mt-3 grid gap-3" style={grid(200)}>
-              {fieldInt("primaAntiguedadDaysPerYear", "Prima antigüedad días/año")}
-              {field("primaAntiguedadCapDaily", "Tope prima antigüedad")}
-              {field("severanceMonths", "Meses de indemnización")}
-              {fieldInt("severanceDaysPerYear", "Días/año de indemnización")}
+              {fieldInt("primaAntiguedadDaysPerYear")}
+              {field("primaAntiguedadCapDaily")}
+              {field("severanceMonths")}
+              {fieldInt("severanceDaysPerYear")}
             </div>
           </ITCard>
 
@@ -255,42 +257,42 @@ export default function PayrollSettingsPage() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <LuPercent size={16} className="text-slate-500" />
-                <ITText className="font-bold">ISR e IMSS</ITText>
-                <HelpTip text="Tablas configurables por cliente. ISR usa brackets {lower,fixed,rate} sobre el gravado mensual; IMSS usa porcentajes obrero/patrón sobre SBC × días. Si están activos y falta la tabla, el cálculo falla." />
+                <ITText className="font-bold">{t("taxes.title")}</ITText>
+                <HelpTip text={t("taxes.help")} />
               </div>
               <div className="flex gap-2">
-                <ITBadget color={form.isrEnabled ? "success" : "gray"} size="sm">ISR {form.isrEnabled ? "activo" : "inactivo"}</ITBadget>
-                <ITBadget color={form.imssEnabled ? "success" : "gray"} size="sm">IMSS {form.imssEnabled ? "activo" : "inactivo"}</ITBadget>
+                <ITBadget color={form.isrEnabled ? "success" : "gray"} size="sm">{form.isrEnabled ? t("taxes.isrOn") : t("taxes.isrOff")}</ITBadget>
+                <ITBadget color={form.imssEnabled ? "success" : "gray"} size="sm">{form.imssEnabled ? t("taxes.imssOn") : t("taxes.imssOff")}</ITBadget>
               </div>
             </div>
             <div className="mt-3 grid gap-3" style={grid(200)}>
               <ITSearchSelect
                 name="isrEnabled"
-                label="Calcular ISR"
+                label={t("fields.isrEnabled")}
                 value={form.isrEnabled ? "true" : "false"}
                 onChange={(event) => set("isrEnabled", event.target.value === "true")}
-                options={[{ value: "false", label: "No" }, { value: "true", label: "Sí" }]}
+                options={[{ value: "false", label: t("taxes.no") }, { value: "true", label: t("taxes.yes") }]}
               />
-              {field("isrSubsidyMonthly", "Subsidio al empleo mensual")}
+              {field("isrSubsidyMonthly")}
               <ITSearchSelect
                 name="imssEnabled"
-                label="Calcular IMSS"
+                label={t("fields.imssEnabled")}
                 value={form.imssEnabled ? "true" : "false"}
                 onChange={(event) => set("imssEnabled", event.target.value === "true")}
-                options={[{ value: "false", label: "No" }, { value: "true", label: "Sí" }]}
+                options={[{ value: "false", label: t("taxes.no") }, { value: "true", label: t("taxes.yes") }]}
               />
             </div>
             <div className="mt-3 grid gap-3" style={grid(280)}>
               <ITTextarea
                 name="isrBrackets"
-                label="Tarifa ISR mensual (JSON: lower, fixed, rate)"
+                label={t("fields.isrBrackets")}
                 rows={6}
                 value={form.isrBracketsText}
                 onChange={(value) => set("isrBracketsText", value)}
               />
               <ITTextarea
                 name="imssRates"
-                label="Cuotas IMSS (JSON: key, label, workerPct, employerPct)"
+                label={t("fields.imssRates")}
                 rows={6}
                 value={form.imssRatesText}
                 onChange={(value) => set("imssRatesText", value)}
@@ -302,46 +304,43 @@ export default function PayrollSettingsPage() {
         {/* Panel bento derecho */}
         <aside className="flex flex-col gap-4 lg:col-span-4 lg:sticky lg:top-4">
           <ITCard contentClassName="!p-5">
-            <ITText className="font-bold">Resumen</ITText>
+            <ITText className="font-bold">{t("summary.title")}</ITText>
             <div className="mt-3 grid gap-2" style={grid(140)}>
               <div className="rounded-xl bg-slate-50 p-3">
-                <ITText muted className="!text-[10.5px] font-semibold uppercase">Salario diario</ITText>
+                <ITText muted className="!text-[10.5px] font-semibold uppercase">{t("summary.salary")}</ITText>
                 <ITText className="!text-lg font-extrabold tabular-nums">{configured ? money(form.defaultDailySalary ?? 0) : "—"}</ITText>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
-                <ITText muted className="!text-[10.5px] font-semibold uppercase">Hora</ITText>
+                <ITText muted className="!text-[10.5px] font-semibold uppercase">{t("summary.hour")}</ITText>
                 <ITText className="!text-lg font-extrabold tabular-nums">{configured ? money(hour) : "—"}</ITText>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
-                <ITText muted className="!text-[10.5px] font-semibold uppercase">Semana 6 días</ITText>
+                <ITText muted className="!text-[10.5px] font-semibold uppercase">{t("summary.week")}</ITText>
                 <ITText className="!text-lg font-extrabold tabular-nums">{configured ? money(weekly) : "—"}</ITText>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
-                <ITText muted className="!text-[10.5px] font-semibold uppercase">Dobles/semana</ITText>
+                <ITText muted className="!text-[10.5px] font-semibold uppercase">{t("summary.doubles")}</ITText>
                 <ITText className="!text-lg font-extrabold tabular-nums">{form.overtimeDoubleHoursPerWeek} h</ITText>
               </div>
             </div>
-            <ITText muted className="mt-3 block !text-[11px]">
-              Confirmar con el cliente/contador si el salario diario es $315.04 o $300.00 (para $1,800/semana).
-            </ITText>
           </ITCard>
 
           <ITCard contentClassName="!p-5">
             <div className="flex items-center gap-2">
               <LuCalculator size={16} className="text-slate-500" />
-              <ITText className="font-bold">Probar cálculo</ITText>
+              <ITText className="font-bold">{t("calc.title")}</ITText>
             </div>
             <div className="mt-3 grid gap-2" style={grid(120)}>
               <ITInput
                 name="calcDays"
-                label="Días"
+                label={t("calc.days")}
                 type="number"
                 value={String(calc.daysWorked)}
                 onChange={(event) => setCalc((prev) => ({ ...prev, daysWorked: Number(event.target.value) }))}
               />
               <ITInput
                 name="calcDoubleHours"
-                label="Horas dobles"
+                label={t("calc.doubleHours")}
                 type="number"
                 value={String(calc.overtimeDoubleHours)}
                 onChange={(event) => setCalc((prev) => ({ ...prev, overtimeDoubleHours: Number(event.target.value) }))}
@@ -353,25 +352,25 @@ export default function PayrollSettingsPage() {
                 checked={calc.includeAguinaldo}
                 onChange={(event) => setCalc((prev) => ({ ...prev, includeAguinaldo: event.target.checked }))}
               />
-              Incluir aguinaldo
+              {t("calc.aguinaldo")}
             </label>
             <ITButton variant="outlined" color="primary" className="mt-2 w-full" onClick={() => void calculate()}>
-              Calcular con esta configuración
+              {t("calc.run")}
             </ITButton>
             {result ? (
               <div className="mt-3 flex flex-col gap-1 rounded-xl bg-slate-50 p-3 text-[12.5px]">
-                <ITText className="font-semibold">Percepciones: {money(result.perceptions)}</ITText>
-                <ITText muted className="!text-[11.5px]">Gravado: {money(result.taxable)} · Exento: {money(result.exempt)}</ITText>
-                <ITText className="!text-[12px]">ISR: {money(result.isr)} · IMSS: {money(result.imssWorker)}</ITText>
-                <ITText className="!text-[15px] font-extrabold">Neto: {money(result.net)}</ITText>
-                <ITText muted className="!text-[11.5px]">Costo patronal: {money(result.employerCost)}</ITText>
+                <ITText className="font-semibold">{t("calc.perceptions", { value: money(result.perceptions) })}</ITText>
+                <ITText muted className="!text-[11.5px]">{t("calc.taxable", { taxable: money(result.taxable), exempt: money(result.exempt) })}</ITText>
+                <ITText className="!text-[12px]">{t("calc.taxes", { isr: money(result.isr), imss: money(result.imssWorker) })}</ITText>
+                <ITText className="!text-[15px] font-extrabold">{t("calc.net", { value: money(result.net) })}</ITText>
+                <ITText muted className="!text-[11.5px]">{t("calc.employerCost", { value: money(result.employerCost) })}</ITText>
                 {result.warnings.map((warning) => (
                   <ITText key={warning} muted className="!text-[11px]">{warning}</ITText>
                 ))}
               </div>
             ) : (
               <ITText muted className="mt-2 block !text-[11.5px]">
-                Usa el salario guardado y las horas extra configuradas para previsualizar el recibo.
+                {t("calc.hint")}
               </ITText>
             )}
           </ITCard>
@@ -379,7 +378,7 @@ export default function PayrollSettingsPage() {
           <div className="hidden lg:block">
             <ITButton variant="filled" color="primary" onClick={() => void save()} disabled={saving} className="tm-save-button w-full">
               <LuSave size={14} className="mr-1.5" />
-              {saving ? "Guardando…" : "Guardar configuración"}
+              {saving ? t("saving") : t("save")}
             </ITButton>
           </div>
         </aside>

@@ -62,6 +62,8 @@ export const TenantSchema = z
     slug: z.string(),
     status: TenantStatusSchema,
     timezone: z.string(),
+    /** Primer día de la semana de nómina (0=domingo … 6=sábado). */
+    weekStartDay: z.number().int(),
     planId: z.string().nullable(),
     plan: TenantPlanSchema.nullable(),
     employeeLimit: z.number().int().nullable(),

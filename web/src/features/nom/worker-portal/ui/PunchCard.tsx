@@ -71,21 +71,24 @@ export const PunchCard = ({
   return (
     <div className={`space-y-3 ${className ?? ""}`}>
       <HeroCard tone={HERO_TONE[status.tone] ?? "sky"}>
-          <HeroHeader
-            eyebrow={tr("punch.today")}
-            title={<span className="capitalize">{dayLabelOf(new Date(), timezone)}</span>}
-            aside={<ITBadget color={status.tone as never} size="sm">{status.label}</ITBadget>}
-          />
-
-          <div className="mt-3 flex items-end justify-between gap-2">
-            <span className="text-[48px] font-black leading-none tracking-tight tabular-nums">{clock}</span>
-            <span className="pb-1 text-[11.5px] font-semibold text-slate-500">{done} de {steps.length} checadas</span>
+        <div className="@container">
+        <div className="grid gap-4 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @2xl:items-center @2xl:gap-8">
+          <div className="min-w-0">
+            <HeroHeader
+              eyebrow={tr("punch.today")}
+              title={<span className="capitalize">{dayLabelOf(new Date(), timezone)}</span>}
+              aside={<ITBadget color={status.tone as never} size="sm">{status.label}</ITBadget>}
+            />
+            <div className="mt-3 gap-2 @max-2xl:flex @max-2xl:items-end @max-2xl:justify-between">
+              <span className="block font-black leading-none tracking-tight tabular-nums @max-2xl:text-[48px] @2xl:text-[64px]">{clock}</span>
+              <span className="block text-[11.5px] font-semibold text-slate-500 @max-2xl:pb-1 @2xl:mt-2">{done} de {steps.length} checadas</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200/70">
+              <div className="dash-bar h-full rounded-full bg-emerald-400" style={{ width: `${steps.length ? Math.round((done / steps.length) * 100) : 0}%` }} />
+            </div>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200/70">
-            <div className="dash-bar h-full rounded-full bg-emerald-400" style={{ width: `${steps.length ? Math.round((done / steps.length) * 100) : 0}%` }} />
-          </div>
 
-          <div className="mt-4 flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             {!canPunch ? (
               <Notice
                 icon={<LuClock size={18} />}
@@ -161,6 +164,8 @@ export const PunchCard = ({
               </span>
             )}
           </div>
+        </div>
+        </div>
       </HeroCard>
 
       <BentoKpiGrid

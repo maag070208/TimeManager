@@ -130,7 +130,7 @@ export default function DepartmentSummaryCard({ rows, t: translate, isReviewed, 
           variant="outlined"
           color="primary"
           className="tm-icon-button"
-          aria-label={t("deptTable.detail")}
+          ariaLabel={t("deptTable.detail")}
           title={t("deptTable.detail")}
           onClick={() => onOpenDepartment(row.departmentId)}
         >
@@ -144,6 +144,7 @@ export default function DepartmentSummaryCard({ rows, t: translate, isReviewed, 
     <ITCard className="!border-0" contentClassName="!p-0">
       <DataTable showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50}
         columns={columns as unknown as Column<Record<string, unknown>>[]}
+        refreshOn={rows}
         fetchData={fetchData as never}
       />
       <ITFlex align="center" justify="between" gap={3} wrap="wrap" className="px-4 py-2.5">

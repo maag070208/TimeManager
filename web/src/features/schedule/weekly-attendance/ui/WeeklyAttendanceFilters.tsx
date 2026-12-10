@@ -31,7 +31,7 @@ export default function WeeklyAttendanceFilters({ fx }: { fx: UseWeeklyAttendanc
           className="tm-icon-button"
           onClick={fx.previousWeek}
           title={t("filters.previousWeek")}
-          aria-label={t("filters.previousWeek")}
+          ariaLabel={t("filters.previousWeek")}
         >
           <LuChevronLeft size={13} />
         </ITButton>
@@ -52,7 +52,7 @@ export default function WeeklyAttendanceFilters({ fx }: { fx: UseWeeklyAttendanc
           className="tm-icon-button"
           onClick={fx.nextWeek}
           title={t("filters.nextWeek")}
-          aria-label={t("filters.nextWeek")}
+          ariaLabel={t("filters.nextWeek")}
         >
           <LuChevronRight size={13} />
         </ITButton>

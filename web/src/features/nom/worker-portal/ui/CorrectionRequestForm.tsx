@@ -109,13 +109,15 @@ export const CorrectionRequestForm = ({ tr: t, fx, labels, onClose }: Props) => 
 
       {kind === "missing" && (
         <>
-          <Choices label={t("missing.which")} columns={2}>
-            {PUNCH_TYPES.map((value) => (
-              <Choice key={value} on={type === value} onClick={() => setType(value)}>
-                {labels[value]}
-              </Choice>
-            ))}
-          </Choices>
+          <div data-tour="missing-type">
+            <Choices label={t("missing.which")} columns={2}>
+              {PUNCH_TYPES.map((value) => (
+                <Choice key={value} on={type === value} onClick={() => setType(value)}>
+                  {labels[value]}
+                </Choice>
+              ))}
+            </Choices>
+          </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <ITDatePicker
               name="missingDay"

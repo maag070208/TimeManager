@@ -142,7 +142,36 @@
       "MESSAGE": "Mensaje",
       "EMAIL": "Correo",
       "OTHER": "Otro"
-    }
+    },
+    "kpi": {
+      "people": "Teletrabajadores",
+      "peopleCaption": "activos",
+      "checklists": "Checklists",
+      "checklistsCaption": "recibidos",
+      "contacts": "Comunicaciones",
+      "contactsCaption": "fuera de jornada",
+      "policy": "Política",
+      "policyCaption": "aviso v{{version}}"
+    },
+    "tabs": {
+      "policy": "Política y avisos",
+      "people": "Teletrabajadores ({{count}})",
+      "checklists": "Checklists ({{count}})",
+      "contacts": "Comunicaciones ({{count}})"
+    },
+    "empty": {
+      "peopleTitle": "Sin teletrabajadores",
+      "peopleText": "Registra al primero con su modalidad y domicilio.",
+      "checklistsTitle": "Sin checklists",
+      "checklistsText": "Se reciben cuando el trabajador contesta el checklist inicial o periódico.",
+      "contactsTitle": "Sin comunicaciones",
+      "contactsText": "No hay contactos fuera de jornada registrados."
+    },
+    "policyHelp": "Textos que el trabajador acepta con versión. Al guardar sube la versión y debe aceptarlos de nuevo.",
+    "undefinedText": "Sin definir. Usa Editar política para capturarlo.",
+    "peopleHelp": "Alta del teletrabajador con modo y domicilio. La baja conserva historial.",
+    "checklistsHelp": "Checklist del lugar de trabajo; el inicial se levanta al registrar y el periódico se repite.",
+    "contactsHelp": "Derecho a la desconexión: registra cada contacto con motivo y canal; queda auditado."
   },
   "record": {
     "title": "Mi registro de jornada",

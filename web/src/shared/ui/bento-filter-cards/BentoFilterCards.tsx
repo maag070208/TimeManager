@@ -27,12 +27,13 @@ const Waves = ({ color }: { color: string }) => (
  */
 export default function BentoFilterCards({ items, activeId, onSelect }: Props) {
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+    <div data-tour="kpis" className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
       {items.map((item) => {
         const selected = activeId === item.id;
         return (
           <button
             key={item.id}
+            data-tour={`kpi-${item.id}`}
             type="button"
             onClick={() => onSelect(item.id)}
             aria-pressed={selected}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@app/store";
+import { getSelectedTenant } from "@shared/api/tenant";
 import { sysConfigApi } from "../api/sysConfigApi";
 
 /**
@@ -69,9 +70,11 @@ export const invalidateWeekStartDay = (): void => {
 /** Primer día de la semana como índice JS (`0`…`6`), reactivo al cache. */
 export const useWeekStartDay = (): number => {
   // El cliente manda: cada administrador configura su semana (art. 58/LFT).
-  const tenantWeekStart = useSelector(
+  // Plataforma operando un cliente: su semana viaja con el cliente elegido.
+  const sessionWeekStart = useSelector(
     (state: RootState) => state.auth.user?.tenant?.weekStartDay
   );
+  const tenantWeekStart = sessionWeekStart ?? getSelectedTenant()?.weekStartDay;
   const [day, setDay] = useState<number>(
     tenantWeekStart ?? cached ?? weekdayIndex(DEFAULT_WEEK_START_DAY)
   );

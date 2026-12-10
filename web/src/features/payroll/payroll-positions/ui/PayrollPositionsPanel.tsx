@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DataTable } from "@shared/ui/data-table";
 import { ITAlert, ITBadget, ITButton, ITConfirmDialog, ITDialog, ITInput, ITText, ITToast, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
 import { LuPencil, LuPlus, LuPower, LuPowerOff, LuUserCheck, LuWallet } from "react-icons/lu";
@@ -7,6 +7,7 @@ import { BentoFilterCards } from "@shared/ui/bento-filter-cards";
 import { HelpTip } from "@shared/ui/help-tip";
 import { DialogHeader } from "@shared/ui/dialog-header";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { RowAction } from "@shared/ui/row-action";
 import { errorMessage } from "@shared/api/errors";
 
@@ -20,6 +21,7 @@ const amountOf = (raw: string): number | null | undefined => {
 
 export default function PayrollPositionsPanel() {
   const navigate = useNavigate();
+  const { t } = useTranslation("payroll", { keyPrefix: "positions" });
   const [positions, setPositions] = useState<PayrollPosition[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
@@ -30,16 +32,15 @@ export default function PayrollPositionsPanel() {
   const [reloadToken, setReloadToken] = useState(0);
   const [form, setForm] = useState({ name: "", dailySalary: "", sbcDaily: "" });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
-      const nextPositions = await payrollApi.positions();
-      setPositions(nextPositions);
+      setPositions(await payrollApi.positions());
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudieron cargar los puestos."));
+      setError(errorMessage(cause, t("errors.load")));
     }
-  };
+  }, [t]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const openNew = () => {
     setForm({ name: "", dailySalary: "", sbcDaily: "" });
@@ -58,12 +59,12 @@ export default function PayrollPositionsPanel() {
       const body = { name: form.name, dailySalary, sbcDaily };
       if (editing === "new") await payrollApi.createPosition(body);
       else if (editing) await payrollApi.updatePosition(editing.id, body);
-      setToast(editing === "new" ? "Puesto creado." : "Puesto actualizado.");
+      setToast(editing === "new" ? t("toast.created") : t("toast.updated"));
       setEditing(null);
       await load();
       setReloadToken((value) => value + 1);
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo guardar el puesto."));
+      setError(errorMessage(cause, t("errors.save")));
     } finally { setSaving(false); }
   };
   const confirmToggleActive = async () => {
@@ -71,26 +72,26 @@ export default function PayrollPositionsPanel() {
     setSaving(true);
     try {
       await payrollApi.updatePosition(statusTarget.id, { active: !statusTarget.active });
-      setToast(statusTarget.active ? "Puesto desactivado." : "Puesto activado.");
+      setToast(statusTarget.active ? t("toast.deactivated") : t("toast.activated"));
       setStatusTarget(null);
       await load();
       setReloadToken((value) => value + 1);
-    } catch (cause) { setError(errorMessage(cause, "No se pudo actualizar el puesto.")); }
+    } catch (cause) { setError(errorMessage(cause, t("errors.update"))); }
     finally { setSaving(false); }
   };
   const visible = positions.filter((position) => filter === "all" || (filter === "active" ? position.active : !position.active));
   const assigned = positions.reduce((sum, position) => sum + position.employees.length, 0);
   const columns: Column<PayrollPosition>[] = [
-    { key: "name", label: "Puesto", type: "string", sortable: true, render: (row) => <ITText className="block font-semibold">{row.name}</ITText> },
-    { key: "dailySalary", label: "Salario diario", type: "number", render: (row) => row.dailySalary != null ? <span className="tabular-nums">{money(row.dailySalary)}</span> : <span className="text-slate-400">Sin salario</span> },
-    { key: "sbcDaily", label: "SBC diario", type: "number", render: (row) => <span className="tabular-nums">{row.sbcDaily != null ? money(row.sbcDaily) : "—"}</span> },
-    { key: "employees", label: "Personal", type: "number", render: (row) => <ITBadget color={row.employees.length ? "success" : "gray"} size="sm">{row.employees.length} asignados</ITBadget> },
-    { key: "active", label: "Estado", type: "string", render: (row) => <ITBadget color={row.active ? "success" : "warning"} size="sm">{row.active ? "Activo" : "Inactivo"}</ITBadget> },
+    { key: "name", label: t("cols.name"), type: "string", sortable: true, render: (row) => <ITText className="block font-semibold">{row.name}</ITText> },
+    { key: "dailySalary", label: t("cols.salary"), type: "number", render: (row) => row.dailySalary != null ? <span className="tabular-nums">{money(row.dailySalary)}</span> : <span className="text-slate-400">{t("noSalary")}</span> },
+    { key: "sbcDaily", label: t("cols.sbc"), type: "number", render: (row) => <span className="tabular-nums">{row.sbcDaily != null ? money(row.sbcDaily) : "—"}</span> },
+    { key: "employees", label: t("cols.staff"), type: "number", render: (row) => <ITBadget color={row.employees.length ? "success" : "gray"} size="sm">{t("assignedCount", { count: row.employees.length })}</ITBadget> },
+    { key: "active", label: t("cols.status"), type: "string", render: (row) => <ITBadget color={row.active ? "success" : "warning"} size="sm">{row.active ? t("active") : t("inactive")}</ITBadget> },
     { key: "actions", label: "", type: "actions", actions: (row) => (
       <div className="flex justify-end gap-1.5">
-        <RowAction icon={<LuPencil size={14} />} label="Editar puesto" onClick={() => openEdit(row)} />
-        <RowAction icon={<LuUserCheck size={14} />} label="Asignar personal" tone="success" disabled={!row.active} onClick={() => navigate(`/payroll/assign?position=${row.id}`)} />
-        <RowAction icon={row.active ? <LuPowerOff size={14} /> : <LuPower size={14} />} label={row.active ? "Desactivar puesto" : "Activar puesto"} tone={row.active ? "warning" : "success"} onClick={() => setStatusTarget(row)} />
+        <RowAction icon={<LuPencil size={14} />} label={t("actions.edit")} onClick={() => openEdit(row)} />
+        <RowAction icon={<LuUserCheck size={14} />} label={t("actions.assign")} tone="success" disabled={!row.active} onClick={() => navigate(`/payroll/assign?position=${row.id}`)} />
+        <RowAction icon={row.active ? <LuPowerOff size={14} /> : <LuPower size={14} />} label={row.active ? t("actions.deactivate") : t("actions.activate")} tone={row.active ? "warning" : "success"} onClick={() => setStatusTarget(row)} />
       </div>
     ) },
   ];
@@ -103,25 +104,25 @@ export default function PayrollPositionsPanel() {
     <div className="flex flex-col gap-4">
       {error && <ITAlert variant="error" dismissible onDismiss={() => setError(null)}>{error}</ITAlert>}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <HelpTip text="Cada puesto puede llevar salario diario y SBC; la pre-nómina usa los del puesto de cada persona. Los mismos puestos se administran en Configuración → Catálogos." />
-        <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => navigate("/settings/catalogs?tab=positions")}>Catálogo de puestos</ITButton>
-        <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" onClick={openNew}><LuPlus size={14} className="mr-1" /> Nuevo puesto</ITButton>
+        <HelpTip text={t("help")} />
+        <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => navigate("/settings/catalogs?tab=positions")}>{t("catalog")}</ITButton>
+        <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" onClick={openNew}><LuPlus size={14} className="mr-1" /> {t("new")}</ITButton>
       </div>
-      <BentoFilterCards items={[{ id: "all", label: "Puestos", value: positions.length, caption: `${assigned} personas asignadas` }, { id: "active", label: "Activos", value: positions.filter((position) => position.active).length, caption: "disponibles" }, { id: "inactive", label: "Inactivos", value: positions.filter((position) => !position.active).length, caption: "fuera de uso" }]} activeId={filter} onSelect={(id) => setFilter(id as Filter)} />
+      <BentoFilterCards items={[{ id: "all", label: t("cards.all"), value: positions.length, caption: t("cards.allCaption", { count: assigned }) }, { id: "active", label: t("cards.active"), value: positions.filter((position) => position.active).length, caption: t("cards.activeCaption") }, { id: "inactive", label: t("cards.inactive"), value: positions.filter((position) => !position.active).length, caption: t("cards.inactiveCaption") }]} activeId={filter} onSelect={(id) => setFilter(id as Filter)} />
       <DataTable key={`${filter}-${reloadToken}`} showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50} columns={columns as unknown as Column<Record<string, unknown>>[]} fetchData={fetchData as never} variant="minimal" onRowClick={(row) => openEdit(row as unknown as PayrollPosition)} />
       <ITDialog isOpen={editing !== null} onClose={() => setEditing(null)} className="max-w-xl">
         <DialogHeader
           icon={<LuWallet size={20} />}
-          title={editing === "new" ? "Nuevo puesto" : "Editar puesto"}
-          subtitle="Los cambios se reflejan en Catálogos y en la pre-nómina."
+          title={editing === "new" ? t("dialog.new") : t("dialog.edit")}
+          subtitle={t("dialog.subtitle")}
         />
         <div className="flex flex-col gap-3">
-          <ITInput name="payrollProfileName" label="Nombre del puesto" value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} placeholder="Cajera, Hornero…" />
-          <ITInput name="payrollProfileSalary" label="Salario diario (MXN, opcional)" type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: event.target.value }))} />
-          <ITInput name="payrollProfileSbc" label="SBC diario (opcional)" type="number" value={form.sbcDaily} onChange={(event) => setForm((prev) => ({ ...prev, sbcDaily: event.target.value }))} />
+          <ITInput name="payrollProfileName" label={t("dialog.name")} value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} placeholder={t("dialog.namePlaceholder")} />
+          <ITInput name="payrollProfileSalary" label={t("dialog.salary")} type="number" value={form.dailySalary} onChange={(event) => setForm((prev) => ({ ...prev, dailySalary: event.target.value }))} />
+          <ITInput name="payrollProfileSbc" label={t("dialog.sbc")} type="number" value={form.sbcDaily} onChange={(event) => setForm((prev) => ({ ...prev, sbcDaily: event.target.value }))} />
           <div className="flex justify-end gap-2 pt-2">
-            <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setEditing(null)}>Cancelar</ITButton>
-            <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving || form.name.trim().length < 2 || amountOf(form.dailySalary) === undefined || amountOf(form.sbcDaily) === undefined} onClick={() => void save()}>Guardar</ITButton>
+            <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setEditing(null)}>{t("dialog.cancel")}</ITButton>
+            <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={saving || form.name.trim().length < 2 || amountOf(form.dailySalary) === undefined || amountOf(form.sbcDaily) === undefined} onClick={() => void save()}>{t("dialog.save")}</ITButton>
           </div>
         </div>
       </ITDialog>
@@ -129,12 +130,12 @@ export default function PayrollPositionsPanel() {
         isOpen={!!statusTarget}
         onClose={() => setStatusTarget(null)}
         onConfirm={() => void confirmToggleActive()}
-        title={statusTarget?.active ? "Desactivar puesto" : "Activar puesto"}
+        title={statusTarget?.active ? t("confirm.deactivateTitle") : t("confirm.activateTitle")}
         message={statusTarget?.active
-          ? `El puesto "${statusTarget.name}" quedará inactivo y se quitará a las personas asignadas. El historial de nómina se conserva.`
-          : `El puesto "${statusTarget?.name ?? ""}" volverá a estar disponible para asignar personal.`}
-        confirmLabel={statusTarget?.active ? "Desactivar" : "Activar"}
-        cancelLabel="Cancelar"
+          ? t("confirm.deactivateMessage", { name: statusTarget.name })
+          : t("confirm.activateMessage", { name: statusTarget?.name ?? "" })}
+        confirmLabel={statusTarget?.active ? t("confirm.deactivate") : t("confirm.activate")}
+        cancelLabel={t("confirm.cancel")}
         variant={statusTarget?.active ? "warning" : "success"}
         loading={saving}
       />

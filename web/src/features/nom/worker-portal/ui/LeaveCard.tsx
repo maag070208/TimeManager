@@ -4,7 +4,7 @@ import { LuCalendarClock, LuCalendarDays, LuHourglass, LuPlane, LuSend, LuX } fr
 import { BentoKpiGrid } from "@shared/ui/bento-filter-cards";
 import { ITSearchSelect } from "@shared/ui/it-search-select";
 import type { useMyLeave } from "../model/useMyLeave";
-import { dateOf, dateStrToLocal, localToDateStr, type PortalCardProps } from "./format";
+import { dateStrToLocal, dayOf, localToDateStr, type PortalCardProps } from "./format";
 import { CardHeader, ErrorNote, HeroCard, HeroHeader, QuietLink, SolidButton } from "./shared";
 
 interface Props extends PortalCardProps {
@@ -112,7 +112,7 @@ export const LeaveCard = ({ className, tr, leave }: Props) => {
                 <div className="min-w-0">
                   <ITText className="!text-[13px] font-semibold">{request.type.name}</ITText>
                   <ITText muted className="!text-[11.5px]">
-                    {dateOf(request.startDate)} – {dateOf(request.endDate)} · {request.days} d
+                    {dayOf(request.startDate)} – {dayOf(request.endDate)} · {request.days} d
                   </ITText>
                 </div>
                 <span className="flex items-center gap-1">
@@ -120,7 +120,7 @@ export const LeaveCard = ({ className, tr, leave }: Props) => {
                     {tr(`leave.status.${request.status}`)}
                   </ITBadget>
                   {request.status === "PENDING" && (
-                    <ITButton variant="outlined" color="secondary" size="sm" disabled={leave.busy} title={tr("leave.cancel")} aria-label={tr("leave.cancel")} onClick={() => void leave.cancel(request.id)}>
+                    <ITButton variant="outlined" color="secondary" size="sm" disabled={leave.busy} title={tr("leave.cancel")} ariaLabel={tr("leave.cancel")} onClick={() => void leave.cancel(request.id)}>
                       <LuX size={12} />
                     </ITButton>
                   )}

@@ -178,7 +178,7 @@ export default function TimeClockPeopleView({ clockSerial }: Props) {
             variant="outlined"
             color="primary"
             className="tm-icon-button"
-            aria-label={t("people.actions.view")}
+            ariaLabel={t("people.actions.view")}
             title={t("people.actions.view")}
             onClick={() => openFicha(row)}
           >
@@ -189,7 +189,7 @@ export default function TimeClockPeopleView({ clockSerial }: Props) {
               variant="outlined"
               color="danger"
               className="tm-icon-button"
-              aria-label={t("people.actions.remove")}
+              ariaLabel={t("people.actions.remove")}
               title={t("people.actions.remove")}
               disabled={fx.busy}
               onClick={() => setRemoving(row)}

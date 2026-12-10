@@ -495,7 +495,7 @@ export default function TenantDetailPage() {
                       {payments.rows.map((payment) => (
                         <div key={payment.id} className="grid grid-cols-[1.4fr_0.8fr_0.8fr_0.9fr_0.9fr_auto] items-center gap-2 border-b border-slate-50 py-2.5 text-[12.5px] last:border-0">
                           <span className="font-semibold text-slate-800">{payment.concept}</span><span className="text-slate-500">{payment.period}</span><span className="font-semibold tabular-nums">{money(payment.amount)}</span><span className="text-slate-500">{dateLabel(payment.dueDate)}</span><span><ITBadget color={STATUS[payment.status].color} size="sm">{STATUS[payment.status].label}</ITBadget></span>
-                          <span className="flex justify-end">{payment.status !== "PAID" && payment.status !== "CANCELLED" && <ITButton variant="outlined" color="success" className="tm-icon-button" aria-label="Registrar pago" title="Registrar pago" disabled={busy === payment.id} onClick={() => void markPaid(payment)}><LuCheck size={14} /></ITButton>}</span>
+                          <span className="flex justify-end">{payment.status !== "PAID" && payment.status !== "CANCELLED" && <ITButton variant="outlined" color="success" className="tm-icon-button" ariaLabel="Registrar pago" title="Registrar pago" disabled={busy === payment.id} onClick={() => void markPaid(payment)}><LuCheck size={14} /></ITButton>}</span>
                         </div>
                       ))}
                       {payments.rows.length === 0 && <ITText muted className="block py-6 text-center !text-[12.5px]">Sin movimientos en el kardex.</ITText>}
@@ -539,7 +539,7 @@ export default function TenantDetailPage() {
           const slugChanged = updated.slug !== tenant?.slug;
           setTenant(updated);
           const selected = getSelectedTenant();
-          if (selected?.id === updated.id) setSelectedTenant({ ...selected, name: updated.name, slug: updated.slug, punchChannels: updated.punchChannels, timezone: updated.timezone });
+          if (selected?.id === updated.id) setSelectedTenant({ ...selected, name: updated.name, slug: updated.slug, punchChannels: updated.punchChannels, timezone: updated.timezone, weekStartDay: updated.weekStartDay });
           setToast(slugChanged ? `Cliente guardado. Nueva entrada: ${tenantHost(updated.slug)}` : "Cliente guardado.");
         }}
       />

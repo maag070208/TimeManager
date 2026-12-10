@@ -1,0 +1,211 @@
+{
+  "positions": {
+    "errors": {
+      "load": "Couldn't load the positions.",
+      "save": "Couldn't save the position.",
+      "update": "Couldn't update the position."
+    },
+    "toast": {
+      "created": "Position created.",
+      "updated": "Position updated.",
+      "deactivated": "Position deactivated.",
+      "activated": "Position activated."
+    },
+    "cols": {
+      "name": "Position",
+      "salary": "Daily wage",
+      "sbc": "Daily SBC",
+      "staff": "Staff",
+      "status": "Status"
+    },
+    "noSalary": "No wage",
+    "assignedCount": "{{count}} assigned",
+    "active": "Active",
+    "inactive": "Inactive",
+    "actions": {
+      "edit": "Edit position",
+      "assign": "Assign staff",
+      "deactivate": "Deactivate position",
+      "activate": "Activate position"
+    },
+    "help": "Each position can have a daily wage and SBC; pre-payroll uses each person's position. The same positions are managed in Settings → Catalogs.",
+    "catalog": "Positions catalog",
+    "new": "New position",
+    "cards": {
+      "all": "Positions",
+      "allCaption": "{{count}} people assigned",
+      "active": "Active",
+      "activeCaption": "available",
+      "inactive": "Inactive",
+      "inactiveCaption": "not in use"
+    },
+    "dialog": {
+      "new": "New position",
+      "edit": "Edit position",
+      "subtitle": "Changes show up in Catalogs and pre-payroll.",
+      "name": "Position name",
+      "namePlaceholder": "Cashier, Baker…",
+      "salary": "Daily wage (MXN, optional)",
+      "sbc": "Daily SBC (optional)",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate position",
+      "activateTitle": "Activate position",
+      "deactivateMessage": "The position \"{{name}}\" will be inactive and removed from the people who have it. Payroll history is kept.",
+      "activateMessage": "The position \"{{name}}\" will be available again for assigning staff.",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "cancel": "Cancel"
+    }
+  },
+  "settings": {
+    "errors": {
+      "load": "Couldn't load the settings.",
+      "tables": "The ISR/IMSS tables must have a valid format.",
+      "save": "Couldn't save.",
+      "calculate": "Couldn't calculate."
+    },
+    "saved": "Payroll settings saved.",
+    "title": "Payroll settings",
+    "description": "Wage, overtime, benefits, ISR and IMSS per company. Calculation and evidence inside the platform; no CFDI or external filing.",
+    "saving": "Saving…",
+    "save": "Save settings",
+    "tabs": {
+      "positions": "Positions",
+      "settings": "General settings"
+    },
+    "hero": {
+      "label": "Wage and workday",
+      "configure": "Set the daily wage",
+      "perHour": "{{hour}}/hour · {{week}} per 6-day week",
+      "noSalary": "Payroll can't be calculated without a wage",
+      "ready": "Ready to calculate",
+      "missing": "Wage missing",
+      "hour": "Regular hour",
+      "doubleCap": "Double cap",
+      "aguinaldo": "Christmas bonus",
+      "aguinaldoDays": "{{count}} days",
+      "ptu": "Profit sharing"
+    },
+    "fields": {
+      "defaultDailySalary": "Daily wage (MXN)",
+      "sbcDaily": "Daily SBC (optional)",
+      "umaDaily": "Daily UMA (optional)",
+      "overtimeHourlyDivisor": "Base hours per day",
+      "overtimeDoubleHoursPerWeek": "Double-pay hour cap / week",
+      "overtimeDoubleMultiplier": "Double multiplier",
+      "overtimeTripleMultiplier": "Triple multiplier",
+      "aguinaldoDays": "Christmas bonus days",
+      "aguinaldoExemptUmas": "Exempt bonus (UMA)",
+      "vacationPremiumPct": "Vacation premium (%)",
+      "primaVacacionalExemptUmas": "Exempt premium (UMA)",
+      "valesMonthly": "Monthly vouchers",
+      "valesExemptMonthly": "Exempt vouchers",
+      "fondoAhorroPct": "Savings fund (%)",
+      "fondoAhorroCapMonthly": "Monthly fund cap",
+      "fondoAhorroExemptMonthly": "Exempt fund",
+      "ptuRatePct": "Profit sharing (%)",
+      "primaAntiguedadDaysPerYear": "Seniority premium days/year",
+      "primaAntiguedadCapDaily": "Seniority premium cap",
+      "severanceMonths": "Severance months",
+      "severanceDaysPerYear": "Severance days/year",
+      "isrSubsidyMonthly": "Monthly employment subsidy",
+      "isrEnabled": "Calculate ISR",
+      "imssEnabled": "Calculate IMSS",
+      "isrBrackets": "Monthly ISR table (JSON: lower, fixed, rate)",
+      "imssRates": "IMSS rates (JSON: key, label, workerPct, employerPct)"
+    },
+    "overtime": {
+      "title": "Overtime",
+      "help": "Base hours = daily wage divisor (usually 8). Up to the cap they're paid at the double multiplier; beyond it at triple.",
+      "note": "Hours beyond the cap are paid at the triple multiplier, based on the regular hour."
+    },
+    "benefits": {
+      "title": "Benefits",
+      "help": "Christmas bonus and vacation premium are prorated by days worked. Exemptions are in UMA; vouchers and fund are prorated to the period and their exempt cap is monthly."
+    },
+    "severance": {
+      "title": "Settlement",
+      "help": "Seniority premium: days per year with a configurable daily cap. Severance: months and days per year, only for unjustified dismissal."
+    },
+    "taxes": {
+      "title": "ISR and IMSS",
+      "help": "Tables configurable per company. ISR uses {lower,fixed,rate} brackets on monthly taxable income; IMSS uses worker/employer percentages on SBC × days. If enabled and the table is missing, the calculation fails.",
+      "isrOn": "ISR on",
+      "isrOff": "ISR off",
+      "imssOn": "IMSS on",
+      "imssOff": "IMSS off",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "summary": {
+      "title": "Summary",
+      "salary": "Daily wage",
+      "hour": "Hour",
+      "week": "6-day week",
+      "doubles": "Doubles/week"
+    },
+    "calc": {
+      "title": "Try a calculation",
+      "days": "Days",
+      "doubleHours": "Double hours",
+      "aguinaldo": "Include Christmas bonus",
+      "run": "Calculate with these settings",
+      "perceptions": "Earnings: {{value}}",
+      "taxable": "Taxable: {{taxable}} · Exempt: {{exempt}}",
+      "taxes": "ISR: {{isr}} · IMSS: {{imss}}",
+      "net": "Net: {{value}}",
+      "employerCost": "Employer cost: {{value}}",
+      "hint": "Uses the saved wage and overtime settings to preview the pay slip."
+    }
+  },
+  "assign": {
+    "errors": {
+      "load": "Couldn't load the assignment.",
+      "inactive": "The position is inactive. Activate it in the catalog before assigning staff.",
+      "save": "Couldn't assign the staff."
+    },
+    "toast": {
+      "updated": "Assignment updated.",
+      "assigned": "Staff assigned to the position."
+    },
+    "status": {
+      "here": "In this position",
+      "pending": "To assign"
+    },
+    "cols": {
+      "name": "Staff",
+      "department": "Department",
+      "position": "Position"
+    },
+    "remove": "Remove from position",
+    "add": "Assign to position",
+    "loadingTitle": "Assign staff",
+    "title": "Assign staff to position",
+    "description": "Assign a position to several people at once.",
+    "crumb": "Payroll settings",
+    "cards": {
+      "here": "In this position",
+      "pending": "To assign",
+      "pendingCaption": "with these filters",
+      "all": "Staff",
+      "allDepartments": "All departments"
+    },
+    "filters": {
+      "position": "Position",
+      "department": "Department",
+      "search": "Search",
+      "searchPlaceholder": "Search person…"
+    },
+    "help": "Tick people and use Assign or Remove. The change saves right away and moves the person to the selected position.",
+    "selected": "{{count}} selected",
+    "clear": "Clear selection",
+    "removeN": "Remove ({{count}})",
+    "assignN": "Assign ({{count}})",
+    "emptyTitle": "No people with these filters",
+    "emptyText": "Change the department or search to see more staff.",
+    "note": "Applies right away. When assigned, the person moves to this position."
+  }
+}

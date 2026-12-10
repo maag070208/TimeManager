@@ -20,7 +20,7 @@ export const dayLabelOf = (date: Date, timeZone?: string, month: "long" | "short
   date.toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month, timeZone });
 
 export const dayOf = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" });
+  new Date(iso).toLocaleDateString(dateLocale(), { dateStyle: "medium", timeZone: "UTC" });
 
 export const dateOf = (iso: string): string =>
   new Date(iso).toLocaleDateString(dateLocale(), { day: "2-digit", month: "short", year: "numeric" });

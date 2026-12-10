@@ -37,6 +37,7 @@ const toView = (t: TenantWithPlan, usage: TenantUsage): TenantView => ({
   slug: t.slug,
   status: t.status,
   timezone: t.timezone,
+  weekStartDay: t.weekStartDay,
   planId: t.planId,
   plan: t.plan
     ? {

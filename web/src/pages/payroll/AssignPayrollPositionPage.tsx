@@ -15,6 +15,7 @@ import { useDepartmentOptions } from "@entities/department";
 import { useGoBack } from "@shared/lib/useGoBack";
 import { makeClientTableFetch } from "@shared/api/clientTable";
 import { errorMessage } from "@shared/api/errors";
+import { useTranslation } from "react-i18next";
 
 type AssignView = "assigned" | "pending" | "all";
 interface Row { id: string; name: string; employeeNumber: string | null; jobTitle?: string; department: string | null; departmentId: string | null; isAssigned: boolean; currentPosition: string | null }
@@ -25,6 +26,7 @@ const meta = (employeeNumber?: string | null, jobTitle?: string, department?: st
 /** Asignar personal a un puesto con el mismo patrón que Asignar horario. */
 export default function AssignPayrollPositionPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation("payroll", { keyPrefix: "assign" });
   const goBack = useGoBack();
   const [params] = useSearchParams();
   const [positions, setPositions] = useState<PayrollPosition[]>([]);
@@ -53,11 +55,11 @@ export default function AssignPayrollPositionPage() {
         return nextPositions.find((item) => item.active)?.id ?? "";
       });
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo cargar la asignación."));
+      setError(errorMessage(cause, t("errors.load")));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { setToAssign(new Set()); setToRemove(new Set()); }, [positionId]);
@@ -110,8 +112,8 @@ export default function AssignPayrollPositionPage() {
     name: { value: (row) => row.name, match: "text" },
     employeeNumber: { value: (row) => row.employeeNumber ?? "", match: "text" },
     department: { value: (row) => row.department ?? "", match: "text" },
-    status: { value: (row) => (row.isAssigned ? "En este puesto" : "Por asignar"), match: "text" },
-  }), [rows]);
+    status: { value: (row) => (row.isAssigned ? t("status.here") : t("status.pending")), match: "text" },
+  }), [rows, t]);
   const tableFetch = (params: ITDataTableFetchParams) => fetchData(params);
 
   const isPicked = (row: Row) => row.isAssigned ? toRemove.has(row.id) : toAssign.has(row.id);
@@ -132,7 +134,7 @@ export default function AssignPayrollPositionPage() {
   const apply = async (assignIds?: string[], removeIds?: string[]) => {
     if (!positionId) return;
     if (!position?.active) {
-      setError("El puesto está inactivo. Actívalo en el catálogo antes de asignar personal.");
+      setError(t("errors.inactive"));
       return;
     }
     const next = new Set(position?.employees.map((employee) => employee.id) ?? []);
@@ -142,13 +144,13 @@ export default function AssignPayrollPositionPage() {
     setError(null);
     try {
       await payrollApi.assignPosition(positionId, [...next]);
-      setToast(assignIds || removeIds ? "Asignación actualizada." : "Personal asignado al puesto.");
+      setToast(assignIds || removeIds ? t("toast.updated") : t("toast.assigned"));
       setToAssign(new Set());
       setToRemove(new Set());
       await load();
       setReloadToken((value) => value + 1);
     } catch (cause) {
-      setError(errorMessage(cause, "No se pudo asignar el personal."));
+      setError(errorMessage(cause, t("errors.save")));
     } finally { setSaving(false); }
   };
 
@@ -162,7 +164,7 @@ export default function AssignPayrollPositionPage() {
     },
     {
       key: "name",
-      label: "Personal",
+      label: t("cols.name"),
       type: "string",
       width: 290,
       render: (row) => (
@@ -175,13 +177,13 @@ export default function AssignPayrollPositionPage() {
         </ITFlex>
       ),
     },
-    { key: "department", label: "Departamento", type: "string", width: 180, render: (row) => <ITText className="!text-[12px]">{row.department ?? "—"}</ITText> },
+    { key: "department", label: t("cols.department"), type: "string", width: 180, render: (row) => <ITText className="!text-[12px]">{row.department ?? "—"}</ITText> },
     {
       key: "status",
-      label: "Puesto",
+      label: t("cols.position"),
       type: "string",
       width: 220,
-      render: (row) => <ITBadget color={row.isAssigned ? "success" : row.currentPosition ? "info" : "gray"} size="sm">{row.isAssigned ? position?.name ?? "En este puesto" : row.currentPosition ?? "Por asignar"}</ITBadget>,
+      render: (row) => <ITBadget color={row.isAssigned ? "success" : row.currentPosition ? "info" : "gray"} size="sm">{row.isAssigned ? position?.name ?? t("status.here") : row.currentPosition ?? t("status.pending")}</ITBadget>,
     },
     {
       key: "rowAction",
@@ -189,20 +191,20 @@ export default function AssignPayrollPositionPage() {
       type: "actions",
       width: 64,
       render: (row) => (
-        <ITButton variant="text" color={row.isAssigned ? "error" : "success"} size="sm" icon={row.isAssigned ? <FaMinus size={12} /> : <FaPlus size={12} />} ariaLabel={row.isAssigned ? "Quitar del puesto" : "Asignar al puesto"} title={row.isAssigned ? "Quitar del puesto" : "Asignar al puesto"} onClick={() => void (row.isAssigned ? apply(undefined, [row.id]) : apply([row.id]))} />
+        <ITButton variant="text" color={row.isAssigned ? "error" : "success"} size="sm" icon={row.isAssigned ? <FaMinus size={12} /> : <FaPlus size={12} />} ariaLabel={row.isAssigned ? t("remove") : t("add")} title={row.isAssigned ? t("remove") : t("add")} onClick={() => void (row.isAssigned ? apply(undefined, [row.id]) : apply([row.id]))} />
       ),
     },
   ];
 
-  if (loading) return <ITPage title="Asignar personal" loading><div /></ITPage>;
+  if (loading) return <ITPage title={t("loadingTitle")} loading><div /></ITPage>;
 
   return (
     <ITPage
-      title="Asignar personal a puesto"
-      description="Asigna un puesto a varias personas a la vez."
+      title={t("title")}
+      description={t("description")}
       icon={<LuWallet size={20} />}
       backAction={() => goBack("/payroll/settings")}
-      breadcrumbs={[{ label: "Ajustes de nómina", onClick: () => navigate("/payroll/settings") }, { label: "Asignar personal" }]}
+      breadcrumbs={[{ label: t("crumb"), onClick: () => navigate("/payroll/settings") }, { label: t("loadingTitle") }]}
     >
       <ITFlex direction="column" gap={4}>
         {error && <ITAlert variant="error" dismissible onDismiss={() => setError(null)}>{error}</ITAlert>}
@@ -211,31 +213,31 @@ export default function AssignPayrollPositionPage() {
           activeId={view}
           onSelect={(id) => setView(id as AssignView)}
           items={[
-            { id: "assigned", label: "En este puesto", value: assignedRows.length, caption: position?.name ?? "—" },
-            { id: "pending", label: "Por asignar", value: pendingRows.length, caption: "con estos filtros" },
-            { id: "all", label: "Personal", value: people.filter((person) => person.active).length, caption: departmentId ? departments.data.find((d) => d.id === departmentId)?.name ?? "Todos los departamentos" : "Todos los departamentos" },
+            { id: "assigned", label: t("cards.here"), value: assignedRows.length, caption: position?.name ?? "—" },
+            { id: "pending", label: t("cards.pending"), value: pendingRows.length, caption: t("cards.pendingCaption") },
+            { id: "all", label: t("cards.all"), value: people.filter((person) => person.active).length, caption: departmentId ? departments.data.find((d) => d.id === departmentId)?.name ?? t("cards.allDepartments") : t("cards.allDepartments") },
           ]}
         />
 
         <ITCard contentClassName="!p-0">
           <ITFlex wrap="wrap" align="end" gap={3} className="border-b border-slate-200/70 px-5 py-4">
-            <ITFlex className="min-w-[220px] flex-1"><ITSearchSelect name="payrollPosition" label="Puesto" options={positions.filter((item) => item.active).map((item) => ({ value: item.id, label: item.name }))} value={positionId} onChange={(value) => setPositionId(String(value))} className="w-full min-w-0" /></ITFlex>
-            <ITFlex className="min-w-[180px] flex-1"><ITSearchSelect name="payrollDepartment" label="Departamento" options={[{ value: "", label: "Todos los departamentos" }, ...departments.data.map((d) => ({ value: d.id, label: d.name }))]} value={departmentId} onChange={(value) => { setDepartmentId(String(value)); setToAssign(new Set()); setToRemove(new Set()); }} className="w-full min-w-0" /></ITFlex>
-            <ITFlex className="min-w-[180px] flex-1"><ITInput name="payrollSearch" label="Buscar" placeholder="Buscar persona…" value={q} onChange={(event) => setQ(event.target.value)} className="w-full min-w-0" /></ITFlex>
-            <HelpTip text="Marca personas y usa Asignar o Quitar. El cambio se guarda al instante y mueve a la persona al puesto seleccionado." />
+            <ITFlex className="min-w-[220px] flex-1"><ITSearchSelect name="payrollPosition" label={t("filters.position")} options={positions.filter((item) => item.active).map((item) => ({ value: item.id, label: item.name }))} value={positionId} onChange={(value) => setPositionId(String(value))} className="w-full min-w-0" /></ITFlex>
+            <ITFlex className="min-w-[180px] flex-1"><ITSearchSelect name="payrollDepartment" label={t("filters.department")} options={[{ value: "", label: t("cards.allDepartments") }, ...departments.data.map((d) => ({ value: d.id, label: d.name }))]} value={departmentId} onChange={(value) => { setDepartmentId(String(value)); setToAssign(new Set()); setToRemove(new Set()); }} className="w-full min-w-0" /></ITFlex>
+            <ITFlex className="min-w-[180px] flex-1"><ITInput name="payrollSearch" label={t("filters.search")} placeholder={t("filters.searchPlaceholder")} value={q} onChange={(event) => setQ(event.target.value)} className="w-full min-w-0" /></ITFlex>
+            <HelpTip text={t("help")} />
           </ITFlex>
 
           <ITFlex align="center" wrap="wrap" gap={2} className="px-5 pt-3">
-            <ITText muted className="!text-[11.5px]">{picked} seleccionada(s)</ITText>
-            <ITButton variant="text" color="gray" size="sm" disabled={picked === 0} onClick={() => { setToAssign(new Set()); setToRemove(new Set()); }}><ITText className="text-[11px] font-bold">Limpiar selección</ITText></ITButton>
+            <ITText muted className="!text-[11.5px]">{t("selected", { count: picked })}</ITText>
+            <ITButton variant="text" color="gray" size="sm" disabled={picked === 0} onClick={() => { setToAssign(new Set()); setToRemove(new Set()); }}><ITText className="text-[11px] font-bold">{t("clear")}</ITText></ITButton>
             <ITFlex align="center" gap={2} className="ml-auto">
-              <ITButton variant="outlined" color="danger" size="sm" disabled={saving || toRemove.size === 0} onClick={() => void apply()}><FaMinus size={10} /><ITText className="ml-1 font-bold text-[11px]">{`Quitar (${toRemove.size})`}</ITText></ITButton>
-              <ITButton variant="filled" color="success" size="sm" disabled={saving || toAssign.size === 0} onClick={() => void apply()}><FaPlus size={10} /><ITText className="ml-1 font-bold text-[11px]">{`Asignar (${toAssign.size})`}</ITText></ITButton>
+              <ITButton variant="outlined" color="danger" size="sm" disabled={saving || toRemove.size === 0} onClick={() => void apply()}><FaMinus size={10} /><ITText className="ml-1 font-bold text-[11px]">{t("removeN", { count: toRemove.size })}</ITText></ITButton>
+              <ITButton variant="filled" color="success" size="sm" disabled={saving || toAssign.size === 0} onClick={() => void apply()}><FaPlus size={10} /><ITText className="ml-1 font-bold text-[11px]">{t("assignN", { count: toAssign.size })}</ITText></ITButton>
             </ITFlex>
           </ITFlex>
 
           {rows.length === 0 ? (
-            <TicState kind="empty" title="Sin personas con estos filtros" description="Cambia el departamento o la búsqueda para ver más personal." />
+            <TicState kind="empty" title={t("emptyTitle")} description={t("emptyText")} />
           ) : (
             <DataTable key={`${positionId}-${reloadToken}-${view}-${departmentId}-${q}`} showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50}
               columns={columns as unknown as Column<Record<string, unknown>>[]}
@@ -243,7 +245,7 @@ export default function AssignPayrollPositionPage() {
               onRowClick={(row) => togglePick(row as unknown as Row)}
             />
           )}
-          <ITText muted className="px-5 pb-4 pt-2 !text-[11px]">Se aplica al instante. Al asignar, la persona cambia a este puesto.</ITText>
+          <ITText muted className="px-5 pb-4 pt-2 !text-[11px]">{t("note")}</ITText>
         </ITCard>
       </ITFlex>
 

@@ -368,7 +368,7 @@ export default function ScheduleForm({ id }: { id?: string }) {
                           <ITText muted className="!text-[11.5px] font-semibold">{t("second")}</ITText>
                           <ITTimePicker name={`splitStart-${day.weekday}`} size="sm" value={day.splitStartTime ?? ""} onChange={(event) => updateDay(day.weekday, { splitStartTime: event.target.value || null })} />
                           <ITTimePicker name={`splitEnd-${day.weekday}`} size="sm" value={day.splitEndTime ?? ""} onChange={(event) => updateDay(day.weekday, { splitEndTime: event.target.value || null })} />
-                          <ITButton variant="text" color="secondary" size="sm" aria-label={t("form.removeSecond")} title={t("form.removeSecond")} onClick={() => closeSplit(day.weekday)}>
+                          <ITButton variant="text" color="secondary" size="sm" ariaLabel={t("form.removeSecond")} title={t("form.removeSecond")} onClick={() => closeSplit(day.weekday)}>
                             <LuX size={14} />
                           </ITButton>
                         </div>

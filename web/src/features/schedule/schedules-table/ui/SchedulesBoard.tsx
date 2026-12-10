@@ -216,7 +216,7 @@ export default function SchedulesBoard() {
       key: "weekly",
       label: t("columns.weekly"),
       type: "number",
-      width: 120,
+      width: 150,
       render: (h) => (
         <ITText className="!text-[12.5px] font-bold tabular-nums">{weeklyOf(h)} h</ITText>
       ),
@@ -337,6 +337,7 @@ export default function SchedulesBoard() {
       <div className={flashNew ? "ticket-row-flash" : undefined}>
         <DataTable showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50}
           columns={columns as unknown as Column<Record<string, unknown>>[]}
+          refreshOn={visible}
           fetchData={
             fetchData as unknown as (
               p: ITDataTableFetchParams

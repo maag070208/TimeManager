@@ -147,7 +147,7 @@ export default function WorkdayAgreementsPage() {
       maxWidth="7xl"
       loading={loading}
     >
-      <div role="tablist" aria-label="Tipos de acuerdo" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div data-tour="agreements-topics" role="tablist" aria-label="Tipos de acuerdo" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <TopicCard
           active={tab === "schedule"}
           onSelect={() => setTab("schedule")}

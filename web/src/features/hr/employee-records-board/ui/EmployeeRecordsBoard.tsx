@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { DataTable } from "@shared/ui/data-table";
 import { useNavigate } from "react-router-dom";
 import { ITAlert, ITBadget, ITCard, ITButton, ITChip, ITFlex, ITConfirmDialog, ITInput, ITSearchSelect, ITToast, ITText } from "@axzydev/axzy_ui_system";
@@ -70,7 +70,6 @@ export default function EmployeeRecordsBoard({ fx }: Props) {
   const [uploadType, setUploadType] = useState<string | null>(null);
   const [showAllDocs, setShowAllDocs] = useState(false);
   const [showAllFields, setShowAllFields] = useState(false);
-  const [tableReload, setTableReload] = useState(0);
   const sel = fx.selected;
 
   const pickFile = (typeId: string) => {
@@ -194,11 +193,6 @@ export default function EmployeeRecordsBoard({ fx }: Props) {
     [fx.visible]
   );
 
-  // La lista la filtra el tablero (búsqueda/área/estado): cada cambio recarga la tabla.
-  useEffect(() => {
-    setTableReload((value) => value + 1);
-  }, [fx.visible]);
-
 
   if (fx.loading && fx.visible.length === 0 && !fx.error) {
     return (
@@ -254,7 +248,7 @@ export default function EmployeeRecordsBoard({ fx }: Props) {
           </div>
 
           <DataTable showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50}
-            reloadTrigger={tableReload}
+            refreshOn={fx.visible}
             columns={columns as any}
             fetchData={fetchData as any}
             onRowClick={(row) => fx.select((row as unknown as RecordGapsRow).userId)}

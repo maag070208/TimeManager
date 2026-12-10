@@ -115,7 +115,7 @@ export default function CreateTenantForm({ onCancel, onView }: Props) {
                     variant="outlined"
                     color="secondary"
                     className="tm-icon-button shrink-0"
-                    aria-label={t("platform.create.done.copyOne", { label: row.label })}
+                    ariaLabel={t("platform.create.done.copyOne", { label: row.label })}
                     title={t("platform.create.done.copyOne", { label: row.label })}
                     onClick={() => void copy(row.id, row.copy)}
                   >

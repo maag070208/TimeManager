@@ -17,7 +17,7 @@ export const useTenantActions = (onStatusChanged: (tenant: Tenant) => void) => {
   const enter = async (tenant: Tenant, path = "/") => {
     try {
       await tenantApi.impersonate(tenant.id);
-      setSelectedTenant({ id: tenant.id, name: tenant.name, slug: tenant.slug, punchChannels: tenant.punchChannels, timezone: tenant.timezone });
+      setSelectedTenant({ id: tenant.id, name: tenant.name, slug: tenant.slug, punchChannels: tenant.punchChannels, timezone: tenant.timezone, weekStartDay: tenant.weekStartDay });
       window.location.assign(path);
     } catch (cause) {
       setError(errorMessage(cause));

@@ -37,7 +37,7 @@ export default function BentoKpiGrid({
   onSelect?: (id: string) => void;
 }) {
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${minItemWidth}px, 1fr))` }}>
+    <div data-tour="kpis" className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${minItemWidth}px, 1fr))` }}>
       {items.map((item) => {
         const tone = TONE[item.tone ?? "neutral"];
         const Tag = onSelect ? "button" : "div";
@@ -45,6 +45,7 @@ export default function BentoKpiGrid({
         return (
           <Tag
             key={item.id}
+            data-tour={`kpi-${item.id}`}
             {...(onSelect ? { type: "button" as const, onClick: () => onSelect(item.id), "aria-pressed": selected } : {})}
             className={`dash-card relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-sm ${onSelect ? `cursor-pointer transition ${selected ? "shadow-md ring-2 ring-emerald-500/60" : "hover:-translate-y-0.5 hover:shadow-md"}` : ""}`}
             style={{ borderColor: "#eef1f5" }}

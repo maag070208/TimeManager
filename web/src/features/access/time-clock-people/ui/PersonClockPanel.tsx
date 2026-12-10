@@ -145,7 +145,7 @@ export default function PersonClockPanel({ clockSerial, employeeNumber, editable
                     variant="text"
                     color="danger"
                     className="tm-icon-button"
-                    aria-label={t("people.actions.removeCard")}
+                    ariaLabel={t("people.actions.removeCard")}
                     title={t("people.actions.removeCard")}
                     disabled={busy}
                     onClick={() => void write(() => timeClockApi.peopleRemoveCard(clockSerial, c), t("people.errors.removeCard"))}
@@ -170,6 +170,7 @@ export default function PersonClockPanel({ clockSerial, employeeNumber, editable
           </ITFlex>
           <DataTable showViewToggle={false} defaultItemsPerPage={50} itemsPerPageOptions={[25, 50, 100]} layout="fixed" density="compact" virtualized virtualizedMaxHeight={400} rowHeight={50}
             columns={punchColumns as unknown as Column<Record<string, unknown>>[]}
+            refreshOn={punches}
             fetchData={punchesFetch as never}
           />
         </section>

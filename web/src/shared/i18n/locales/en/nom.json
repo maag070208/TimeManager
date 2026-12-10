@@ -142,7 +142,36 @@
       "MESSAGE": "Message",
       "EMAIL": "Email",
       "OTHER": "Other"
-    }
+    },
+    "kpi": {
+      "people": "Remote workers",
+      "peopleCaption": "active",
+      "checklists": "Checklists",
+      "checklistsCaption": "received",
+      "contacts": "Communications",
+      "contactsCaption": "after hours",
+      "policy": "Policy",
+      "policyCaption": "notice v{{version}}"
+    },
+    "tabs": {
+      "policy": "Policy and notices",
+      "people": "Remote workers ({{count}})",
+      "checklists": "Checklists ({{count}})",
+      "contacts": "Communications ({{count}})"
+    },
+    "empty": {
+      "peopleTitle": "No remote workers",
+      "peopleText": "Register the first one with their mode and address.",
+      "checklistsTitle": "No checklists",
+      "checklistsText": "They arrive when the worker answers the initial or periodic checklist.",
+      "contactsTitle": "No communications",
+      "contactsText": "No after-hours contacts registered."
+    },
+    "policyHelp": "Texts the worker accepts by version. Saving raises the version and they must accept again.",
+    "undefinedText": "Not set. Use Edit policy to write it.",
+    "peopleHelp": "Register a remote worker with mode and address. Ending keeps the history.",
+    "checklistsHelp": "Workplace checklist; the initial one is done on registration and the periodic one repeats.",
+    "contactsHelp": "Right to disconnect: record each contact with reason and channel; it's audited."
   },
   "record": {
     "title": "My work record",

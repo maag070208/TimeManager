@@ -1,0 +1,1759 @@
+{
+  "ui": {
+    "open": "Ayuda de Tic",
+    "close": "Cerrar ayuda",
+    "title": "Tic · Ayuda",
+    "subtitle": "Te explico esta pantalla",
+    "here": "En esta pantalla",
+    "tour": "Conoce esta pantalla",
+    "tourHint": "Te señalo cada parte.",
+    "suggestions": "Sugerencias",
+    "questions": "Preguntas frecuentes",
+    "search": "Busca tu duda…",
+    "searchLabel": "Buscar en la ayuda",
+    "noResults": "No encontré nada con esas palabras. Prueba con otras, como «horario», «vacaciones» o «checar».",
+    "go": "Ir ahí",
+    "step": "Paso {{n}} de {{total}}",
+    "exit": "Salir",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Listo",
+    "generic": "Pantalla de CheckLab",
+    "genericTip": "Pregúntame lo que necesites en el buscador de abajo.",
+    "guides": "¿Qué quieres hacer?",
+    "guidesHint": "Te acompaño clic por clic.",
+    "showMe": "Muéstrame cómo",
+    "clickHint": "Haz clic en lo que está resaltado.",
+    "waiting": "Esperando a que aparezca en pantalla…",
+    "otherGuides": "Otras tareas"
+  },
+  "pages": {
+    "/": {
+      "title": "Inicio",
+      "tips": [
+        "Aquí ves de un vistazo cómo va la asistencia de hoy.",
+        "Si algo sale en rojo, ábrelo: te lleva directo a la pantalla donde se atiende."
+      ],
+      "tour": [
+        {
+          "title": "Tu inicio",
+          "text": "Este es el resumen de tu empresa: quién ya checó, quién falta y lo que tienes pendiente."
+        },
+        {
+          "target": "kpis",
+          "title": "Los números del día",
+          "text": "Cada tarjeta cuenta algo distinto. Ábrela para ver el detalle."
+        },
+        {
+          "target": "help",
+          "title": "Siempre aquí",
+          "text": "Cuando tengas una duda, búscame en esta esquina: en cada pantalla te explico qué hacer."
+        }
+      ]
+    },
+    "/employees": {
+      "title": "Personal",
+      "tips": [
+        "Da de alta a una persona con «Nuevo empleado» o sube a muchas a la vez con «Cargar Excel».",
+        "El código de tu empresa está en la tarjeta «Acceso de tu personal»: compártelo para que puedan entrar."
+      ],
+      "tour": [
+        {
+          "title": "Tu personal",
+          "text": "Aquí están todas las personas de tu empresa, activas y dadas de baja."
+        },
+        {
+          "target": "kpis",
+          "title": "Filtra con las tarjetas",
+          "text": "Toca una tarjeta para ver solo activos, bajas o quienes aún no entran por primera vez."
+        },
+        {
+          "target": "table",
+          "title": "La lista",
+          "text": "Abre a una persona para ver su expediente, su horario y sus checadas."
+        }
+      ]
+    },
+    "/schedules": {
+      "title": "Horarios",
+      "tips": [
+        "Un horario dice qué días y a qué hora trabaja alguien, su tolerancia y su comida.",
+        "Después de crear un horario, asígnalo en «Asignar horario»: sin horario no hay retardos ni faltas que contar."
+      ],
+      "tour": [
+        {
+          "title": "Horarios",
+          "text": "Aquí creas los horarios de tu empresa y ves a cuántas personas tiene cada uno."
+        },
+        {
+          "target": "kpis",
+          "title": "Resumen",
+          "text": "Cuántos horarios tienes activos y cuántos dados de baja."
+        },
+        {
+          "target": "table",
+          "title": "Cada horario",
+          "text": "En «Reglas de jornada» lees en palabras la tolerancia, la comida y desde cuándo cuentan horas extra."
+        }
+      ]
+    },
+    "/schedules/assign": {
+      "title": "Asignar horario",
+      "tips": [
+        "Elige un horario arriba; a la izquierda verás quién ya lo tiene y a la derecha quién no.",
+        "Para muchas personas, márcalas y usa el botón que aparece al pie de la lista."
+      ],
+      "tour": [
+        {
+          "title": "Asignar horario",
+          "text": "Aquí decides quién trabaja con cada horario."
+        },
+        {
+          "target": "kpis",
+          "title": "Cómo vas",
+          "text": "Cuántas personas ya tienen este horario y cuántas faltan."
+        },
+        {
+          "target": "assign-panes",
+          "title": "Dos listas",
+          "text": "Usa «Agregar» o «Quitar» en cada persona. Si marcas varias, abajo aparece el botón para todas."
+        }
+      ]
+    },
+    "/schedules/payroll": {
+      "title": "Pre Nómina",
+      "tips": [
+        "Revisa la semana día por día antes de cerrarla: faltas, retardos y horas extra.",
+        "Si la semana sigue en curso, los números todavía van a cambiar. Revisa la semana pasada para cerrar."
+      ],
+      "tour": [
+        {
+          "title": "Pre Nómina",
+          "text": "La semana de cada persona lista para tu nómina: horas, faltas, retardos y extras."
+        },
+        {
+          "target": "kpis",
+          "title": "La semana en números",
+          "text": "Asistencias, faltas, horas extra y el costo de tu plantilla."
+        },
+        {
+          "target": "table",
+          "title": "Persona por persona",
+          "text": "Marca a cada persona como «Revisado». Cuando todas lo estén, podrás cerrar la pre-nómina."
+        }
+      ]
+    },
+    "/schedules/overtime/approval": {
+      "title": "Tiempo extra",
+      "tips": [
+        "Las horas extra solo se pagan si las apruebas aquí.",
+        "Puedes aprobar todas las de una persona a la vez."
+      ],
+      "tour": [
+        {
+          "title": "Tiempo extra",
+          "text": "Aquí llegan las horas de más que trabajó tu personal, para que las apruebes o rechaces."
+        },
+        {
+          "target": "kpis",
+          "title": "Pendientes",
+          "text": "Cuántas horas esperan tu decisión."
+        },
+        {
+          "target": "table",
+          "title": "Cada solicitud",
+          "text": "Revisa el día y las horas, y aprueba o rechaza."
+        }
+      ]
+    },
+    "/hr/leave": {
+      "title": "Vacaciones y permisos",
+      "tips": [
+        "Las solicitudes de tu personal llegan aquí para que las apruebes.",
+        "Un día aprobado no cuenta como falta en la Pre Nómina."
+      ],
+      "tour": [
+        {
+          "title": "Vacaciones y permisos",
+          "text": "Aquí ves y atiendes las solicitudes de días libres."
+        },
+        {
+          "target": "kpis",
+          "title": "Por estado",
+          "text": "Toca una tarjeta para ver pendientes, aprobadas o rechazadas."
+        },
+        {
+          "target": "table",
+          "title": "Solicitudes",
+          "text": "Abre una para aprobarla o rechazarla."
+        }
+      ]
+    },
+    "/hr/jornada-acuerdos": {
+      "title": "Acuerdos con el personal",
+      "tips": [
+        "Cada tarjeta de arriba es un tema distinto: ajustes de checadas, teletrabajo y aviso de privacidad.",
+        "Lo que la persona firma o acepta queda guardado como evidencia."
+      ],
+      "tour": [
+        {
+          "title": "Acuerdos con el personal",
+          "text": "Lo que acuerdas con tu personal sobre su jornada, con su firma o aceptación."
+        },
+        {
+          "target": "agreements-topics",
+          "title": "Un tema por tarjeta",
+          "text": "Abre la tarjeta del tema que quieres atender. La que tiene borde verde es la que estás viendo."
+        }
+      ]
+    },
+    "/settings/catalogs": {
+      "title": "Catálogos",
+      "tips": [
+        "Toca una tarjeta para saltar a su lista.",
+        "Dar de baja algo no borra su historial."
+      ],
+      "tour": [
+        {
+          "title": "Catálogos",
+          "text": "Las listas que usa toda la app: tipos de permiso, documentos, departamentos y puestos."
+        },
+        {
+          "target": "kpis",
+          "title": "Un catálogo por tarjeta",
+          "text": "Toca una para abrir su lista."
+        },
+        {
+          "target": "tabs",
+          "title": "O cámbiate aquí",
+          "text": "Las mismas listas, en pestañas."
+        },
+        {
+          "target": "table",
+          "title": "La lista",
+          "text": "Agrega, edita o da de baja registros."
+        }
+      ]
+    },
+    "/settings/general": {
+      "title": "Configuración del sistema",
+      "tips": [
+        "Aquí cambias el día en que empieza tu semana de nómina.",
+        "En «Checada web» decides cómo checa tu personal desde la web o la app."
+      ],
+      "tour": [
+        {
+          "title": "Configuración",
+          "text": "Las reglas generales de tu empresa."
+        },
+        {
+          "target": "tabs",
+          "title": "Secciones",
+          "text": "Operación, asistencia, límites y checada web."
+        }
+      ]
+    },
+    "/mi-jornada": {
+      "title": "Mi jornada",
+      "tips": [
+        "Checa tu entrada y tu salida con el botón grande.",
+        "Abajo ves tus checadas de la semana."
+      ],
+      "tour": [
+        {
+          "title": "Mi jornada",
+          "text": "Aquí checas y ves tus propias entradas y salidas."
+        }
+      ]
+    },
+    "/hr/time-clock/entries-exits": {
+      "title": "Asistencias",
+      "tips": [
+        "Elige el periodo (hoy, semana, quincena o mes) y filtra por persona o departamento.",
+        "Las incidencias son retardos, faltas y días sin registro."
+      ],
+      "tour": [
+        {
+          "title": "Asistencias",
+          "text": "Las entradas y salidas de tu personal, con sus horas e incidencias."
+        },
+        {
+          "target": "tabs",
+          "title": "El periodo",
+          "text": "Hoy, semana, quincena o mes. Con las flechas te mueves."
+        },
+        {
+          "target": "kpis",
+          "title": "El resumen",
+          "text": "Quién está en sitio, quién registró, horas e incidencias."
+        }
+      ]
+    },
+    "/employees/records": {
+      "title": "Expedientes",
+      "tips": [
+        "Toca «Faltan obligatorios» para ver a quién le falta un documento.",
+        "Con «Avisar a pendientes» les llega un recordatorio."
+      ],
+      "tour": [
+        {
+          "title": "Expedientes",
+          "text": "Los documentos de cada persona: INE, comprobante, contrato…"
+        },
+        {
+          "target": "kpis",
+          "title": "Por estado",
+          "text": "Toca una tarjeta para ver completos, incompletos o con faltantes."
+        }
+      ]
+    },
+    "/employees/disciplinary-reports": {
+      "title": "Reportes de personal",
+      "tips": [
+        "Un acta queda en el expediente de la persona.",
+        "Describe hechos: qué, cuándo y dónde."
+      ],
+      "tour": [
+        {
+          "title": "Reportes de personal",
+          "text": "Las actas y reportes de tu personal. Cada uno queda en su expediente."
+        },
+        {
+          "label": "Nuevo reporte",
+          "title": "Levanta uno nuevo",
+          "text": "Con «Nuevo reporte» eliges a la persona, el motivo y describes lo que pasó."
+        }
+      ]
+    },
+    "/teletrabajo": {
+      "title": "Teletrabajo (NOM-037)",
+      "tips": [
+        "Primero escribe la política; luego registra a quienes trabajan desde casa.",
+        "Cada persona acepta la política desde Mi jornada."
+      ],
+      "tour": [
+        {
+          "title": "Teletrabajo",
+          "text": "Lo que pide la NOM-037 para quienes trabajan desde casa."
+        },
+        {
+          "target": "tabs",
+          "title": "Secciones",
+          "text": "Política, teletrabajadores, checklists de seguridad y contactos fuera de horario."
+        }
+      ]
+    },
+    "/payroll/settings": {
+      "title": "Ajustes de nómina",
+      "tips": [
+        "Los puestos con salario diario calculan el costo en la Pre Nómina.",
+        "Con «Asignar personal» pones a varias personas en un puesto."
+      ],
+      "tour": [
+        {
+          "title": "Ajustes de nómina",
+          "text": "Puestos, salarios y cómo se calcula tu nómina."
+        },
+        {
+          "target": "tabs",
+          "title": "Secciones",
+          "text": "Puestos y configuración general."
+        }
+      ]
+    },
+    "/audit": {
+      "title": "Auditoría",
+      "tips": [
+        "Cada cambio queda registrado con fecha, persona y qué cambió.",
+        "Filtra por persona, módulo o fechas."
+      ],
+      "tour": [
+        {
+          "title": "Auditoría",
+          "text": "Cada cambio en CheckLab queda aquí: quién, cuándo y qué cambió."
+        },
+        {
+          "selector": "input[name=\"auditUser\"]",
+          "title": "Filtra",
+          "text": "Por persona, módulo, acción o fechas."
+        }
+      ]
+    },
+    "/hr/time-clock": {
+      "title": "Checadas del reloj",
+      "tips": [
+        "Filtra por persona y fechas para ver cada checada que mandó el reloj.",
+        "Si alguien no aparece, revisa que esté vinculado en Personal del reloj."
+      ],
+      "tour": [
+        {
+          "title": "Checadas del reloj",
+          "text": "Aquí ves lo que el reloj checador registró, checada por checada."
+        },
+        {
+          "selector": "input[name=\"checadorEmployee\"]",
+          "title": "Busca a alguien",
+          "text": "Escribe el nombre o número de la persona."
+        },
+        {
+          "target": "table",
+          "title": "La lista",
+          "text": "Cada fila es una checada con su hora y su reloj."
+        }
+      ]
+    },
+    "/hr/time-clock/employees": {
+      "title": "Personal del reloj",
+      "tips": [
+        "Cada número del reloj debe estar vinculado a una persona de CheckLab; si no, sus checadas no cuentan.",
+        "Usa «Vincular» en la fila para unirlo con la persona correcta."
+      ],
+      "tour": [
+        {
+          "title": "Personal del reloj",
+          "text": "Las personas dadas de alta en el reloj checador y con quién están vinculadas en CheckLab."
+        },
+        {
+          "selector": "input[name=\"checadorEmpleadosQ\"]",
+          "title": "Busca",
+          "text": "Por nombre o número del reloj."
+        },
+        {
+          "target": "table",
+          "title": "La lista",
+          "text": "Las filas sin vincular son las que hay que atender."
+        }
+      ]
+    },
+    "/time-clocks/dashboard": {
+      "title": "Panel del reloj",
+      "tips": [
+        "Elige el reloj para ver si está conectado y cuántas personas tiene.",
+        "Las alertas te dicen qué atender primero, como personas sin vincular."
+      ],
+      "tour": [
+        {
+          "title": "Panel del reloj",
+          "text": "El estado de cada reloj checador: conexión, personas y alertas."
+        },
+        {
+          "selector": "input[name=\"timeClockDashboardClock\"]",
+          "title": "Elige el reloj",
+          "text": "Cambia de reloj si tienes más de uno."
+        }
+      ]
+    },
+    "/tenants": {
+      "title": "Clientes",
+      "tips": [
+        "Cada cliente es una empresa con su propio personal y su propio código para entrar.",
+        "Para trabajar dentro de un cliente, elígelo en la barra de arriba."
+      ],
+      "tour": [
+        {
+          "title": "Clientes",
+          "text": "Todas las empresas que usan CheckLab."
+        },
+        {
+          "selector": "input[name=\"tenantSearch\"]",
+          "title": "Busca",
+          "text": "Por nombre o código."
+        },
+        {
+          "label": "Nuevo cliente",
+          "title": "Da de alta uno",
+          "text": "Con «Nuevo cliente» creas la empresa y su administrador."
+        }
+      ]
+    },
+    "/plans": {
+      "title": "Planes",
+      "tips": [
+        "El plan pone el límite de personas y relojes de cada cliente.",
+        "Desactivar un plan no se lo quita a quien ya lo tiene."
+      ],
+      "tour": [
+        {
+          "title": "Planes",
+          "text": "Los planes que se pueden asignar a los clientes."
+        },
+        {
+          "label": "Nuevo plan",
+          "title": "Crea uno",
+          "text": "Con «Nuevo plan» defines límites y precio."
+        }
+      ]
+    },
+    "/roles": {
+      "title": "Roles y permisos",
+      "tips": [
+        "Un rol es un conjunto de permisos; cada persona tiene uno.",
+        "Antes de guardar, usa «Probar acceso» para ver qué vería alguien con ese rol."
+      ],
+      "tour": [
+        {
+          "title": "Roles y permisos",
+          "text": "Qué puede ver y hacer cada tipo de usuario."
+        },
+        {
+          "label": "Probar acceso",
+          "title": "Prueba",
+          "text": "Simula lo que vería una persona con cierto rol."
+        },
+        {
+          "label": "Nuevo rol",
+          "title": "Crea uno",
+          "text": "Con «Nuevo rol» armas uno a la medida."
+        }
+      ]
+    }
+  },
+  "faqs": [
+    {
+      "q": "¿Cómo entra mi personal a CheckLab?",
+      "a": "Con el código de tu empresa, su usuario y su contraseña. El código y el enlace de acceso están en Personal, en la tarjeta «Acceso de tu personal»; compártelos con tu equipo.",
+      "to": "/employees",
+      "guide": "share-code"
+    },
+    {
+      "q": "¿Cómo doy de alta a una persona?",
+      "a": "En Personal, botón «Nuevo empleado». Si son muchas, usa «Cargar Excel» con la plantilla.",
+      "to": "/employees",
+      "guide": "add-employee"
+    },
+    {
+      "q": "¿Cómo le pongo horario a alguien?",
+      "a": "Primero crea el horario en Horarios. Luego en «Asignar horario» elige el horario y pulsa «Agregar» en cada persona.",
+      "to": "/schedules/assign",
+      "guide": "assign-schedule"
+    },
+    {
+      "q": "¿Por qué alguien sale con falta si sí vino?",
+      "a": "Revisa que tenga horario asignado y que sus checadas estén completas. Si olvidó checar, corrige la checada con un ajuste.",
+      "to": "/hr/time-clock/entries-exits"
+    },
+    {
+      "q": "¿Qué día empieza mi semana de nómina?",
+      "a": "El que elegiste en la configuración inicial (los clientes nuevos empiezan en lunes). Lo cambias en Configuración general.",
+      "to": "/settings/general"
+    },
+    {
+      "q": "¿Cómo cierro la semana para pagar?",
+      "a": "En Pre Nómina revisa a cada persona y márcala como «Revisado». Cuando todas lo estén, pulsa «Cerrar pre-nómina».",
+      "to": "/schedules/payroll"
+    },
+    {
+      "q": "¿Cómo apruebo horas extra?",
+      "a": "En Tiempo extra ves las horas de más de cada persona y las apruebas o rechazas. Solo las aprobadas se pagan.",
+      "to": "/schedules/overtime/approval"
+    },
+    {
+      "q": "¿Cómo apruebo vacaciones o permisos?",
+      "a": "En Vacaciones y permisos abre la solicitud y apruébala o recházala.",
+      "to": "/hr/leave"
+    },
+    {
+      "q": "¿Necesito un reloj checador?",
+      "a": "No. La NOM pide un registro confiable de la jornada, no un aparato. Tu personal puede checar desde la web o la app; el reloj Hikvision es opcional."
+    },
+    {
+      "q": "¿Qué pasa con los datos de mi personal?",
+      "a": "Las checadas y la ubicación son datos personales: solo los ve quien tiene permiso, y tu personal acepta el aviso de privacidad en «Acuerdos con el personal».",
+      "to": "/hr/jornada-acuerdos"
+    },
+    {
+      "q": "¿Cómo agrego un puesto o departamento?",
+      "a": "En Catálogos, toca la tarjeta de Puestos o Departamentos y pulsa «Agregar».",
+      "to": "/settings/catalogs",
+      "guide": "add-department"
+    },
+    {
+      "q": "Alguien olvidó su contraseña",
+      "a": "En Personal, pulsa el ícono de llave junto a la persona: ahí le pones una nueva contraseña.",
+      "to": "/employees",
+      "guide": "reset-password"
+    }
+  ],
+  "guides": [
+    {
+      "id": "see-missing-today",
+      "title": "Ver quién no ha llegado hoy",
+      "route": "/",
+      "steps": [
+        {
+          "label": "Sin llegar",
+          "click": true,
+          "title": "Toca «Sin llegar»",
+          "text": "Te muestra a las personas que todavía no checan su entrada hoy."
+        },
+        {
+          "title": "¡Listo!",
+          "text": "Si alguien debía venir y no aparece, revisa Asistencias o pregúntale. Si avisó, puedes registrarle un permiso."
+        }
+      ]
+    },
+    {
+      "id": "punch-in",
+      "title": "Checar mi entrada o salida",
+      "route": "/mi-jornada",
+      "steps": [
+        {
+          "target": "tab-checada",
+          "click": true,
+          "title": "Abre «Mi checada»",
+          "text": "Aquí está el botón para registrar tu entrada, comida y salida."
+        },
+        {
+          "label": "Acepto y registro|Siguiente paso",
+          "click": true,
+          "title": "Pulsa el botón grande",
+          "text": "Registra tu checada con la hora de este momento."
+        },
+        {
+          "target": "kpis",
+          "title": "¡Listo!",
+          "text": "Aquí ves tus checadas de hoy. Si te equivocaste, pide una corrección."
+        }
+      ]
+    },
+    {
+      "id": "request-correction",
+      "title": "Pedir que corrijan una checada",
+      "route": "/mi-jornada",
+      "steps": [
+        {
+          "target": "tab-checada",
+          "click": true,
+          "title": "Abre «Mi checada»",
+          "text": "Ahí está el botón para pedir que corrijan una checada."
+        },
+        {
+          "label": "Pedir una corrección",
+          "click": true,
+          "title": "Pulsa «Pedir una corrección»",
+          "text": "Para cuando olvidaste checar o checaste mal."
+        },
+        {
+          "label": "Me faltó checar|Una hora está mal",
+          "click": true,
+          "title": "¿Qué pasó?",
+          "text": "Elige «Me faltó checar» o «Una hora está mal»."
+        },
+        {
+          "target": "missing-type",
+          "title": "¿Qué checada te faltó?",
+          "text": "Elige si fue entrada, salida a comer, regreso de comer o salida. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"missingDay\"]",
+          "title": "Día y hora",
+          "text": "Elige el día y la hora en que debiste checar. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "textarea[name=\"correctionReason\"]",
+          "title": "Explica qué pasó",
+          "text": "Por ejemplo «Olvidé checar la salida, salí a las 6». Luego pulsa Siguiente."
+        },
+        {
+          "label": "Enviar a RH",
+          "click": true,
+          "title": "Envíala",
+          "text": "Pulsa «Enviar a RH». Te avisaremos cuando la revisen."
+        }
+      ]
+    },
+    {
+      "id": "request-leave",
+      "title": "Pedir vacaciones o un permiso",
+      "route": "/mi-jornada",
+      "steps": [
+        {
+          "target": "tab-leave",
+          "click": true,
+          "title": "Abre «Vacaciones y permisos»",
+          "text": "Aquí ves tus días disponibles y pides los tuyos."
+        },
+        {
+          "label": "Pedir vacaciones o permiso",
+          "click": true,
+          "title": "Pulsa «Pedir vacaciones o permiso»",
+          "text": "Se abre el formulario."
+        },
+        {
+          "selector": "input[name=\"leaveType\"]",
+          "title": "Tipo",
+          "text": "Elige si son vacaciones o qué tipo de permiso. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"leaveRange\"]",
+          "title": "Fechas",
+          "text": "Elige desde qué día y hasta qué día. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Solicitar",
+          "click": true,
+          "title": "Pide los días",
+          "text": "Pulsa «Solicitar». RH la aprobará o rechazará y lo verás aquí mismo."
+        }
+      ]
+    },
+    {
+      "id": "add-employee",
+      "title": "Dar de alta a una persona",
+      "route": "/employees",
+      "permission": "users.create",
+      "steps": [
+        {
+          "label": "Nuevo empleado",
+          "click": true,
+          "title": "Pulsa «Nuevo empleado»",
+          "text": "Te llevo al formulario de alta."
+        },
+        {
+          "selector": "input[name=\"u_name\"]",
+          "title": "Su nombre",
+          "text": "Escribe su nombre y abajo sus apellidos. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"u_num\"]",
+          "title": "Número de empleado",
+          "text": "El número con el que lo identificas en tu nómina. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"u_username\"]",
+          "title": "Usuario y contraseña",
+          "text": "Con estos datos entrará a CheckLab. Llénalos aquí y en Contraseña; luego pulsa Siguiente."
+        },
+        {
+          "label": "Crear usuario",
+          "click": true,
+          "title": "Crea su usuario",
+          "text": "Pulsa «Crear usuario». Si falta algo, te marco el campo en rojo."
+        },
+        {
+          "title": "¡Listo!",
+          "text": "Pásale el código de tu empresa, su usuario y su contraseña. Lo siguiente es asignarle un horario."
+        }
+      ]
+    },
+    {
+      "id": "edit-employee",
+      "title": "Corregir los datos de una persona",
+      "route": "/employees",
+      "permission": "users.edit",
+      "steps": [
+        {
+          "selector": "button[aria-label=\"Editar empleado\"], button[title=\"Editar empleado\"]",
+          "click": true,
+          "title": "Pulsa el lápiz",
+          "text": "Está en la fila de cada persona. Busca primero a la persona si no la ves."
+        },
+        {
+          "selector": "input[name=\"name\"]",
+          "title": "Corrige lo necesario",
+          "text": "Nombre, teléfono, CURP, dirección… Baja para ver todos los datos. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar cambios",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar cambios»."
+        }
+      ]
+    },
+    {
+      "id": "import-employees",
+      "title": "Dar de alta a muchas personas con Excel",
+      "route": "/employees",
+      "permission": "users.create",
+      "steps": [
+        {
+          "label": "Cargar Excel",
+          "click": true,
+          "title": "Pulsa «Cargar Excel»",
+          "text": "Te llevo a la carga masiva."
+        },
+        {
+          "title": "Usa la plantilla",
+          "text": "Descarga la plantilla, llena una fila por persona y súbela. Antes de guardar te enseño qué filas tienen errores."
+        }
+      ]
+    },
+    {
+      "id": "reset-password",
+      "title": "Cambiar la contraseña de alguien",
+      "route": "/employees",
+      "permission": "users.edit",
+      "steps": [
+        {
+          "selector": "button[aria-label=\"Acceso\"], button[title=\"Acceso\"]",
+          "click": true,
+          "title": "Pulsa la llave",
+          "text": "Está al final de la fila de cada persona. Busca primero a la persona si no la ves."
+        },
+        {
+          "selector": "input[name=\"u_password\"]",
+          "title": "Nueva contraseña",
+          "text": "Escribe la nueva contraseña (mínimo 12 caracteres). Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar cambios",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar cambios»."
+        },
+        {
+          "title": "¡Listo!",
+          "text": "Pásale su nueva contraseña. Si la persona la olvida otra vez, repite estos pasos."
+        }
+      ]
+    },
+    {
+      "id": "share-code",
+      "title": "Compartir el código de la empresa",
+      "route": "/employees",
+      "permission": "users.view",
+      "steps": [
+        {
+          "target": "staff-access",
+          "title": "Aquí está",
+          "text": "El código y el enlace con el que tu personal entra. Pulsa «Copiar» y mándalo por WhatsApp o correo."
+        }
+      ]
+    },
+    {
+      "id": "notify-records",
+      "title": "Avisar a quien le faltan documentos",
+      "route": "/employees/records",
+      "permission": "hr.records",
+      "steps": [
+        {
+          "target": "kpi-REQUIRED",
+          "click": true,
+          "title": "Filtra los pendientes",
+          "text": "Toca «Faltan obligatorios» para ver a quién le falta algo."
+        },
+        {
+          "label": "Avisar a pendientes",
+          "click": true,
+          "title": "Pulsa «Avisar a pendientes»",
+          "text": "Les llega un aviso con lo que les falta subir."
+        }
+      ]
+    },
+    {
+      "id": "open-record",
+      "title": "Subir un documento al expediente",
+      "route": "/employees/records",
+      "permission": "hr.records",
+      "steps": [
+        {
+          "label": "Abrir expediente",
+          "click": true,
+          "title": "Abre el expediente",
+          "text": "Pulsa «Abrir expediente» en la persona."
+        },
+        {
+          "title": "Sube el documento",
+          "text": "En la sección de documentos, pulsa «Subir» en el que falta y elige el archivo (PDF o foto)."
+        }
+      ]
+    },
+    {
+      "id": "new-report",
+      "title": "Levantar un acta o reporte",
+      "route": "/employees/disciplinary-reports",
+      "permission": "hr.disciplinary_reports",
+      "steps": [
+        {
+          "label": "Nuevo reporte",
+          "click": true,
+          "title": "Pulsa «Nuevo reporte»",
+          "text": "Se abre el formulario del acta."
+        },
+        {
+          "selector": "input[name=\"disciplinaryEmployee\"]",
+          "title": "¿A quién?",
+          "text": "Elige a la persona. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"disciplinaryReason\"]",
+          "title": "Motivo",
+          "text": "Elige el motivo y la fecha de lo que pasó. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "textarea[name=\"disciplinaryDescription\"]",
+          "title": "Qué pasó",
+          "text": "Descríbelo con hechos: qué, cuándo y dónde. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar acta",
+          "click": true,
+          "title": "Guárdala",
+          "text": "Pulsa «Guardar acta». Queda en su expediente."
+        }
+      ]
+    },
+    {
+      "id": "new-agreement",
+      "title": "Registrar un acuerdo de jornada",
+      "route": "/hr/jornada-acuerdos",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "label": "Horarios con días largos",
+          "click": true,
+          "title": "Abre el tema",
+          "text": "Para cuando alguien trabaja más horas algunos días a cambio de descansar otros."
+        },
+        {
+          "label": "Registrar acuerdo",
+          "click": true,
+          "title": "Pulsa «Registrar acuerdo»",
+          "text": "Se abre el formulario."
+        },
+        {
+          "selector": "input[name=\"agreementUser\"]",
+          "title": "¿Con quién?",
+          "text": "Elige a la persona. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"agreementPeriod\"]",
+          "title": "Vigencia",
+          "text": "Desde cuándo aplica. Sin fecha final, es indefinido. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "textarea[name=\"agreementEvidence\"]",
+          "title": "Qué se acordó",
+          "text": "Escríbelo claro: la persona lo leerá antes de aceptar. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar y pedir aceptación",
+          "click": true,
+          "title": "Guárdalo",
+          "text": "La persona lo verá en Mi jornada para aceptarlo."
+        }
+      ]
+    },
+    {
+      "id": "review-corrections",
+      "title": "Atender una checada por corregir",
+      "route": "/hr/jornada-acuerdos",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "label": "Checadas por corregir",
+          "click": true,
+          "title": "Abre el tema",
+          "text": "Aquí llegan los avisos de quien olvidó checar o checó mal."
+        },
+        {
+          "label": "Aprobar|Rechazar",
+          "click": true,
+          "title": "Revisa y aprueba",
+          "text": "Lee el motivo y pulsa «Aprobar» (o «Rechazar»). La checada se corrige y queda registro de quién lo hizo."
+        }
+      ]
+    },
+    {
+      "id": "privacy-notice",
+      "title": "Publicar el aviso de privacidad",
+      "route": "/hr/jornada-acuerdos",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "label": "Aviso de privacidad",
+          "click": true,
+          "title": "Abre el tema",
+          "text": "Cada persona debe aceptar cómo usas sus datos de asistencia."
+        },
+        {
+          "label": "Publicar aviso|Editar aviso",
+          "click": true,
+          "title": "Pulsa «Publicar aviso»",
+          "text": "Se abre el editor del aviso (si ya lo publicaste, dice «Editar aviso»)."
+        },
+        {
+          "label": "Usar plantilla",
+          "click": true,
+          "title": "Usa la plantilla",
+          "text": "Llena el texto con un aviso base. Cambia lo que esté entre [corchetes]."
+        },
+        {
+          "label": "Publicar y pedir aceptación|Guardar y volver a pedir",
+          "click": true,
+          "title": "Publícalo",
+          "text": "Cada persona lo verá en Mi jornada para aceptarlo."
+        }
+      ]
+    },
+    {
+      "id": "attendance-person",
+      "title": "Ver las asistencias de una persona",
+      "route": "/hr/time-clock/entries-exits",
+      "permission": "time_clock.view",
+      "steps": [
+        {
+          "target": "tab-WEEK",
+          "click": true,
+          "title": "Elige el periodo",
+          "text": "Por ejemplo «Semanal». Con las flechas te mueves de semana."
+        },
+        {
+          "selector": "input[name=\"accessReportEmployee\"]",
+          "title": "Elige a la persona",
+          "text": "Escribe su nombre aquí. Luego pulsa Siguiente."
+        },
+        {
+          "target": "kpis",
+          "title": "Su resumen",
+          "text": "Horas, días con registro e incidencias (retardos, faltas) del periodo."
+        }
+      ]
+    },
+    {
+      "id": "attendance-export",
+      "title": "Descargar las asistencias",
+      "route": "/hr/time-clock/entries-exits",
+      "permission": "time_clock.view",
+      "steps": [
+        {
+          "target": "tabs",
+          "title": "Elige el periodo",
+          "text": "Hoy, semana, quincena o mes. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Exportar CSV",
+          "click": true,
+          "title": "Descarga",
+          "text": "«Exportar CSV» para Excel, o «PDF» para imprimir."
+        }
+      ]
+    },
+    {
+      "id": "approve-leave",
+      "title": "Aprobar vacaciones o permisos",
+      "route": "/hr/leave",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "kpi-PENDING",
+          "click": true,
+          "title": "Filtra las pendientes",
+          "text": "Toca «Pendientes» para ver lo que espera tu respuesta."
+        },
+        {
+          "label": "Aprobar|Rechazar",
+          "click": true,
+          "title": "Aprueba",
+          "text": "Revisa fechas y motivo y pulsa «Aprobar» (o «Rechazar»). La persona lo ve en Mi jornada."
+        }
+      ]
+    },
+    {
+      "id": "telework-policy",
+      "title": "Escribir la política de teletrabajo",
+      "route": "/teletrabajo",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "label": "Editar política",
+          "click": true,
+          "title": "Pulsa «Editar política»",
+          "text": "Aquí capturas las reglas de teletrabajo que pide la NOM-037."
+        },
+        {
+          "selector": "textarea[name=\"teleworkPolicy\"]",
+          "title": "Política",
+          "text": "Escribe las reglas: horario, disponibilidad, equipo. Abajo siguen desconexión, equipo y regreso. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar textos",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar textos»."
+        }
+      ]
+    },
+    {
+      "id": "telework-register",
+      "title": "Registrar a alguien en teletrabajo",
+      "route": "/teletrabajo",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "tab-people",
+          "click": true,
+          "title": "Abre «Teletrabajadores»",
+          "text": "La lista de quienes trabajan desde casa."
+        },
+        {
+          "label": "Nuevo",
+          "click": true,
+          "title": "Pulsa «Nuevo»",
+          "text": "Se abre una ventana para registrarla."
+        },
+        {
+          "selector": "input[name=\"registrationUser\"]",
+          "title": "¿Quién?",
+          "text": "Elige a la persona y su modalidad. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"homeAddress\"]",
+          "title": "Domicilio",
+          "text": "Dónde trabajará. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Registrar",
+          "click": true,
+          "title": "Regístrala",
+          "text": "Pulsa «Registrar». La persona aceptará la política en Mi jornada."
+        }
+      ]
+    },
+    {
+      "id": "new-schedule",
+      "title": "Crear un horario",
+      "route": "/schedules",
+      "permission": "schedules.view",
+      "steps": [
+        {
+          "label": "Nuevo horario",
+          "click": true,
+          "title": "Pulsa «Nuevo horario»",
+          "text": "Te llevo al formulario."
+        },
+        {
+          "selector": "input[name=\"name\"]",
+          "title": "Ponle nombre",
+          "text": "Por ejemplo «Mañana L-S». Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"baseStart\"]",
+          "title": "Entrada y salida",
+          "text": "La hora de entrada, salida y comida. Con «Aplicar a todos» la copias a cada día. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"entryToleranceMin\"]",
+          "title": "Tolerancia",
+          "text": "Minutos de gracia antes de contar retardo. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar». Después asígnalo en «Asignar horarios»."
+        }
+      ]
+    },
+    {
+      "id": "edit-schedule",
+      "title": "Cambiar un horario",
+      "route": "/schedules",
+      "permission": "schedules.view",
+      "steps": [
+        {
+          "selector": "button[aria-label=\"Editar horario\"], button[title=\"Editar horario\"]",
+          "click": true,
+          "title": "Pulsa el lápiz",
+          "text": "En la fila del horario que quieres cambiar."
+        },
+        {
+          "selector": "input[name=\"baseStart\"]",
+          "title": "Haz el cambio",
+          "text": "Horas, días, tolerancia o comida. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Aplica a todas las personas con este horario."
+        }
+      ]
+    },
+    {
+      "id": "assign-schedule",
+      "title": "Asignarle un horario a alguien",
+      "route": "/schedules/assign",
+      "permission": "schedules.view",
+      "steps": [
+        {
+          "target": "assign-schedule",
+          "title": "Elige el horario",
+          "text": "Escoge aquí el horario que quieres dar. Luego pulsa Siguiente."
+        },
+        {
+          "target": "assign-panes",
+          "title": "Dos listas",
+          "text": "Arriba están quienes ya lo tienen; abajo, quienes no. Puedes buscar a la persona por nombre."
+        },
+        {
+          "label": "Agregar",
+          "click": true,
+          "title": "Pulsa «Agregar»",
+          "text": "En la persona que quieres. Si ya tenía otro horario, te pediré confirmar el cambio."
+        },
+        {
+          "target": "assign-panes",
+          "title": "¡Listo!",
+          "text": "La persona ya tiene este horario y desde hoy cuentan sus retardos y faltas."
+        }
+      ]
+    },
+    {
+      "id": "approve-overtime",
+      "title": "Aprobar horas extra",
+      "route": "/schedules/overtime/approval",
+      "permission": "overtime.approve",
+      "steps": [
+        {
+          "target": "kpi-pending",
+          "title": "Pendientes",
+          "text": "Cuántas horas extra esperan tu respuesta. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Aprobar pendientes",
+          "click": true,
+          "title": "Apruébalas",
+          "text": "Pulsa «Aprobar pendientes» en la persona, o revisa día por día. Solo lo aprobado se paga."
+        }
+      ]
+    },
+    {
+      "id": "close-payroll",
+      "title": "Revisar y cerrar la Pre Nómina",
+      "route": "/schedules/payroll",
+      "permission": "payroll.view",
+      "steps": [
+        {
+          "selector": "input[name=\"weeklyAttendanceWeek\"]",
+          "title": "Elige la semana",
+          "text": "La semana a pagar. Si sale «Semana en curso», usa «Ver la semana pasada». Luego pulsa Siguiente."
+        },
+        {
+          "target": "tab-DETAIL",
+          "click": true,
+          "title": "Mira el detalle",
+          "text": "Día por día de cada persona: entradas, retardos, faltas y extras."
+        },
+        {
+          "label": "Verificar toda la pre-nómina",
+          "click": true,
+          "title": "Verifícala",
+          "text": "Pulsa «Verificar toda la pre-nómina» cuando todo esté bien (o verifica por departamento)."
+        },
+        {
+          "label": "Cerrar pre-nómina",
+          "click": true,
+          "title": "Ciérrala",
+          "text": "Al cerrar, la semana queda fija y la ves en «Historial»."
+        }
+      ]
+    },
+    {
+      "id": "export-payroll",
+      "title": "Descargar la Pre Nómina en Excel",
+      "route": "/schedules/payroll",
+      "permission": "payroll.view",
+      "steps": [
+        {
+          "selector": "input[name=\"weeklyAttendanceWeek\"]",
+          "title": "Elige la semana",
+          "text": "Luego pulsa Siguiente."
+        },
+        {
+          "label": "Exportar Excel",
+          "click": true,
+          "title": "Descarga",
+          "text": "Pulsa «Exportar Excel» (o «Exportar PDF»)."
+        }
+      ]
+    },
+    {
+      "id": "payroll-position",
+      "title": "Agregar un puesto con salario (nómina)",
+      "route": "/payroll/settings",
+      "permission": "payroll.close",
+      "steps": [
+        {
+          "label": "Nuevo puesto",
+          "click": true,
+          "title": "Pulsa «Nuevo puesto»",
+          "text": "Se abre una ventana."
+        },
+        {
+          "selector": "input[name=\"payrollProfileName\"]",
+          "title": "Nombre",
+          "text": "Por ejemplo «Cajera». Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"payrollProfileSalary\"]",
+          "title": "Salario diario",
+          "text": "En pesos. Se usa en el costo de la Pre Nómina. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar»."
+        }
+      ]
+    },
+    {
+      "id": "payroll-assign",
+      "title": "Asignar personal a un puesto",
+      "route": "/payroll/settings",
+      "permission": "payroll.close",
+      "steps": [
+        {
+          "selector": "button[aria-label=\"Asignar personal\"], button[title=\"Asignar personal\"]",
+          "click": true,
+          "title": "Pulsa «Asignar personal»",
+          "text": "En la fila del puesto."
+        },
+        {
+          "title": "Elige a las personas",
+          "text": "Marca a quienes tienen este puesto y guarda."
+        }
+      ]
+    },
+    {
+      "id": "week-start",
+      "title": "Cambiar el día en que empieza la semana",
+      "route": "/settings/general",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "selector": "input[name=\"weekStartDay\"]",
+          "title": "Inicio de semana",
+          "text": "Elige el día en que empieza tu semana de nómina. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar configuración",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar configuración». La Pre Nómina usará ese día."
+        }
+      ]
+    },
+    {
+      "id": "web-punch",
+      "title": "Configurar la checada web",
+      "route": "/settings/general",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "tab-checks",
+          "click": true,
+          "title": "Abre «Checada web»",
+          "text": "Aquí decides cómo checa tu personal desde la web o la app."
+        },
+        {
+          "title": "Ajusta y guarda",
+          "text": "Cambia lo que necesites (ubicación, foto…) y pulsa «Guardar configuración»."
+        }
+      ]
+    },
+    {
+      "id": "add-department",
+      "title": "Agregar un departamento",
+      "route": "/settings/catalogs",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "kpi-departments",
+          "click": true,
+          "title": "Abre Departamentos",
+          "text": "Toca la tarjeta de Departamentos para ver su lista."
+        },
+        {
+          "label": "Agregar",
+          "click": true,
+          "title": "Pulsa «Agregar»",
+          "text": "Se abre una ventana para el nuevo departamento."
+        },
+        {
+          "selector": "input[name=\"catalogName\"]",
+          "title": "Escribe el nombre",
+          "text": "Por ejemplo «Producción» o «Mostrador». Cuando lo tengas, pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar» para crearlo."
+        },
+        {
+          "target": "table",
+          "title": "¡Listo!",
+          "text": "Tu departamento ya está en la lista. Desde aquí lo editas o lo das de baja."
+        }
+      ]
+    },
+    {
+      "id": "add-position",
+      "title": "Agregar un puesto con su salario",
+      "route": "/settings/catalogs",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "kpi-positions",
+          "click": true,
+          "title": "Abre Puestos",
+          "text": "Toca la tarjeta de Puestos para ver su lista."
+        },
+        {
+          "label": "Agregar",
+          "click": true,
+          "title": "Pulsa «Agregar»",
+          "text": "Se abre una ventana para el nuevo puesto."
+        },
+        {
+          "selector": "input[name=\"catalogName\"]",
+          "title": "Escribe el puesto",
+          "text": "Por ejemplo «Cajera» o «Panadero». Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"catalogSalary\"]",
+          "title": "Su salario diario",
+          "text": "Lo que gana por día, en pesos. Se usa para calcular el costo en la Pre Nómina. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar» para crearlo."
+        },
+        {
+          "target": "table",
+          "title": "¡Listo!",
+          "text": "El puesto ya está en la lista y lo puedes elegir en la ficha de cada persona."
+        }
+      ]
+    },
+    {
+      "id": "edit-catalog",
+      "title": "Editar un registro del catálogo",
+      "route": "/settings/catalogs",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "tabs",
+          "title": "Elige el catálogo",
+          "text": "Toca la pestaña del catálogo donde está lo que quieres cambiar. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "button[aria-label=\"Editar\"], button[title=\"Editar\"]",
+          "click": true,
+          "title": "Pulsa el lápiz",
+          "text": "Está en la columna Acciones de cada fila. Pulsa el de la fila que quieres cambiar."
+        },
+        {
+          "selector": "input[name=\"catalogName\"]",
+          "title": "Haz el cambio",
+          "text": "Corrige el nombre (o el salario, si es un puesto). Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar». El cambio aplica en toda la app."
+        },
+        {
+          "target": "table",
+          "title": "¡Listo!",
+          "text": "Ya se ve con el cambio en la lista."
+        }
+      ]
+    },
+    {
+      "id": "remove-catalog",
+      "title": "Dar de baja un registro del catálogo",
+      "route": "/settings/catalogs",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "tabs",
+          "title": "Elige el catálogo",
+          "text": "Toca la pestaña del catálogo donde está lo que quieres quitar. Luego pulsa Siguiente."
+        },
+        {
+          "selector": "button[aria-label=\"Dar de baja\"], button[title=\"Dar de baja\"]",
+          "click": true,
+          "title": "Pulsa el bote rojo",
+          "text": "Está en la columna Acciones. Pulsa el de la fila que ya no usas."
+        },
+        {
+          "label": "Dar de baja",
+          "click": true,
+          "title": "Confírmalo",
+          "text": "Lee el aviso y pulsa «Dar de baja». No se borra el historial: lo que ya lo usaba lo conserva."
+        },
+        {
+          "target": "table",
+          "title": "¡Listo!",
+          "text": "Ya no aparecerá para registros nuevos."
+        }
+      ]
+    },
+    {
+      "id": "add-leave-type",
+      "title": "Agregar un tipo de permiso",
+      "route": "/settings/catalogs",
+      "permission": "time_clock.write",
+      "steps": [
+        {
+          "target": "kpi-leave",
+          "click": true,
+          "title": "Abre «Tipos de permiso»",
+          "text": "Los permisos que tu personal puede pedir."
+        },
+        {
+          "label": "Agregar",
+          "click": true,
+          "title": "Pulsa «Agregar»",
+          "text": "Se abre una ventana."
+        },
+        {
+          "selector": "input[name=\"catalogKey\"]",
+          "title": "Clave y nombre",
+          "text": "Una clave corta (ej. PERMISO_BODA), el nombre y si es con goce de sueldo. Luego pulsa Siguiente."
+        },
+        {
+          "label": "Guardar",
+          "click": true,
+          "title": "Guarda",
+          "text": "Pulsa «Guardar»."
+        }
+      ]
+    },
+    {
+      "id": "audit-search",
+      "title": "Buscar quién cambió algo",
+      "route": "/audit",
+      "permission": "audit.view",
+      "steps": [
+        {
+          "selector": "input[name=\"auditUser\"]",
+          "title": "¿Quién?",
+          "text": "Elige a la persona (o déjalo vacío para todos). Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"auditModule\"]",
+          "title": "¿Dónde?",
+          "text": "El módulo: personal, horarios, nómina… Luego pulsa Siguiente."
+        },
+        {
+          "selector": "input[name=\"auditRange\"]",
+          "title": "¿Cuándo?",
+          "text": "El rango de fechas. Abajo verás cada cambio con fecha, persona y qué cambió."
+        }
+      ]
+    },
+    {
+      "id": "clock-punches",
+      "title": "Ver las checadas del reloj de una persona",
+      "route": "/hr/time-clock",
+      "permission": "time_clock.view",
+      "steps": [
+        {
+          "selector": "input[name=\"checadorEmployee\"]",
+          "title": "Escribe su nombre",
+          "text": "O su número de empleado."
+        },
+        {
+          "label": "Últimos 7 días",
+          "title": "Elige el periodo",
+          "text": "Hoy, Ayer o Últimos 7 días. Para otras fechas pulsa «Personalizado» y elige el rango. Luego pulsa Siguiente."
+        },
+        {
+          "target": "table",
+          "title": "Listo",
+          "text": "Aquí están sus checadas con hora y reloj."
+        }
+      ]
+    },
+    {
+      "id": "clock-link",
+      "title": "Vincular a alguien con su número del reloj",
+      "route": "/hr/time-clock/employees",
+      "permission": "time_clock.view",
+      "steps": [
+        {
+          "selector": "input[name=\"checadorEmpleadosQ\"]",
+          "title": "Busca el número",
+          "text": "Escribe el nombre o número como aparece en el reloj."
+        },
+        {
+          "selector": "button[aria-label=\"Vincular\"], button[title=\"Vincular\"], button[aria-label=\"Cambiar\"], button[title=\"Cambiar\"]",
+          "click": true,
+          "title": "Pulsa vincular",
+          "text": "Abre la ventana para elegir a la persona."
+        },
+        {
+          "selector": "input[name=\"checadorVinculoUsuario\"]",
+          "title": "Elige a la persona",
+          "text": "La persona de CheckLab que usa ese número."
+        },
+        {
+          "label": "Vincular",
+          "title": "Guarda",
+          "text": "Desde ahora sus checadas del reloj cuentan en su asistencia."
+        }
+      ]
+    },
+    {
+      "id": "clock-dashboard",
+      "title": "Revisar si el reloj está funcionando",
+      "route": "/time-clocks/dashboard",
+      "permission": "time_clocks.manage",
+      "steps": [
+        {
+          "selector": "input[name=\"timeClockDashboardClock\"]",
+          "title": "Elige el reloj",
+          "text": "Verás si está conectado y sus alertas."
+        },
+        {
+          "label": "Ver todo|Ver y vincular",
+          "title": "Revisa al personal",
+          "text": "Desde aquí llegas a quién falta vincular."
+        }
+      ]
+    },
+    {
+      "id": "new-client",
+      "title": "Dar de alta un cliente",
+      "route": "/tenants",
+      "permission": "tenants.manage",
+      "steps": [
+        {
+          "label": "Nuevo cliente",
+          "click": true,
+          "title": "Pulsa «Nuevo cliente»",
+          "text": "Abre el alta de la empresa."
+        },
+        {
+          "selector": "input[name=\"name\"]",
+          "title": "Nombre de la empresa",
+          "text": "Como la conoce su personal."
+        },
+        {
+          "selector": "input[name=\"slug\"]",
+          "title": "Código para entrar",
+          "text": "El personal lo escribe al iniciar sesión."
+        },
+        {
+          "selector": "input[name=\"adminName\"]",
+          "title": "Su administrador",
+          "text": "Quien va a configurar la empresa."
+        },
+        {
+          "selector": "input[name=\"adminUsername\"]",
+          "title": "Su usuario",
+          "text": "Con este entra el administrador."
+        },
+        {
+          "label": "Crear cliente",
+          "title": "Crea el cliente",
+          "text": "Al terminar puedes copiar sus datos de acceso."
+        }
+      ]
+    },
+    {
+      "id": "new-plan",
+      "title": "Crear un plan",
+      "route": "/plans",
+      "permission": "plans.manage",
+      "steps": [
+        {
+          "label": "Nuevo plan",
+          "click": true,
+          "title": "Pulsa «Nuevo plan»",
+          "text": "Abre el formulario."
+        },
+        {
+          "selector": "input[name=\"name\"]",
+          "title": "Nombre",
+          "text": "Por ejemplo, Básico."
+        },
+        {
+          "selector": "input[name=\"employeeLimit\"]",
+          "title": "Límite de personas",
+          "text": "Cuántas personas puede tener el cliente."
+        },
+        {
+          "selector": "input[name=\"monthlyPrice\"]",
+          "title": "Precio mensual",
+          "text": "Lo que se cobra al mes."
+        },
+        {
+          "label": "Guardar plan",
+          "title": "Guarda",
+          "text": "Ya se puede asignar a clientes."
+        }
+      ]
+    },
+    {
+      "id": "edit-plan",
+      "title": "Cambiar un plan",
+      "route": "/plans",
+      "permission": "plans.manage",
+      "steps": [
+        {
+          "selector": "button[aria-label=\"Editar\"], button[title=\"Editar\"]",
+          "click": true,
+          "title": "Pulsa el lápiz",
+          "text": "En la fila del plan."
+        },
+        {
+          "selector": "input[name=\"employeeLimit\"]",
+          "title": "Ajusta lo que necesites",
+          "text": "Límites o precio."
+        },
+        {
+          "label": "Guardar plan",
+          "title": "Guarda",
+          "text": "Aplica a los clientes con ese plan."
+        }
+      ]
+    },
+    {
+      "id": "new-role",
+      "title": "Crear un rol",
+      "route": "/roles",
+      "permission": "roles.manage",
+      "steps": [
+        {
+          "label": "Nuevo rol",
+          "click": true,
+          "title": "Pulsa «Nuevo rol»",
+          "text": "Abre el editor."
+        },
+        {
+          "selector": "input[name=\"role_name\"]",
+          "title": "Nombre del rol",
+          "text": "Por ejemplo, Supervisor."
+        },
+        {
+          "label": "Crear rol",
+          "title": "Crea el rol",
+          "text": "Después marca sus permisos en la tabla."
+        }
+      ]
+    },
+    {
+      "id": "test-access",
+      "title": "Probar qué ve un rol",
+      "route": "/roles",
+      "permission": "roles.manage",
+      "steps": [
+        {
+          "label": "Probar acceso",
+          "click": true,
+          "title": "Pulsa «Probar acceso»",
+          "text": "Eliges un rol y ves qué pantallas y acciones tendría."
+        }
+      ]
+    }
+  ]
+}

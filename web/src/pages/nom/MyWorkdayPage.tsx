@@ -128,7 +128,7 @@ export default function MyWorkdayPage() {
           className="tm-icon-button"
           onClick={() => void fx.refresh()}
           title={t("refresh")}
-          aria-label={t("refresh")}
+          ariaLabel={t("refresh")}
         >
           <LuRefreshCw size={14} />
         </ITButton>

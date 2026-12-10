@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataTable } from "@shared/ui/data-table";
 import { ITAlert, ITBadget, ITButton, ITCard, ITText, ITToast, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
 import { ITPage } from "@shared/ui/page";
@@ -63,7 +63,10 @@ export default function LeaveAdminPage() {
   const pending = requests.filter((row) => row.status === "PENDING");
   const approved = requests.filter((row) => row.status === "APPROVED").length;
   const rejected = requests.filter((row) => row.status === "REJECTED").length;
-  const history = statusFilter === "ALL" ? requests : requests.filter((row) => row.status === statusFilter);
+  const history = useMemo(
+    () => (statusFilter === "ALL" ? requests : requests.filter((row) => row.status === statusFilter)),
+    [requests, statusFilter]
+  );
 
   const historyColumns: Column<LeaveRequestRow>[] = [
     {
@@ -186,6 +189,7 @@ export default function LeaveAdminPage() {
             ) : (
               <div className="mt-3">
                 <DataTable
+                  refreshOn={history}
                   columns={historyColumns as unknown as Column<Record<string, unknown>>[]}
                   fetchData={fetchHistory as never}
                   showViewToggle={false}

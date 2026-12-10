@@ -80,7 +80,9 @@ export default function LoginForm({
           <ITText as="h1" className="login-heading mt-6 text-[26px] font-extrabold tracking-tight sm:text-[30px] sm:leading-[1.1]">
             {tt("login.title")}
           </ITText>
-          <ITText className="login-muted login-rise login-rise-2 mt-2 block text-[13px] leading-relaxed">{tt("login.subtitle")}</ITText>
+          {!showCompanyForm && (
+            <ITText className="login-muted login-rise login-rise-2 mt-2 block text-[13px] leading-relaxed">{tt("login.subtitle")}</ITText>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {tenantSlug ? (
               tenantChecking ? (

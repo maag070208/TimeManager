@@ -1,0 +1,211 @@
+{
+  "positions": {
+    "errors": {
+      "load": "No se pudieron cargar los puestos.",
+      "save": "No se pudo guardar el puesto.",
+      "update": "No se pudo actualizar el puesto."
+    },
+    "toast": {
+      "created": "Puesto creado.",
+      "updated": "Puesto actualizado.",
+      "deactivated": "Puesto desactivado.",
+      "activated": "Puesto activado."
+    },
+    "cols": {
+      "name": "Puesto",
+      "salary": "Salario diario",
+      "sbc": "SBC diario",
+      "staff": "Personal",
+      "status": "Estado"
+    },
+    "noSalary": "Sin salario",
+    "assignedCount": "{{count}} asignados",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "actions": {
+      "edit": "Editar puesto",
+      "assign": "Asignar personal",
+      "deactivate": "Desactivar puesto",
+      "activate": "Activar puesto"
+    },
+    "help": "Cada puesto puede llevar salario diario y SBC; la pre-nómina usa los del puesto de cada persona. Los mismos puestos se administran en Configuración → Catálogos.",
+    "catalog": "Catálogo de puestos",
+    "new": "Nuevo puesto",
+    "cards": {
+      "all": "Puestos",
+      "allCaption": "{{count}} personas asignadas",
+      "active": "Activos",
+      "activeCaption": "disponibles",
+      "inactive": "Inactivos",
+      "inactiveCaption": "fuera de uso"
+    },
+    "dialog": {
+      "new": "Nuevo puesto",
+      "edit": "Editar puesto",
+      "subtitle": "Los cambios se reflejan en Catálogos y en la pre-nómina.",
+      "name": "Nombre del puesto",
+      "namePlaceholder": "Cajera, Hornero…",
+      "salary": "Salario diario (MXN, opcional)",
+      "sbc": "SBC diario (opcional)",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    },
+    "confirm": {
+      "deactivateTitle": "Desactivar puesto",
+      "activateTitle": "Activar puesto",
+      "deactivateMessage": "El puesto \"{{name}}\" quedará inactivo y se quitará a las personas asignadas. El historial de nómina se conserva.",
+      "activateMessage": "El puesto \"{{name}}\" volverá a estar disponible para asignar personal.",
+      "deactivate": "Desactivar",
+      "activate": "Activar",
+      "cancel": "Cancelar"
+    }
+  },
+  "settings": {
+    "errors": {
+      "load": "No se pudo cargar la configuración.",
+      "tables": "Las tablas ISR/IMSS deben tener un formato válido.",
+      "save": "No se pudo guardar.",
+      "calculate": "No se pudo calcular."
+    },
+    "saved": "Configuración de nómina guardada.",
+    "title": "Nómina configurable",
+    "description": "Salario, horas extra, prestaciones, ISR e IMSS por cliente. Cálculo y evidencia dentro de la plataforma; sin CFDI ni presentación externa.",
+    "saving": "Guardando…",
+    "save": "Guardar configuración",
+    "tabs": {
+      "positions": "Puestos",
+      "settings": "Configuración general"
+    },
+    "hero": {
+      "label": "Salario y jornada",
+      "configure": "Configura el salario diario",
+      "perHour": "{{hour}}/hora · {{week}} por semana de 6 días",
+      "noSalary": "Sin salario no se puede calcular nómina",
+      "ready": "Listo para calcular",
+      "missing": "Falta salario",
+      "hour": "Hora ordinaria",
+      "doubleCap": "Tope doble",
+      "aguinaldo": "Aguinaldo",
+      "aguinaldoDays": "{{count}} días",
+      "ptu": "PTU"
+    },
+    "fields": {
+      "defaultDailySalary": "Salario diario (MXN)",
+      "sbcDaily": "SBC diario (opcional)",
+      "umaDaily": "UMA diaria (opcional)",
+      "overtimeHourlyDivisor": "Horas base del día",
+      "overtimeDoubleHoursPerWeek": "Tope de horas dobles / semana",
+      "overtimeDoubleMultiplier": "Multiplicador doble",
+      "overtimeTripleMultiplier": "Multiplicador triple",
+      "aguinaldoDays": "Días de aguinaldo",
+      "aguinaldoExemptUmas": "Aguinaldo exento (UMA)",
+      "vacationPremiumPct": "Prima vacacional (%)",
+      "primaVacacionalExemptUmas": "Prima exenta (UMA)",
+      "valesMonthly": "Vales mensuales",
+      "valesExemptMonthly": "Vales exentos",
+      "fondoAhorroPct": "Fondo de ahorro (%)",
+      "fondoAhorroCapMonthly": "Tope fondo mensual",
+      "fondoAhorroExemptMonthly": "Fondo exento",
+      "ptuRatePct": "PTU (%)",
+      "primaAntiguedadDaysPerYear": "Prima antigüedad días/año",
+      "primaAntiguedadCapDaily": "Tope prima antigüedad",
+      "severanceMonths": "Meses de indemnización",
+      "severanceDaysPerYear": "Días/año de indemnización",
+      "isrSubsidyMonthly": "Subsidio al empleo mensual",
+      "isrEnabled": "Calcular ISR",
+      "imssEnabled": "Calcular IMSS",
+      "isrBrackets": "Tarifa ISR mensual (JSON: lower, fixed, rate)",
+      "imssRates": "Cuotas IMSS (JSON: key, label, workerPct, employerPct)"
+    },
+    "overtime": {
+      "title": "Horas extra",
+      "help": "Horas base = divisor del salario diario (normalmente 8). Hasta el tope se pagan al multiplicador doble; el excedente al triple.",
+      "note": "El excedente del tope se paga con el multiplicador triple; se calcula sobre la hora ordinaria."
+    },
+    "benefits": {
+      "title": "Prestaciones",
+      "help": "Aguinaldo y prima vacacional se prorratean por días trabajados. Las exenciones se capturan en UMA; vales y fondo se prorratean al periodo y su tope exento es mensual."
+    },
+    "severance": {
+      "title": "Finiquito",
+      "help": "Prima de antigüedad: días por año con tope diario configurable. Indemnización: meses y días por año solo para despido injustificado."
+    },
+    "taxes": {
+      "title": "ISR e IMSS",
+      "help": "Tablas configurables por cliente. ISR usa brackets {lower,fixed,rate} sobre el gravado mensual; IMSS usa porcentajes obrero/patrón sobre SBC × días. Si están activos y falta la tabla, el cálculo falla.",
+      "isrOn": "ISR activo",
+      "isrOff": "ISR inactivo",
+      "imssOn": "IMSS activo",
+      "imssOff": "IMSS inactivo",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "summary": {
+      "title": "Resumen",
+      "salary": "Salario diario",
+      "hour": "Hora",
+      "week": "Semana 6 días",
+      "doubles": "Dobles/semana"
+    },
+    "calc": {
+      "title": "Probar cálculo",
+      "days": "Días",
+      "doubleHours": "Horas dobles",
+      "aguinaldo": "Incluir aguinaldo",
+      "run": "Calcular con esta configuración",
+      "perceptions": "Percepciones: {{value}}",
+      "taxable": "Gravado: {{taxable}} · Exento: {{exempt}}",
+      "taxes": "ISR: {{isr}} · IMSS: {{imss}}",
+      "net": "Neto: {{value}}",
+      "employerCost": "Costo patronal: {{value}}",
+      "hint": "Usa el salario guardado y las horas extra configuradas para previsualizar el recibo."
+    }
+  },
+  "assign": {
+    "errors": {
+      "load": "No se pudo cargar la asignación.",
+      "inactive": "El puesto está inactivo. Actívalo en el catálogo antes de asignar personal.",
+      "save": "No se pudo asignar el personal."
+    },
+    "toast": {
+      "updated": "Asignación actualizada.",
+      "assigned": "Personal asignado al puesto."
+    },
+    "status": {
+      "here": "En este puesto",
+      "pending": "Por asignar"
+    },
+    "cols": {
+      "name": "Personal",
+      "department": "Departamento",
+      "position": "Puesto"
+    },
+    "remove": "Quitar del puesto",
+    "add": "Asignar al puesto",
+    "loadingTitle": "Asignar personal",
+    "title": "Asignar personal a puesto",
+    "description": "Asigna un puesto a varias personas a la vez.",
+    "crumb": "Ajustes de nómina",
+    "cards": {
+      "here": "En este puesto",
+      "pending": "Por asignar",
+      "pendingCaption": "con estos filtros",
+      "all": "Personal",
+      "allDepartments": "Todos los departamentos"
+    },
+    "filters": {
+      "position": "Puesto",
+      "department": "Departamento",
+      "search": "Buscar",
+      "searchPlaceholder": "Buscar persona…"
+    },
+    "help": "Marca personas y usa Asignar o Quitar. El cambio se guarda al instante y mueve a la persona al puesto seleccionado.",
+    "selected": "{{count}} seleccionada(s)",
+    "clear": "Limpiar selección",
+    "removeN": "Quitar ({{count}})",
+    "assignN": "Asignar ({{count}})",
+    "emptyTitle": "Sin personas con estos filtros",
+    "emptyText": "Cambia el departamento o la búsqueda para ver más personal.",
+    "note": "Se aplica al instante. Al asignar, la persona cambia a este puesto."
+  }
+}
