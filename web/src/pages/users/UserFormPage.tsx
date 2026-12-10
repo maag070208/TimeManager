@@ -1,12 +1,14 @@
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { ITAlert, ITButton, ITStack } from "@axzydev/axzy_ui_system";
 import { ITPage } from "@shared/ui/page";
 import { LuBuilding2, LuFileUp, LuIdCard, LuShieldCheck, LuUserPlus } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  CreatedAccessCard,
   UserFormFields,
   useUserForm,
+  type CreatedAccess,
 } from "@features/user/user-form";
 import { useGoBack } from "@shared/lib/useGoBack";
 import { FormSection } from "@shared/ui/form-section";
@@ -23,7 +25,14 @@ interface AppStep {
 
 /** Clave de la guía de Tic para cada campo (por el `name` del input). */
 
+/** «Dar de alta a otra persona» vuelve a montar el formulario limpio, con otra contraseña. */
 export default function UserFormPage() {
+  const [round, setRound] = useState(0);
+  return <UserFormScreen key={round} onAnother={() => setRound((r) => r + 1)} />;
+}
+
+function UserFormScreen({ onAnother }: { onAnother: () => void }) {
+  const [access, setAccess] = useState<CreatedAccess | null>(null);
   const navigate = useNavigate();
   const goBack = useGoBack();
   const { t: tt } = useTranslation(["users", "common", "employees"]);
@@ -44,7 +53,8 @@ export default function UserFormPage() {
   const handleFinish = () => {
     userForm.handleSubmit().then((result) => {
       if (result.ok) {
-        goBack("/employees");
+        if (result.access) setAccess(result.access);
+        else goBack("/employees");
         return;
       }
       const input = result.field ? INPUT_NAME[result.field] : undefined;
@@ -57,6 +67,24 @@ export default function UserFormPage() {
     ? tt("form.descriptionEdit")
     : tt("form.descriptionNew");
   const breadcrumb = isEdit ? tt("form.breadcrumbEdit") : tt("form.breadcrumbNew");
+
+  if (access) {
+    return (
+      <ITPage className="m-0! p-0! px-8! min-w-full! pb-12!"
+        noPadding
+        title={title}
+        description={description}
+        backAction={() => goBack("/employees")}
+        icon={<LuUserPlus size={20} />}
+        breadcrumbs={[
+          { label: tt("employees:breadcrumb"), onClick: () => navigate("/employees") },
+          { label: breadcrumb },
+        ]}
+      >
+        <CreatedAccessCard access={access} onDone={() => goBack("/employees")} onAnother={onAnother} />
+      </ITPage>
+    );
+  }
 
   if (userForm.loading) {
     return (
@@ -90,6 +118,7 @@ export default function UserFormPage() {
     selectedDept: userForm.selectedDept,
     roleGuidance: userForm.roleGuidance,
     roleOptions: userForm.ROLE_OPTIONS,
+    onRegeneratePassword: userForm.regeneratePassword,
     requiredDocs: userForm.requiredDocs,
     onPickDoc: userForm.setDocFile,
     uniqueness: userForm.uniqueness,

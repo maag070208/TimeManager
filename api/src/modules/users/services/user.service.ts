@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
 import { hashPassword } from "@core/utils/security";
 import { HttpError } from "@core/middlewares/error.middleware";
-import { DEFAULT_ROLE_KEY, isAdminRole, isRole, isRoleAllowedFor, roleKeys, staffRoleKeys } from "@core/permissions";
+import { DEFAULT_ROLE_KEY, canGrantClientAdmin, changesClientAdmin, isAdminRole, isRole, isRoleAllowedFor, roleKeys, staffRoleKeys } from "@core/permissions";
 import { formatDateTime, systemLanguage, t } from "@core/i18n";
 import { paginatedQuery } from "@core/db/table";
 import {
@@ -111,6 +111,12 @@ const assertAccountControl = (
   if (targetIsAdmin || assignedRoles.some((role) => isAdminRole(role))) {
     throw new HttpError(403, "ADMIN_ACCOUNT_REQUIRES_ADMIN");
   }
+};
+
+/** Dar o quitar el rol de administrador del cliente es solo del equipo CheckLab. */
+const assertClientAdminChange = (actor: AccountActor | undefined, before: string[], after: string[]): void => {
+  if (!actor || !changesClientAdmin(before, after)) return;
+  if (!canGrantClientAdmin([actor.role, ...(actor.roles ?? [])])) throw new HttpError(403, "CLIENT_ADMIN_REQUIRES_PLATFORM");
 };
 
 /** Puerto de auditoría (DIP). Si no se inyecta, los logs no se escriben. */
@@ -313,6 +319,7 @@ export class UserService {
       if (!isRoleAllowedFor(key, currentTenantId())) throw new HttpError(403, "ROLE_NOT_FOR_CLIENT", { role: key });
     }
     assertAccountControl(by, null, [role, ...extraRoles]);
+    assertClientAdminChange(by, [], [role, ...extraRoles]);
     await this.assertDepartmentOf(currentTenantId(), data.departmentId);
     await assertCanAddPeople(currentTenantId());
 
@@ -323,6 +330,8 @@ export class UserService {
           username: data.username,
           email: data.email,
           password: await hashPassword(data.password),
+          // Quien da de alta a otra persona le pone una contraseña provisional.
+          mustChangePassword: !!by,
           name: data.name,
           middleName: data.middleName,
           paternalSurname: data.paternalSurname,
@@ -462,6 +471,14 @@ export class UserService {
     if (!current) throw new HttpError(404, "USER_NOT_FOUND");
     const assigned = [...(data.role !== undefined ? [data.role] : []), ...(data.roles ?? [])];
     assertAccountControl(actor, current, assigned);
+    if (data.role !== undefined || data.roles !== undefined) {
+      const currentExtras = current.extraRoles.map((r) => r.role);
+      assertClientAdminChange(
+        actor,
+        [current.role, ...currentExtras],
+        [data.role ?? current.role, ...(data.roles ?? currentExtras)]
+      );
+    }
     // Reactivar va por su propia ruta: revisa el límite del plan y limpia la baja.
     if (data.active === true && !current.active) throw new HttpError(400, "USE_REACTIVATE");
     await this.assertDepartmentOf(current.tenantId, data.departmentId);

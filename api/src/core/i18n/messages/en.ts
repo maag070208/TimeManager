@@ -312,6 +312,7 @@ export const en: Messages = {
     INVALID_ACK_ACCEPT: "Say whether you accept the statement (yes or no)",
     OVERTIME_DAY_IN_PAST: "Overtime is authorized beforehand: past days can't be requested",
     CANNOT_CHANGE_OWN_ROLE: "You can't change your own role",
+    CLIENT_ADMIN_REQUIRES_PLATFORM: "Only the CheckLab team can grant or remove the client admin role",
     ADMIN_ACCOUNT_REQUIRES_ADMIN: "Only an admin account can grant that role or modify an admin account",
     USE_REACTIVATE: "Use the Reactivate option to reactivate a person",
     PAYROLL_WEEK_CLOSED: "The week is already closed; reopen it to make changes",

@@ -10,7 +10,8 @@ import { validateEmail } from "@shared/validation";
 import { describeClockSync, timeClockApi } from "@entities/time-clock";
 import { showToast } from "@app/toast/toast.slice";
 import type { AppDispatch, RootState } from "@app/store";
-import { getSelectedTenant } from "@shared/api/tenant";
+import { getSelectedTenant, tenantLoginUrl } from "@shared/api/tenant";
+import { generatePassword } from "@shared/lib/password";
 import { errorMessage } from "@shared/api/errors";
 
 export const ROLE_GUIDANCE: Record<
@@ -119,7 +120,15 @@ const splitStoredName = (full: string): Pick<UserFormValues, "name" | "middleNam
 
 /** Resultado de guardar: `step` es el paso a mostrar si falla (`null` si no hay campo que señalar). */
 /** `field` es el primer campo con error, para enfocarlo en el formulario. */
-export type SubmitResult = { ok: true } | { ok: false; step: number | null; field?: keyof UserFormValues };
+export type SubmitResult = { ok: true; access?: CreatedAccess } | { ok: false; step: number | null; field?: keyof UserFormValues };
+
+/** Accesos de la persona recién creada, para compartírselos (la contraseña es provisional). */
+export interface CreatedAccess {
+  name: string;
+  username: string;
+  password: string;
+  loginUrl: string | null;
+}
 
 /**
  * Formulario de cuenta. Sin argumentos toma el id de la ruta (`/employees/:id/account`,
@@ -138,12 +147,15 @@ export const useUserForm = (userId?: string) => {
   const sessionUser = useSelector((s: RootState) => s.auth.user);
   const inClient = !!sessionUser?.tenant || !!getSelectedTenant();
   const rolesCatalog = useRolesCatalog().filter((role) => !inClient || role.staff);
+  // Dar o quitar «Administrador del cliente» es solo del equipo CheckLab (el API también lo rechaza).
+  const isPlatform = !!sessionUser && !sessionUser.tenant;
+  const tenantSlug = sessionUser?.tenant?.slug ?? getSelectedTenant()?.slug ?? null;
 
   const [departments, setDepartments] = useState<Department[]>([]);
   const [form, setForm] = useState<UserFormValues>({
     username: "",
     email: "",
-    password: "",
+    password: userId ?? routeId ? "" : generatePassword(),
     name: "",
     middleName: "",
     paternalSurname: "",
@@ -482,8 +494,19 @@ export const useUserForm = (userId?: string) => {
           })
         );
       }
-      if (isEdit) dispatch(showToast({ message: i18n.t("users:form.updated"), type: "success" }));
-      return { ok: true };
+      if (isEdit) {
+        dispatch(showToast({ message: i18n.t("users:form.updated"), type: "success" }));
+        return { ok: true };
+      }
+      return {
+        ok: true,
+        access: {
+          name: [firstName, form.paternalSurname.trim()].filter(Boolean).join(" "),
+          username: form.username.trim(),
+          password: form.password,
+          loginUrl: tenantSlug ? tenantLoginUrl(tenantSlug) : null,
+        },
+      };
     } catch (e: any) {
       const code: unknown = e?.code;
       const msg: string = errorMessage(e, i18n.t("common:errors.save"));
@@ -550,8 +573,16 @@ export const useUserForm = (userId?: string) => {
     docsFiles,
     setDocFile,
     tt,
+    regeneratePassword: () => handleField("password", generatePassword()),
     ROLE_OPTIONS: rolesCatalog
       .filter((role) => role.active)
+      .filter(
+        (role) =>
+          isPlatform ||
+          role.key !== "CLIENT_ADMIN" ||
+          loadedUser?.role === "CLIENT_ADMIN" ||
+          (loadedUser?.extraRoles ?? []).some((extra) => extra.role === "CLIENT_ADMIN")
+      )
       .map((role) => ({ value: role.key, label: role.name })),
   };
 };

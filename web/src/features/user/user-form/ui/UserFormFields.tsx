@@ -10,7 +10,7 @@ import {
   ITInput,
   ITText,
 } from "@axzydev/axzy_ui_system";
-import { LuCircleCheck, LuCircleHelp, LuLock } from "react-icons/lu";
+import { LuCircleCheck, LuCircleHelp, LuLock, LuRefreshCw } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import type { Department } from "@entities/department";
 import { roleLabel } from "@entities/user";
@@ -62,6 +62,8 @@ interface Props {
   // Documentación del alta (opcional)
   requiredDocs?: Array<{ key: string; label: string; typeId: string | null }>;
   onPickDoc?: (key: string, file: File) => void;
+  /** Alta: genera otra contraseña provisional. */
+  onRegeneratePassword?: () => void;
 }
 
 export default function UserFormFields({
@@ -81,6 +83,7 @@ export default function UserFormFields({
   roleOptions,
   requiredDocs,
   onPickDoc,
+  onRegeneratePassword,
 }: Props) {
   const { t: tt } = useTranslation(["users", "common"]);
   const fieldError = (key: string) => errors?.[key];
@@ -137,7 +140,28 @@ export default function UserFormFields({
               </ITFlex>
             </ITGrid>
             <ITGrid item xs={12}>
-              <ITInput name="u_password" type="password" label={tt("form.password")} value={form.password} onChange={(e) => onFieldChange("password", e.target.value)} onBlur={blob("password")} required={!isEdit} placeholder={isEdit ? tt("form.passwordPlaceholder") : ""} error={fieldError("password")} />
+              <ITInput
+                name="u_password"
+                type={isEdit ? "password" : "text"}
+                label={tt(isEdit ? "form.password" : "form.passwordTemporary")}
+                value={form.password}
+                onChange={(e) => onFieldChange("password", e.target.value)}
+                onBlur={blob("password")}
+                required={!isEdit}
+                placeholder={isEdit ? tt("form.passwordPlaceholder") : ""}
+                error={fieldError("password")}
+                className={isEdit ? undefined : "font-mono"}
+              />
+              {!isEdit && (
+                <ITFlex align="center" justify="between" gap={2} wrap="wrap" className="mt-1">
+                  <ITText className="text-[12px] text-slate-500">{tt("form.passwordNewHint")}</ITText>
+                  {onRegeneratePassword && (
+                    <button type="button" className="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-700 underline underline-offset-2" onClick={onRegeneratePassword}>
+                      <LuRefreshCw size={11} /> {tt("form.passwordRegenerate")}
+                    </button>
+                  )}
+                </ITFlex>
+              )}
               {isEdit && (
                 <ITFlex align="center" gap={2} className="mt-1">
                   <LuLock size={11} className="text-slate-400" />

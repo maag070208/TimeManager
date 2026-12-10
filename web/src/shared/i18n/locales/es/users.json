@@ -201,7 +201,7 @@
       "jobTitle": "Puesto que desempeña, por ejemplo: Recepcionista.",
       "username": "Nombre con el que inicia sesión. Debe ser único; yo reviso que esté libre.",
       "role": "Rol principal: define lo que puede ver y hacer en el sistema. Los permisos se afinan después sin cambiar el rol.",
-      "password": "Contraseña inicial. Mínimo 12 caracteres; la persona la puede cambiar después.",
+      "password": "Contraseña provisional de al menos 12 caracteres. Ya viene generada; al terminar te doy los accesos para compartirlos y la persona elige la suya al entrar.",
       "usernameFree": "Ese usuario está libre: puedes usarlo."
     },
     "guideLabel": "Tic, guía del formulario",
@@ -233,7 +233,25 @@
     "departmentPlaceholder": "Selecciona un departamento",
     "departmentMissingHint": "¿No está? Lo da de alta un administrador en Configuración → Catálogos.",
     "createdWithoutDocs": "Persona creada, pero sus documentos no se subieron; súbelos después desde su expediente",
-    "docsFailed": "No se pudieron subir los documentos"
+    "docsFailed": "No se pudieron subir los documentos",
+    "passwordTemporary": "Contraseña provisional",
+    "passwordNewHint": "Mínimo 12 caracteres. Ya te generé una; al entrar por primera vez la persona elige la suya.",
+    "passwordRegenerate": "Generar otra",
+    "access": {
+      "title": "{{name}} ya puede entrar",
+      "subtitle": "Compártele estos accesos. La contraseña es provisional: la cambia al entrar por primera vez.",
+      "link": "Enlace para entrar",
+      "username": "Usuario",
+      "password": "Contraseña provisional",
+      "copy": "Copiar accesos",
+      "copied": "Copiado",
+      "copyOne": "Copiar {{label}}",
+      "whatsapp": "Enviar por WhatsApp",
+      "onlyNow": "Guárdalos ahora: la contraseña no se vuelve a mostrar.",
+      "message": "Hola {{name}}, ya tienes acceso a CheckLab.",
+      "done": "Listo",
+      "another": "Dar de alta a otra persona"
+    }
   },
   "history": {
     "title": "Historial",

@@ -33,11 +33,7 @@ const COMMON_ADMIN_USERNAMES = ["admin", "administrador", "administrator", "root
 
 export const isCommonUsername = (username: string): boolean => COMMON_ADMIN_USERNAMES.includes(username.trim().toLowerCase());
 
-/** Contraseña inicial legible (sin caracteres ambiguos), de 14 caracteres. */
-export const generatePassword = (): string => {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  return Array.from(crypto.getRandomValues(new Uint8Array(14)), (byte) => alphabet[byte % alphabet.length]).join("");
-};
+export { generatePassword } from "@shared/lib/password";
 
 /** Zonas horarias de México (las del API son IANA; cualquier otra se puede mandar por API). */
 export const MX_TIMEZONES = [

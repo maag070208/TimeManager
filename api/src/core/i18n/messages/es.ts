@@ -310,6 +310,7 @@ export const es = {
     INVALID_ACK_ACCEPT: "Indica si aceptas la constancia (sí o no)",
     OVERTIME_DAY_IN_PAST: "El tiempo extra se autoriza antes: no se pide para días que ya pasaron",
     CANNOT_CHANGE_OWN_ROLE: "No puedes cambiar tu propio rol",
+    CLIENT_ADMIN_REQUIRES_PLATFORM: "Solo el equipo de CheckLab puede dar o quitar el rol de administrador del cliente",
     ADMIN_ACCOUNT_REQUIRES_ADMIN: "Solo una cuenta de administración puede dar ese rol o modificar una cuenta de administración",
     USE_REACTIVATE: "Para reactivar a una persona usa la opción Reactivar",
     PAYROLL_WEEK_CLOSED: "La semana ya está cerrada; reábrela para hacer cambios",

@@ -122,6 +122,18 @@ export const staffRoleKeys = (): string[] => {
 export const isRoleAllowedFor = (roleKey: string, tenantId: string | null | undefined): boolean =>
   !tenantId || staffRoleKeys().includes(roleKey);
 
+/** Equipo CheckLab: el único que da o quita el rol de administrador del cliente. */
+export const PLATFORM_ROLE_KEYS: readonly string[] = ["ADMIN", "SUPPORT"];
+export const CLIENT_ADMIN_ROLE_KEY = "CLIENT_ADMIN";
+
+/** ¿Quien tiene estos roles puede dar o quitar CLIENT_ADMIN? */
+export const canGrantClientAdmin = (actorRoles: readonly string[]): boolean =>
+  actorRoles.some((role) => PLATFORM_ROLE_KEYS.includes(role));
+
+/** ¿El cambio de roles agrega o quita CLIENT_ADMIN? */
+export const changesClientAdmin = (before: readonly string[], after: readonly string[]): boolean =>
+  before.includes(CLIENT_ADMIN_ROLE_KEY) !== after.includes(CLIENT_ADMIN_ROLE_KEY);
+
 /** Lee `roles` y deja la cache cargada. */
 export const loadRolesFromDb = async (db: PrismaClient): Promise<void> => {
   const rows = await db.role.findMany({

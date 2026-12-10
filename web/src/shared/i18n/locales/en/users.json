@@ -201,7 +201,7 @@
       "jobTitle": "Job title, for example: Receptionist.",
       "username": "Username used to sign in. It must be unique; I check it is free.",
       "role": "Main role: defines what they can see and do. Permissions can be fine-tuned later without changing the role.",
-      "password": "Initial password. At least 12 characters; the person can change it later.",
+      "password": "Temporary password, at least 12 characters. It comes generated; when you finish I give you the credentials to share and the person picks their own on first sign-in.",
       "usernameFree": "That username is free: you can use it."
     },
     "guideLabel": "Tic, form guide",
@@ -233,7 +233,25 @@
     "departmentPlaceholder": "Select a department",
     "departmentMissingHint": "Not listed? An administrator adds it in Settings → Catalogs.",
     "createdWithoutDocs": "Person created, but their documents weren't uploaded; upload them later from their record",
-    "docsFailed": "The documents couldn't be uploaded"
+    "docsFailed": "The documents couldn't be uploaded",
+    "passwordTemporary": "Temporary password",
+    "passwordNewHint": "At least 12 characters. One is already generated; the person picks their own the first time they sign in.",
+    "passwordRegenerate": "Generate another",
+    "access": {
+      "title": "{{name}} can sign in now",
+      "subtitle": "Share these credentials. The password is temporary: they change it the first time they sign in.",
+      "link": "Sign-in link",
+      "username": "Username",
+      "password": "Temporary password",
+      "copy": "Copy credentials",
+      "copied": "Copied",
+      "copyOne": "Copy {{label}}",
+      "whatsapp": "Send via WhatsApp",
+      "onlyNow": "Save them now: the password is not shown again.",
+      "message": "Hi {{name}}, you now have access to CheckLab.",
+      "done": "Done",
+      "another": "Add another person"
+    }
   },
   "history": {
     "title": "History",

@@ -33,6 +33,8 @@ export {
   definitionOfRole,
   staffRoleKeys,
   isRoleAllowedFor,
+  canGrantClientAdmin,
+  changesClientAdmin,
   DEFAULT_ROLE_KEY,
   DEFAULT_STAFF_ROLE_KEYS,
   type RoleDefinition,
