@@ -139,6 +139,10 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   rechazar pide motivo en un diálogo. Ya no vive en Acuerdos con el personal. En Mi jornada,
   «Me faltó checar» no ofrece comida si el cliente la apagó.
 
+- Horario al dar de alta (asistente de inicio y Nuevo empleado): si el cliente tiene un solo horario activo
+  viene elegido; el asistente conserva el último elegido entre altas. Sin horario se avisa en ámbar que no
+  se marcarán retardos, faltas ni horas extra.
+
 ### 4. Personal (cuentas + expedientes)
 - Rutas: `/employees`, `/employees/:id`, `/employees/:id/account`,
   `/employees/:id/edit`, `/employees/records`, `/employees/catalogs/documents`,

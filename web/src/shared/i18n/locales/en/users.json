@@ -255,7 +255,8 @@
     "schedule": "Schedule",
     "scheduleNone": "No schedule for now",
     "scheduleHint": "Assigned starting today. You can change it later in Assign schedules.",
-    "scheduleFailed": "The person was added, but the schedule couldn't be assigned. Assign it in Assign schedules."
+    "scheduleFailed": "The person was added, but the schedule couldn't be assigned. Assign it in Assign schedules.",
+    "scheduleMissingHint": "Without a schedule, lateness, absences and overtime are not tracked."
   },
   "history": {
     "title": "History",

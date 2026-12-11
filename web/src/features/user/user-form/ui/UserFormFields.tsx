@@ -194,7 +194,9 @@ export default function UserFormFields({
                   value={schedule.value}
                   onChange={(event) => schedule.onChange(event.target.value)}
                 />
-                <ITText className="mt-1 block !text-[11.5px] !text-slate-500">{tt("form.scheduleHint")}</ITText>
+                <ITText className={`mt-1 block !text-[11.5px] ${schedule.value ? "!text-slate-500" : "font-semibold !text-amber-700"}`}>
+                  {tt(schedule.value ? "form.scheduleHint" : "form.scheduleMissingHint")}
+                </ITText>
               </ITGrid>
             )}
           </ITGrid>

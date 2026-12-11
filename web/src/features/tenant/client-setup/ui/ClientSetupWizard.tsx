@@ -142,11 +142,13 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
     react(await fx.addSchedule(input), "success", t("setup.reactions.schedule", { name: quickScheduleName(input) }));
   };
 
+  const personScheduleId = person.scheduleId || (fx.schedules.length === 1 ? fx.schedules[0].id : "");
+
   const savePerson = async () => {
-    const created = await fx.addPerson(person);
+    const created = await fx.addPerson({ ...person, scheduleId: personScheduleId });
     if (created) {
       setAccess(created);
-      setPerson(EMPTY_PERSON);
+      setPerson({ ...EMPTY_PERSON, scheduleId: personScheduleId });
     }
     react(!!created, "dance", t("setup.reactions.person", { name: created?.name ?? "" }));
   };
@@ -452,9 +454,14 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
                     name="setupPersonSchedule"
                     label="Horario"
                     options={fx.schedules.map((s) => ({ value: s.id, label: s.name }))}
-                    value={person.scheduleId}
+                    value={personScheduleId}
                     onChange={(e) => setPerson((p) => ({ ...p, scheduleId: e.target.value }))}
                   />
+                  {!personScheduleId && fx.schedules.length > 0 && (
+                    <ITText className="sm:col-span-3 !text-[11.5px] font-semibold !text-amber-700">
+                      Sin horario no se le marcan retardos, faltas ni horas extra.
+                    </ITText>
+                  )}
                   <div className="sm:col-span-3">
                     <ITButton type="submit" variant="outlined" color="secondary" disabled={personInvalid || fx.busy}>
                       <span className="flex items-center gap-1"><LuUserPlus size={14} /> Dar de alta</span>

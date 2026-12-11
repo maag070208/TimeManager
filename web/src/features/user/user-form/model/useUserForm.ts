@@ -182,7 +182,11 @@ export const useUserForm = (userId?: string) => {
     if (isEdit || !canAssignSchedule) return;
     scheduleApi
       .list()
-      .then((list) => setSchedules(list.filter((schedule) => schedule.active)))
+      .then((list) => {
+        const active = list.filter((schedule) => schedule.active);
+        setSchedules(active);
+        if (active.length === 1) setScheduleId((current) => current || active[0].id);
+      })
       .catch(() => setSchedules([]));
   }, [isEdit, canAssignSchedule]);
 
