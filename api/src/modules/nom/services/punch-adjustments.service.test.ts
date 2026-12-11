@@ -127,3 +127,23 @@ test("aprobar una entrada olvidada vuelve salida la checada de la tarde", async 
   assert.deepEqual(reacomodo.newState, { type: "EXIT", occurredAt: "2026-11-17T22:14:00.000Z" });
   assert.equal(state.punches.find((row) => row.id === "tarde")!.type, "ENTRY", "la checada original no se toca");
 });
+
+test("pedir y decidir una checada olvidada avisa a RH y luego a la persona", async () => {
+  const state = { adjustments: [] as Row[], punches: [] as Row[] };
+  const sent: Array<{ kind: string; input: Row }> = [];
+  const notifications = {
+    notifyAdminHr: async (input: Row) => { sent.push({ kind: "hr", input }); return { count: 1, recipientIds: ["rh1"] }; },
+    createNotification: async (input: Row) => { sent.push({ kind: "user", input }); return {}; },
+  };
+  const service = new PunchAdjustmentsService(fakeDb(state), undefined, notifications as never);
+  const { id } = await service.reportMissingPunch("u1", { type: "ENTRY", occurredAt: "2026-11-17T15:00:00.000Z", reason: "No tenía luz" }, NOW);
+  await service.decide(id, "REJECT", "Ese día no viniste", { id: "rh1", name: "RH" });
+
+  assert.equal(sent[0].kind, "hr");
+  assert.equal(sent[0].input.type, "PUNCH_CORRECTION_REQUESTED");
+  assert.equal(sent[0].input.title, "Karla olvidó checar la entrada");
+  assert.equal(sent[1].kind, "user");
+  assert.equal(sent[1].input.userId, "u1");
+  assert.equal(sent[1].input.type, "PUNCH_CORRECTION_REJECTED");
+  assert.match(String(sent[1].input.detail), /Ese día no viniste/);
+});

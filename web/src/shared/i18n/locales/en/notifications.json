@@ -17,5 +17,9 @@
     "unread": "Unread",
     "people": "People",
     "alerts": "Alerts"
+  },
+  "bell": {
+    "labelUnread": "{{count}} unread notifications",
+    "viewAll": "See all"
   }
 }

@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuBell,
+  LuCalendarDays,
+  LuCircleCheck,
+  LuCircleX,
   LuClipboardCheck,
+  LuClockAlert,
   LuFileUp,
   LuMessageSquare,
   LuTicket,
@@ -27,6 +31,12 @@ const TYPE_STYLES: Record<string, { icon: ReactNode; tone: Tone }> = {
   EMPLOYEE_DOC_UPLOADED: { icon: <LuFileUp size={15} />, tone: "info" },
   INVENTORY_AUDIT: { icon: <LuClipboardCheck size={15} />, tone: "warning" },
   KITCHEN_ALERTS: { icon: <LuBell size={15} />, tone: "warning" },
+  PUNCH_CORRECTION_REQUESTED: { icon: <LuClockAlert size={15} />, tone: "warning" },
+  PUNCH_CORRECTION_APPROVED: { icon: <LuCircleCheck size={15} />, tone: "success" },
+  PUNCH_CORRECTION_REJECTED: { icon: <LuCircleX size={15} />, tone: "danger" },
+  LEAVE_REQUESTED: { icon: <LuCalendarDays size={15} />, tone: "info" },
+  LEAVE_APPROVED: { icon: <LuCircleCheck size={15} />, tone: "success" },
+  LEAVE_REJECTED: { icon: <LuCircleX size={15} />, tone: "danger" },
 };
 
 const FALLBACK = TYPE_STYLES.TICKET_UPDATED;

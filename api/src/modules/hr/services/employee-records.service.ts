@@ -3,7 +3,6 @@ import { prismaClient } from "@core/config/database";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { staffRoleKeys } from "@core/permissions";
 import { systemLanguage, t, type Language } from "@core/i18n";
-import { broadcastToUser } from "@core/services/ably";
 import { enqueueEmail } from "@core/services/email-queue";
 import type { NotificationPort } from "@modules/notifications";
 
@@ -147,7 +146,6 @@ export class EmployeeRecordsService {
     const detail = lines.join(" · ");
 
     await this.notifications?.createNotification({ userId, type: MISSING_RECORDS_NOTIFICATION, title, detail });
-    broadcastToUser(userId, { type: MISSING_RECORDS_NOTIFICATION, title, detail, createdAt: new Date().toISOString() }).catch(() => {});
 
     const user = await this.db.user.findUnique({ where: { id: userId }, select: { email: true } });
     const emailed = user?.email

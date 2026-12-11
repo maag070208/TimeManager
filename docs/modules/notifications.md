@@ -50,3 +50,10 @@ recargar).
   entity ni en los tipos web. Los publicadores muertos (`broadcastTicketEvent`,
   `broadcastDashboardEvent`) y el canal `dashboard` ya se habían eliminado de
   `api/src/core/services/ably.ts` (F1C-02).
+
+## Avisos en vivo y campana
+
+- `createNotification` publica por Ably en el canal de la persona (con `id`) salvo que el aviso quede diferido por desconexión de teletrabajo; ya no hace falta llamar `broadcastToUser` aparte.
+- Correcciones de checadas (`nom`): `PUNCH_CORRECTION_REQUESTED` a admin y RH del cliente (`notifyAdminHr`) cuando alguien reporta una hora mal o una checada olvidada; `PUNCH_CORRECTION_APPROVED` / `PUNCH_CORRECTION_REJECTED` a quien la pidió, con el motivo del rechazo.
+- Aislamiento: destinatarios solo del cliente de quien dispara el aviso; `Notification` es modelo con `tenantId` filtrado por contexto; el token de Ably solo permite suscribirse al canal propio.
+- Web: campana en la barra superior (`features/notification/list/ui/NotificationBell.tsx`) con contador en vivo, últimos 8 avisos, marcar todo leído y «Ver todas»; cada aviso abre su pantalla (`notificationRoute`).

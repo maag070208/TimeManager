@@ -25,9 +25,20 @@ export class NotificationService implements NotificationPort {
 
   async createNotification(input: CreateNotificationInput) {
     const deferredUntil = await resolveTeleworkDeferral(this.db, input.userId);
-    return this.db.notification.create({
+    const created = await this.db.notification.create({
       data: { ...input, ...(deferredUntil ? { deferredUntil } : {}) },
     });
+    if (!deferredUntil) {
+      broadcastToUser(input.userId, {
+        id: created.id,
+        type: created.type,
+        title: created.title,
+        detail: created.detail ?? null,
+        read: false,
+        createdAt: created.createdAt.toISOString(),
+      }).catch(() => {});
+    }
+    return created;
   }
 
   /**

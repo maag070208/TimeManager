@@ -8,6 +8,7 @@ import { tenantTransaction } from "@core/tenancy";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { localDayRange, localDateKey } from "@core/utils/timezone";
 import type { AuditLogger } from "@modules/users/services/user.service";
+import type { NotificationPort } from "@modules/notifications";
 import type {
   AdjustmentCreateInput,
   AdjustmentDto,
@@ -35,6 +36,13 @@ const RESEQUENCE_REASON = "Reacomodo automático: se aprobó una checada olvidad
 /** Hasta cuántos días atrás se puede pedir una checada olvidada. */
 export const MISSING_PUNCH_MAX_DAYS = 31;
 
+const PUNCH_TYPE_LABEL: Record<string, string> = {
+  ENTRY: "la entrada",
+  EXIT: "la salida",
+  LUNCH_START: "la salida a comer",
+  LUNCH_END: "el regreso de comer",
+};
+
 const ENTITY_OF_TARGET = {
   CLOCK: "TimeClockPunch",
   REMOTE: "RemotePunch",
@@ -53,8 +61,30 @@ const ENTITY_OF_TARGET = {
 export class PunchAdjustmentsService {
   constructor(
     private readonly db: PrismaClient = prismaClient,
-    private readonly audit?: AuditLogger
+    private readonly audit?: AuditLogger,
+    private readonly notifications?: NotificationPort
   ) {}
+
+  private async whenLabel(iso: unknown, tenantId: string | null): Promise<string | null> {
+    if (typeof iso !== "string") return null;
+    const timeZone = await this.timezoneOf(tenantId);
+    return new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone });
+  }
+
+  /** Qué pidió la persona, en palabras: «olvidó checar la salida» o «la hora de una checada». */
+  private whatLabel(targetType: string, newState: unknown): string {
+    const type = (newState as { type?: string } | null)?.type;
+    return targetType === "MISSING" ? `olvidó checar ${PUNCH_TYPE_LABEL[type ?? ""] ?? "una checada"}` : "la hora de una checada";
+  }
+
+  /** Aviso a RH y administración del cliente: alguien pidió corregir una checada. */
+  private async notifyRequested(row: { requestedById: string; targetType: string; newState: unknown; reason: string }, name: string, tenantId: string | null) {
+    const when = await this.whenLabel((row.newState as { occurredAt?: unknown } | null)?.occurredAt, tenantId);
+    const title = row.targetType === "MISSING" ? `${name} ${this.whatLabel(row.targetType, row.newState)}` : `${name} pidió corregir la hora de una checada`;
+    await this.notifications
+      ?.notifyAdminHr({ actorId: row.requestedById, type: "PUNCH_CORRECTION_REQUESTED", title, detail: [when, row.reason].filter(Boolean).join(" · ") })
+      .catch(() => undefined);
+  }
 
   private async loadTarget(targetId: string) {
     const clock = await this.db.timeClockPunch.findUnique({ where: { id: targetId } });
@@ -162,6 +192,7 @@ export class PunchAdjustmentsService {
       newState: newState as unknown as Record<string, any>,
       metadata: { adjustmentId: row.id, reason: input.reason, source },
     });
+    if (source === "EMPLOYEE") await this.notifyRequested(row, actor.name ?? "Alguien del personal", row.tenantId ?? null);
 
     return this.toDto(row);
   }
@@ -377,6 +408,18 @@ export class PunchAdjustmentsService {
       newState: { status, decisionNote: note ?? null, adjustmentId },
       metadata: { adjustmentId, reason: adjustment.reason },
     });
+
+    const approved = decision === "APPROVE";
+    const when = await this.whenLabel((adjustment.newState as { occurredAt?: unknown } | null)?.occurredAt, adjustment.tenantId ?? null);
+    await this.notifications
+      ?.createNotification({
+        userId: adjustment.requestedById,
+        tenantId: adjustment.tenantId ?? undefined,
+        type: approved ? "PUNCH_CORRECTION_APPROVED" : "PUNCH_CORRECTION_REJECTED",
+        title: `${approved ? "Aprobaron" : "Rechazaron"} tu corrección: ${this.whatLabel(adjustment.targetType, adjustment.newState)}`,
+        detail: [when, note].filter(Boolean).join(" · ") || undefined,
+      })
+      .catch(() => undefined);
 
     return this.toDto(row);
   }
@@ -616,6 +659,7 @@ export class PunchAdjustmentsService {
       newState,
       metadata: { adjustmentId: row.id, reason: input.reason, source: "EMPLOYEE" },
     });
+    await this.notifyRequested(row, user.name, user.tenantId);
 
     return this.toDto(row);
   }

@@ -177,6 +177,8 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   uso/límite y asigna plan. Endpoints: `/plans`, `/tenants`.
 
 ### 8. Notificaciones
+
+- Campana en la barra superior (`NotificationBell`, slice `features/notification/list`): contador en vivo por Ably, últimos avisos, marcar todo leído y «Ver todas». Correcciones y vacaciones abren su pantalla.
 - Ruta: `/notifications`
 - `pages/notifications`, `features/notification`, `entities/notification`
 - Bandeja, no leídas, marcar leída/todas, borrar y avisos en vivo por Ably

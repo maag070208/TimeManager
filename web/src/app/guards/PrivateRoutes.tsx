@@ -14,6 +14,7 @@ import { desktop } from "@shared/lib/desktop";
 import { useAblyNotifications, type LiveNotification } from "./useAblyNotifications";
 import ForcePasswordChange from "./ForcePasswordChange";
 import { PLATFORM_PATHS, TenantSwitcher, useClientContext } from "@features/tenant/tenant-switcher";
+import { NotificationBell } from "@features/notification/list";
 import { getSelectedTenant } from "@shared/api/tenant";
 import { isPathInDisabledModule } from "@shared/lib/tenant-modules";
 import type { TrailState } from "@shared/lib/breadcrumb-trail";
@@ -324,7 +325,12 @@ export default function PrivateRoutes() {
         <BrandLogo size={30} />
       </span>
     ),
-    children: <TenantSwitcher />,
+    children: (
+      <div className="flex items-center gap-2">
+        <TenantSwitcher />
+        <NotificationBell />
+      </div>
+    ),
     userMenu: user
       ? {
         userName: user.name ?? "—",

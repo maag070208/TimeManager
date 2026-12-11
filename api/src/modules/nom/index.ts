@@ -51,7 +51,7 @@ const FIRST_RUN_DELAY_MS = 60 * 1000;
 
 export const createNomModule = (deps: NomModuleDeps) => {
   const settings = new NomSettingsService(prismaClient, deps.sysConfig, deps.audit);
-  const adjustments = new PunchAdjustmentsService(prismaClient, deps.audit);
+  const adjustments = new PunchAdjustmentsService(prismaClient, deps.audit, deps.notifications);
   const alerts = new WorkdayAlertsService(
     prismaClient,
     deps.calculator,
