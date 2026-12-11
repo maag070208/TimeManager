@@ -170,6 +170,7 @@ export const nomApi = {
   acceptPrivacy: (version: number) => api.post<MyPrivacyNotice>(`${base}/me/privacy/accept`, { version }),
   privacyConsents: () => api.get<PrivacyConsentSummary>(`${base}/privacy/consents`),
   privacyTemplate: () => api.get<{ template: string }>(`${base}/privacy/template`),
+  teleworkPolicyTemplate: () => api.get<{ template: string }>(`${base}/telework/policy/template`),
 
   myDiscrepancies: () => api.get<PunchAdjustment[]>(`${base}/me/discrepancies`),
 

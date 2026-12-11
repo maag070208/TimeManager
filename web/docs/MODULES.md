@@ -127,6 +127,11 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   discrepancia), `TeleworkCard`, `OvertimeRequestsCard`, `RecordCard` (acuerdo y conformidad
   semanal), `LeaveCard` y `PendingAgreements`. Los hooks viven en `model/`; cada acción confirma
   con `usePortalToast`.
+- Administración de teletrabajo (`pages/nom/TeleworkAdminPage.tsx`, RH): las tarjetas de política
+  muestran solo lo guardado; el editor marca en vivo los 6 temas que exige la política (horario,
+  desconexión, riesgos, equipo, lactancia, reversibilidad), no deja guardar si falta alguno y ofrece
+  «Usar plantilla». «Terminar» a un teletrabajador pide confirmación, y cada checklist recibido se
+  abre con sus respuestas Sí/No.
 
 ### 4. Personal (cuentas + expedientes)
 - Rutas: `/employees`, `/employees/:id`, `/employees/:id/account`,

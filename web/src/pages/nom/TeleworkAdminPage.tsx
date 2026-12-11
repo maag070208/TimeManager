@@ -1,6 +1,7 @@
 import { ITSearchSelect } from "@shared/ui/it-search-select";
 import { useCallback, useEffect, useState } from "react";
 import {
+  ITAlert,
   ITBadget,
   ITButton,
   ITCard,
@@ -26,10 +27,31 @@ import { HelpTip } from "@shared/ui/help-tip";
 import { BentoKpiGrid } from "@shared/ui/bento-filter-cards";
 import { TabBar } from "@shared/ui/tab-bar";
 import { TicState } from "@shared/ui/tic";
+import { TicConfirm } from "@shared/ui/tic-confirm";
 import { errorMessage } from "@shared/api/errors";
 
 const messageOf = (error: unknown): string =>
   errorMessage(error);
+
+/** Temas que la política debe mencionar (NOM-037 5.2); el API rechaza la política sin alguno. */
+const POLICY_SECTIONS = [
+  { key: "horario", label: "Horario" },
+  { key: "desconexion", label: "Desconexión" },
+  { key: "riesgos", label: "Riesgos" },
+  { key: "equipo", label: "Equipo" },
+  { key: "lactancia", label: "Lactancia" },
+  { key: "reversibilidad", label: "Reversibilidad" },
+] as const;
+
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+const formOf = (policy: TeleworkPolicyTexts | null) => ({
+  teleworkPolicy: policy?.teleworkPolicy ?? "",
+  disconnectPolicy: policy?.disconnectPolicy ?? "",
+  equipmentPolicy: policy?.equipmentPolicy ?? "",
+  returnToOfficePolicy: policy?.returnToOfficePolicy ?? "",
+  privacyNotice: policy?.privacyNotice ?? "",
+});
 
 const dateOf = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
@@ -51,13 +73,13 @@ export default function TeleworkAdminPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [policy, setPolicy] = useState<TeleworkPolicyTexts | null>(null);
-  const [policyForm, setPolicyForm] = useState({
-    teleworkPolicy: "",
-    disconnectPolicy: "",
-    equipmentPolicy: "",
-    returnToOfficePolicy: "",
-    privacyNotice: "",
-  });
+  const [policyForm, setPolicyForm] = useState(formOf(null));
+  const [policyError, setPolicyError] = useState<string | null>(null);
+  const [endTarget, setEndTarget] = useState<TeleworkRegistration | null>(null);
+  const [openChecklist, setOpenChecklist] = useState<TeleworkChecklist | null>(null);
+  const policyText = normalize(policyForm.teleworkPolicy);
+  const missingSections = POLICY_SECTIONS.filter((section) => !policyText.includes(section.key));
+  const saved = formOf(policy);
   const [registrations, setRegistrations] = useState<TeleworkRegistration[]>([]);
   const [checklists, setChecklists] = useState<TeleworkChecklist[]>([]);
   const [contacts, setContacts] = useState<OutOfHoursContact[]>([]);
@@ -86,13 +108,6 @@ export default function TeleworkAdminPage() {
         usersApi.employees(),
       ]);
       setPolicy(policyData);
-      setPolicyForm({
-        teleworkPolicy: policyData.teleworkPolicy ?? "",
-        disconnectPolicy: policyData.disconnectPolicy ?? "",
-        equipmentPolicy: policyData.equipmentPolicy ?? "",
-        returnToOfficePolicy: policyData.returnToOfficePolicy ?? "",
-        privacyNotice: policyData.privacyNotice ?? "",
-      });
       setRegistrations(regs);
       setChecklists(checklistRows);
       setContacts(contactRows);
@@ -116,6 +131,35 @@ export default function TeleworkAdminPage() {
       await load();
     } catch (err) {
       setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openPolicy = () => {
+    setPolicyForm(formOf(policy));
+    setPolicyError(null);
+    setPolicyOpen(true);
+  };
+
+  const fillTemplate = async () => {
+    try {
+      const { template } = await nomApi.teleworkPolicyTemplate();
+      setPolicyForm((form) => ({ ...form, teleworkPolicy: template }));
+    } catch (err) {
+      setPolicyError(messageOf(err));
+    }
+  };
+
+  const savePolicy = async () => {
+    setBusy(true);
+    setPolicyError(null);
+    try {
+      await nomApi.updateTeleworkPolicy(policyForm);
+      setPolicyOpen(false);
+      await load();
+    } catch (err) {
+      setPolicyError(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -182,7 +226,7 @@ export default function TeleworkAdminPage() {
                     <ITText className="font-bold">{t("admin.policyTitle")}</ITText>
                     <HelpTip text={t("admin.policyHelp")} />
                   </div>
-                  <ITButton variant="outlined" color="primary" size="sm" className="tm-row-button" onClick={() => setPolicyOpen(true)}>
+                  <ITButton variant="outlined" color="primary" size="sm" className="tm-row-button" onClick={openPolicy}>
                     <LuPencil size={13} className="mr-1" /> Editar política
                   </ITButton>
                 </div>
@@ -191,11 +235,11 @@ export default function TeleworkAdminPage() {
                 </ITText>
                 <div className="mt-3 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
                   {[
-                    { label: t("telework.policyTitle"), text: policyForm.teleworkPolicy },
-                    { label: t("telework.disconnectTitle"), text: policyForm.disconnectPolicy },
-                    { label: t("telework.equipmentTitle"), text: policyForm.equipmentPolicy },
-                    { label: t("telework.returnTitle"), text: policyForm.returnToOfficePolicy },
-                    { label: t("telework.privacyTitle"), text: policyForm.privacyNotice },
+                    { label: t("telework.policyTitle"), text: saved.teleworkPolicy },
+                    { label: t("telework.disconnectTitle"), text: saved.disconnectPolicy },
+                    { label: t("telework.equipmentTitle"), text: saved.equipmentPolicy },
+                    { label: t("telework.returnTitle"), text: saved.returnToOfficePolicy },
+                    { label: t("telework.privacyTitle"), text: saved.privacyNotice },
                   ].map((item) => (
                     <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
                       <ITText className="block !text-[11px] font-semibold uppercase tracking-wide text-slate-500">{item.label}</ITText>
@@ -234,7 +278,7 @@ export default function TeleworkAdminPage() {
                           </div>
                         </div>
                         {registration.status === "ACTIVE" && (
-                          <ITButton variant="text" color="secondary" className="tm-row-button" onClick={() => void run(() => nomApi.updateTeleworkRegistration(registration.id, { status: "ENDED" }))}>{t("admin.end")}</ITButton>
+                          <ITButton variant="text" color="secondary" className="tm-row-button" onClick={() => setEndTarget(registration)}>{t("admin.end")}</ITButton>
                         )}
                       </div>
                     ))}
@@ -254,11 +298,17 @@ export default function TeleworkAdminPage() {
                 ) : (
                   <div className="mt-3 flex flex-col gap-2">
                     {checklists.slice(0, 10).map((checklist) => (
-                      <div key={checklist.id} className="flex items-center gap-2 rounded-xl bg-slate-50/70 px-3 py-2 text-[12.5px]">
+                      <button
+                        key={checklist.id}
+                        type="button"
+                        onClick={() => setOpenChecklist(checklist)}
+                        className="flex items-center gap-2 rounded-xl bg-slate-50/70 px-3 py-2 text-left text-[12.5px] transition hover:bg-slate-100"
+                      >
                         <ITBadget color="info" size="sm">{tr(`checklist.kind.${checklist.kind}`)}</ITBadget>
                         <ITText className="!text-[12.5px]">{checklist.userName ?? checklist.userId}</ITText>
                         <ITText muted className="ml-auto !text-[11.5px]">{dateOf(checklist.completedAt)}</ITText>
-                      </div>
+                        <ITText className="!text-[11.5px] font-semibold !text-slate-600">{t("admin.viewAnswers")}</ITText>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -293,16 +343,66 @@ export default function TeleworkAdminPage() {
               </ITCard>
             )}
 
+            <TicConfirm
+              isOpen={!!endTarget}
+              onClose={() => setEndTarget(null)}
+              onConfirm={() => {
+                const target = endTarget;
+                setEndTarget(null);
+                if (target) void run(() => nomApi.updateTeleworkRegistration(target.id, { status: "ENDED" }));
+              }}
+              loading={busy}
+              variant="danger"
+              title={t("admin.endConfirmTitle", { name: endTarget?.userName ?? "" })}
+              message={t("admin.endConfirmMessage")}
+              confirmLabel={t("admin.end")}
+            />
+
+            <ITDialog isOpen={!!openChecklist} onClose={() => setOpenChecklist(null)} title={t("admin.checklistDetailTitle", { name: openChecklist?.userName ?? "" })} className="max-w-xl">
+              {openChecklist && (
+                <div className="flex flex-col gap-3">
+                  <ITText muted className="!text-[12px]">
+                    {t("admin.checklistDetailMeta", {
+                      kind: tr(`checklist.kind.${openChecklist.kind}`),
+                      date: dateOf(openChecklist.completedAt),
+                      yes: Object.values(openChecklist.answers).filter((answer) => answer === "YES").length,
+                      total: Object.keys(openChecklist.answers).length,
+                    })}
+                  </ITText>
+                  <div className="flex flex-col gap-1.5">
+                    {Object.entries(openChecklist.answers).map(([key, answer]) => (
+                      <div key={key} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50/70 px-3 py-2">
+                        <ITText className="!text-[12.5px]">{tr(`checklist.items.${key}`, { defaultValue: key })}</ITText>
+                        <ITBadget color={answer === "YES" ? "success" : "danger"} size="sm">{tr(`checklist.${answer === "YES" ? "yes" : "no"}`)}</ITBadget>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </ITDialog>
+
             <ITDialog isOpen={policyOpen} onClose={() => setPolicyOpen(false)} title={t("admin.policyTitle")} className="max-w-4xl">
               <div className="flex flex-col gap-3">
+                {policyError && <ITAlert variant="error" dismissible onDismiss={() => setPolicyError(null)}>{policyError}</ITAlert>}
                 <ITTextarea name="teleworkPolicy" label={t("telework.policyTitle")} value={policyForm.teleworkPolicy} onChange={(value) => setPolicyForm((form) => ({ ...form, teleworkPolicy: value }))} rows={6} />
+                <div className="-mt-1 flex flex-wrap items-center gap-1.5">
+                  <ITText muted className="!text-[11.5px]">{t("admin.policySections")}</ITText>
+                  {POLICY_SECTIONS.map((section) => (
+                    <ITBadget key={section.key} size="sm" color={missingSections.includes(section) ? "gray" : "success"}>
+                      {missingSections.includes(section) ? section.label : `✓ ${section.label}`}
+                    </ITBadget>
+                  ))}
+                  {missingSections.length > 0 && (
+                    <ITButton variant="text" color="primary" size="sm" className="tm-row-button" onClick={() => void fillTemplate()}>{t("admin.useTemplate")}</ITButton>
+                  )}
+                </div>
                 <ITTextarea name="disconnectPolicy" label={t("telework.disconnectTitle")} value={policyForm.disconnectPolicy} onChange={(value) => setPolicyForm((form) => ({ ...form, disconnectPolicy: value }))} rows={5} />
                 <ITTextarea name="equipmentPolicy" label={t("telework.equipmentTitle")} value={policyForm.equipmentPolicy} onChange={(value) => setPolicyForm((form) => ({ ...form, equipmentPolicy: value }))} rows={4} />
                 <ITTextarea name="returnToOfficePolicy" label={t("telework.returnTitle")} value={policyForm.returnToOfficePolicy} onChange={(value) => setPolicyForm((form) => ({ ...form, returnToOfficePolicy: value }))} rows={4} />
                 <ITTextarea name="privacyNotice" label={t("telework.privacyTitle")} value={policyForm.privacyNotice} onChange={(value) => setPolicyForm((form) => ({ ...form, privacyNotice: value }))} rows={6} />
                 <div className="flex justify-end gap-2">
                   <ITButton variant="outlined" color="secondary" size="sm" className="tm-row-button" onClick={() => setPolicyOpen(false)}>{t("cancel")}</ITButton>
-                  <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={busy} onClick={() => void run(async () => { await nomApi.updateTeleworkPolicy(policyForm); setPolicyOpen(false); })}>{t("admin.savePolicy")}</ITButton>
+                  <ITButton variant="filled" color="primary" size="sm" className="tm-row-button" disabled={busy || missingSections.length > 0} onClick={() => void savePolicy()}>{t("admin.savePolicy")}</ITButton>
                 </div>
               </div>
             </ITDialog>

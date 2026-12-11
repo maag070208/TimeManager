@@ -171,7 +171,14 @@
     "undefinedText": "Not set. Use Edit policy to write it.",
     "peopleHelp": "Register a remote worker with mode and address. Ending keeps the history.",
     "checklistsHelp": "Workplace checklist; the initial one is done on registration and the periodic one repeats.",
-    "contactsHelp": "Right to disconnect: record each contact with reason and channel; it's audited."
+    "contactsHelp": "Right to disconnect: record each contact with reason and channel; it's audited.",
+    "policySections": "The policy must mention:",
+    "useTemplate": "Use template",
+    "endConfirmTitle": "End {{name}}'s telework?",
+    "endConfirmMessage": "Their registration becomes «Ended»: they no longer clock in as a teleworker and their checklists stay in the history. To reactivate, register them again with «New»; they will accept the consent again.",
+    "viewAnswers": "View answers",
+    "checklistDetailTitle": "{{name}}'s checklist",
+    "checklistDetailMeta": "{{kind}} · {{date}} · {{yes}} of {{total}} answered Yes"
   },
   "record": {
     "title": "My work record",

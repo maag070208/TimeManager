@@ -171,7 +171,14 @@
     "undefinedText": "Sin definir. Usa Editar política para capturarlo.",
     "peopleHelp": "Alta del teletrabajador con modo y domicilio. La baja conserva historial.",
     "checklistsHelp": "Checklist del lugar de trabajo; el inicial se levanta al registrar y el periódico se repite.",
-    "contactsHelp": "Derecho a la desconexión: registra cada contacto con motivo y canal; queda auditado."
+    "contactsHelp": "Derecho a la desconexión: registra cada contacto con motivo y canal; queda auditado.",
+    "policySections": "La política debe mencionar:",
+    "useTemplate": "Usar plantilla",
+    "endConfirmTitle": "¿Terminar el teletrabajo de {{name}}?",
+    "endConfirmMessage": "Su registro queda como «Terminado»: ya no checa como teletrabajador y sus checklists quedan en el historial. Para reactivarlo hay que registrarlo de nuevo con «Nuevo» y volverá a aceptar el consentimiento.",
+    "viewAnswers": "Ver respuestas",
+    "checklistDetailTitle": "Checklist de {{name}}",
+    "checklistDetailMeta": "{{kind}} · {{date}} · {{yes}} de {{total}} en Sí"
   },
   "record": {
     "title": "Mi registro de jornada",
