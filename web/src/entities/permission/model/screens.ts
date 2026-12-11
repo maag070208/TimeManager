@@ -31,6 +31,7 @@ export type NavLabelKey =
   | "nav.accessTimeClockEmployees"
   | "nav.clockDashboard"
   | "nav.leave"
+  | "nav.punchCorrections"
   | "nav.workdayAgreements"
   | "nav.payrollSettings"
   | "nav.generalSettings"
@@ -119,6 +120,7 @@ const ALL_SCREENS: readonly AppScreen[] = [
       // Asistencias come de las checadas web, app y reloj unificadas: no
       // depende del canal CLOCK.
       { id: "accessTimeClockReport", labelKey: "nav.accessTimeClockReport", path: "/hr/time-clock/entries-exits", requirement: { anyOf: ["time_clock.view"] }, actions: [] },
+      { id: "punchCorrections", labelKey: "nav.punchCorrections", path: "/hr/time-clock/correcciones", requirement: { anyOf: ["time_clock.write"] } },
       { id: "leave", labelKey: "nav.leave", path: "/hr/leave", requirement: { anyOf: ["time_clock.write"] } },
       { id: "telework", labelKey: "nav.telework", path: "/teletrabajo", requirement: { anyOf: ["time_clock.view"] } },
       {

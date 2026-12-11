@@ -30,8 +30,8 @@ export const loadApprovedAdjustments = async (
   }));
 };
 
-/** Aplica en orden los ajustes aprobados y devuelve las checadas con su hora vigente. */
-export const applyApprovedAdjustments = <T extends { id: string; occurredAt: Date }>(
+/** Aplica en orden los ajustes aprobados y devuelve las checadas con su hora (y tipo, si lo tienen) vigentes. */
+export const applyApprovedAdjustments = <T extends { id: string; occurredAt: Date; type?: unknown }>(
   punches: T[],
   adjustments: ApprovedAdjustment[]
 ): T[] => {
@@ -46,13 +46,15 @@ export const applyApprovedAdjustments = <T extends { id: string; occurredAt: Dat
     const list = byPunch.get(punch.id);
     if (!list) return punch;
     let occurredAt = punch.occurredAt;
+    let type = punch.type;
     for (const adjustment of list) {
       const state = adjustment.newState as Record<string, unknown> | null;
       if (typeof state?.occurredAt === "string") {
         const next = new Date(state.occurredAt);
         if (!Number.isNaN(next.getTime())) occurredAt = next;
       }
+      if (typeof state?.type === "string" && "type" in punch) type = state.type;
     }
-    return occurredAt.getTime() === punch.occurredAt.getTime() ? punch : { ...punch, occurredAt };
+    return occurredAt.getTime() === punch.occurredAt.getTime() && type === punch.type ? punch : { ...punch, occurredAt, type };
   });
 };

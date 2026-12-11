@@ -183,7 +183,7 @@ export default function MyWorkdayPage() {
               onPunch={(type) => void doPunch(type)}
               onAcceptAndPunch={() => void acceptAndPunch()}
             />
-            <MyPunchesCard className={show("checada", "lg:col-span-5")} tr={tr} fx={fx} labels={PUNCH_LABEL} />
+            <MyPunchesCard className={show("checada", "lg:col-span-5")} tr={tr} fx={fx} labels={PUNCH_LABEL} lunchEnabled={lunchEnabled} />
             <TeleworkCard className={show("telework", "lg:col-span-12")} tr={tr} fx={fx} checklistDue={checklistDue} />
             {wc.requests.length > 0 && <OvertimeRequestsCard className={show("compliance", "lg:col-span-5")} tr={tr} wc={wc} />}
             <RecordCard className={show("compliance", wc.requests.length > 0 ? "lg:col-span-7" : "lg:col-span-12")} tr={tr} wc={wc} />

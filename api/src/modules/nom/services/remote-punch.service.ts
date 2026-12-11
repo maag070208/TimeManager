@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { openLocation, sealLocation } from "./punch-location";
 import { prismaClient } from "@core/config/database";
+import { applyApprovedAdjustments, loadApprovedAdjustments } from "@core/utils/adjusted-punches";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { tenantTransaction } from "@core/tenancy";
 import { tenantPunchChannels } from "@core/utils/tenant-punch-channels";
@@ -222,7 +223,10 @@ export class RemotePunchService {
             orderBy: { occurredAt: "desc" },
           });
           const lastIsToday = last ? localDateKey(last.occurredAt, timezone) === localDateKey(new Date(), timezone) : false;
-          assertPunchSequence(input.type, last?.type ?? null, lastIsToday, lunchEnabled);
+          const [effectiveLast] = last
+            ? applyApprovedAdjustments([last], await loadApprovedAdjustments(tx as unknown as PrismaClient, [last.id], "REMOTE"))
+            : [null];
+          assertPunchSequence(input.type, effectiveLast?.type ?? null, lastIsToday, lunchEnabled);
         }
 
         const row = await tx.remotePunch.create({

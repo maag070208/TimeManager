@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient, type PunchAdjustmentStatus, type RemotePunchType } from "@prisma/client";
 import { openLocation } from "./punch-location";
+import { resequenceDay } from "./punch-sequence";
 import { tenantCalendar } from "@core/utils/tenant-timezone";
 import { applyApprovedAdjustments, loadApprovedAdjustments } from "@core/utils/adjusted-punches";
 import { prismaClient } from "@core/config/database";
@@ -30,6 +31,7 @@ const adjustmentInclude = {
 } as const;
 
 const MISSING_PUNCH_NOTE = "Agregada por corrección aprobada (checada olvidada)";
+const RESEQUENCE_REASON = "Reacomodo automático: se aprobó una checada olvidada y esta checada cambió de paso en el día";
 /** Hasta cuántos días atrás se puede pedir una checada olvidada. */
 export const MISSING_PUNCH_MAX_DAYS = 31;
 
@@ -306,7 +308,7 @@ export class PunchAdjustmentsService {
     const decidedAt = new Date();
     // Checada olvidada aprobada: el marcaje se inserta en la misma transacción
     // que la decisión, con id de idempotencia derivado del ajuste.
-    const created = await tenantTransaction(this.db, async (tx) => {
+    const outcome = await tenantTransaction(this.db, async (tx) => {
       const result = await tx.punchAdjustment.updateMany({
         where: { id: adjustmentId, status: "PENDING" },
         data: { status, decidedById: actor.id, decidedAt, decisionNote: note ?? null },
@@ -331,7 +333,8 @@ export class PunchAdjustmentsService {
         },
       });
       await tx.punchAdjustment.update({ where: { id: adjustmentId }, data: { remotePunchId: punch.id } });
-      return punch;
+      const resequenced = await this.resequenceAfterMissing(tx as unknown as PrismaClient, punch, actor);
+      return { punch, resequenced };
     });
 
     const row = await this.db.punchAdjustment.findUniqueOrThrow({
@@ -339,6 +342,7 @@ export class PunchAdjustmentsService {
       include: adjustmentInclude,
     });
 
+    const created = outcome?.punch ?? null;
     if (created) {
       await this.audit?.({
         action: "REMOTE_PUNCH_RECORDED",
@@ -349,6 +353,18 @@ export class PunchAdjustmentsService {
         newState: { type: created.type, workMode: created.workMode, occurredAt: created.occurredAt.toISOString() },
         metadata: { employeeId: created.userId, adjustmentId, origin: "MISSING_PUNCH_APPROVED" },
       });
+      for (const change of outcome?.resequenced ?? []) {
+        await this.audit?.({
+          action: "PUNCH_ADJUSTMENT_APPROVED",
+          entityType: "RemotePunch",
+          entityId: change.id,
+          userId: actor.id,
+          userName: actor.name ?? undefined,
+          previousState: { type: change.from },
+          newState: { type: change.to, adjustmentId: change.adjustmentId },
+          metadata: { employeeId: created.userId, sourceAdjustmentId: adjustmentId, origin: "MISSING_PUNCH_RESEQUENCE" },
+        });
+      }
     }
 
     await this.audit?.({
@@ -363,6 +379,52 @@ export class PunchAdjustmentsService {
     });
 
     return this.toDto(row);
+  }
+
+  /**
+   * Tras agregar una checada olvidada, el resto del día se reacomoda: la que ya
+   * no encaja (p. ej. una «entrada» de la tarde que en realidad fue la salida)
+   * recibe un ajuste aprobado con su nuevo tipo. La checada original no cambia.
+   */
+  private async resequenceAfterMissing(
+    tx: PrismaClient,
+    punch: { id: string; userId: string; occurredAt: Date },
+    actor: Actor
+  ): Promise<Array<{ id: string; from: RemotePunchType; to: RemotePunchType; adjustmentId: string }>> {
+    const user = await tx.user.findUnique({ where: { id: punch.userId }, select: { tenantId: true } });
+    const [timezone, settings] = await Promise.all([
+      this.timezoneOf(user?.tenantId ?? null),
+      user?.tenantId ? tx.nomSettings.findUnique({ where: { tenantId: user.tenantId }, select: { lunchPunchEnabled: true } }) : null,
+    ]);
+    const { start, end } = localDayRange(localDateKey(punch.occurredAt, timezone), timezone);
+    const raw = await tx.remotePunch.findMany({
+      where: { userId: punch.userId, occurredAt: { gte: start, lt: end } },
+      select: { id: true, type: true, occurredAt: true },
+    });
+    const fixes = await loadApprovedAdjustments(tx, raw.map((row) => row.id), "REMOTE");
+    const day = applyApprovedAdjustments(raw, fixes).map((row) => ({ id: row.id, type: row.type as RemotePunchType, at: row.occurredAt }));
+    const changes = resequenceDay(day, punch.id, settings?.lunchPunchEnabled ?? true);
+    const decidedAt = new Date();
+    const applied: Array<{ id: string; from: RemotePunchType; to: RemotePunchType; adjustmentId: string }> = [];
+    for (const change of changes) {
+      const occurredAt = day.find((row) => row.id === change.id)!.at.toISOString();
+      const row = await tx.punchAdjustment.create({
+        data: {
+          targetType: "REMOTE",
+          targetId: change.id,
+          remotePunchId: change.id,
+          requestedById: actor.id,
+          reason: RESEQUENCE_REASON,
+          previousState: { type: change.from, occurredAt },
+          newState: { type: change.to, occurredAt },
+          status: "APPROVED",
+          decidedById: actor.id,
+          decidedAt,
+        },
+      });
+      applied.push({ ...change, adjustmentId: row.id });
+    }
+    return applied;
   }
 
   // ── Flujo del trabajador (consulta de sus marcajes y discrepancias) ──────

@@ -27,10 +27,11 @@ const SOURCE_LABEL: Record<PunchSource, string> = {
 interface Props extends PortalCardProps {
   fx: ReturnType<typeof useMyWorkday>;
   labels: Record<PunchType, string>;
+  lunchEnabled: boolean;
 }
 
 /** Mis marcajes: lista por día, ubicación de cada checada y una sola entrada para pedir correcciones. */
-export const MyPunchesCard = ({ className, tr, fx, labels: PUNCH_LABEL }: Props) => {
+export const MyPunchesCard = ({ className, tr, fx, labels: PUNCH_LABEL, lunchEnabled }: Props) => {
   const t = tr;
   const timezone = useTenantTimezone();
   const timeOf = (iso: string) => timeIn(iso, timezone);
@@ -54,7 +55,7 @@ export const MyPunchesCard = ({ className, tr, fx, labels: PUNCH_LABEL }: Props)
         <ITFlex direction="column" gap={3}>
           <CardHeader icon={<LuCalendarCheck size={16} />} title={t("punches.title")} />
           {requesting ? (
-            <CorrectionRequestForm tr={tr} fx={fx} labels={PUNCH_LABEL} onClose={() => setRequesting(false)} />
+            <CorrectionRequestForm tr={tr} fx={fx} labels={PUNCH_LABEL} lunchEnabled={lunchEnabled} onClose={() => setRequesting(false)} />
           ) : (
             <button
               type="button"

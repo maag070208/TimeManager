@@ -17,6 +17,7 @@ interface Props {
   tr: Tr;
   fx: ReturnType<typeof useMyWorkday>;
   labels: Record<PunchType, string>;
+  lunchEnabled: boolean;
   onClose: () => void;
 }
 
@@ -24,7 +25,7 @@ interface Props {
  * Única entrada para pedir correcciones: primero «¿qué pasó?» (una hora está
  * mal o faltó checar) y luego solo los datos de ese caso.
  */
-export const CorrectionRequestForm = ({ tr: t, fx, labels, onClose }: Props) => {
+export const CorrectionRequestForm = ({ tr: t, fx, labels, lunchEnabled, onClose }: Props) => {
   const timezone = useTenantTimezone();
   const timeOf = (iso: string) => timeIn(iso, timezone);
   const [kind, setKind] = useState<Kind | null>(null);
@@ -111,7 +112,7 @@ export const CorrectionRequestForm = ({ tr: t, fx, labels, onClose }: Props) => 
         <>
           <div data-tour="missing-type">
             <Choices label={t("missing.which")} columns={2}>
-              {PUNCH_TYPES.map((value) => (
+              {PUNCH_TYPES.filter((value) => lunchEnabled || (value !== "LUNCH_START" && value !== "LUNCH_END")).map((value) => (
                 <Choice key={value} on={type === value} onClick={() => setType(value)}>
                   {labels[value]}
                 </Choice>

@@ -42,6 +42,14 @@ const adjustmentDto = (row: AdjustmentRow) => {
   };
 };
 
+/** Tipo vigente de una checada web/app: el último ajuste aprobado que lo cambió (p. ej. un reacomodo). */
+const effectiveType = <T extends string>(type: T, adjustments: Array<{ status: string; newState: unknown; decidedAt: Date | null }>): T => {
+  const approved = adjustments
+    .filter((row) => row.status === "APPROVED" && typeof (row.newState as { type?: unknown } | null)?.type === "string")
+    .sort((a, b) => (a.decidedAt?.getTime() ?? 0) - (b.decidedAt?.getTime() ?? 0));
+  return approved.length ? ((approved[approved.length - 1].newState as { type: T }).type) : type;
+};
+
 const fullName = (user: {
   name: string;
   middleName: string | null;
@@ -313,7 +321,7 @@ export class EmployeeOverviewService {
         id: punch.id,
         occurredAt: punch.occurredAt.toISOString(),
         source: punch.source,
-        type: punch.type,
+        type: effectiveType(punch.type, punch.adjustments),
         method: null,
         clock: null,
         workMode: punch.workMode,

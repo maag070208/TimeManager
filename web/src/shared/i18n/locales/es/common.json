@@ -62,7 +62,8 @@
     "attendanceGroup": "Asistencia",
     "schedulesGroup": "Horarios y nómina",
     "about": "Acerca de CheckLab",
-    "security": "Seguridad"
+    "security": "Seguridad",
+    "punchCorrections": "Correcciones de checadas"
   },
   "files": {
     "access": "accesos",

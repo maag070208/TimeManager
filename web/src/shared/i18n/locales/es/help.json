@@ -939,14 +939,14 @@
     {
       "id": "review-corrections",
       "title": "Atender una checada por corregir",
-      "route": "/hr/jornada-acuerdos",
+      "route": "/hr/time-clock/correcciones",
       "permission": "time_clock.write",
       "steps": [
         {
-          "label": "Checadas por corregir",
+          "label": "Por revisar",
           "click": true,
-          "title": "Abre el tema",
-          "text": "Aquí llegan los avisos de quien olvidó checar o checó mal."
+          "title": "Mira lo pendiente",
+          "text": "La pestaña «Por revisar» junta los avisos de quien olvidó checar o checó mal."
         },
         {
           "label": "Aprobar|Rechazar",

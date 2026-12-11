@@ -939,14 +939,14 @@
     {
       "id": "review-corrections",
       "title": "Handle a punch to fix",
-      "route": "/hr/jornada-acuerdos",
+      "route": "/hr/time-clock/correcciones",
       "permission": "time_clock.write",
       "steps": [
         {
-          "label": "Checadas por corregir",
+          "label": "Por revisar",
           "click": true,
-          "title": "Open the topic",
-          "text": "Notices from people who forgot to punch or punched wrong arrive here."
+          "title": "See what is pending",
+          "text": "The «Por revisar» tab gathers notices from people who forgot to punch or punched wrong."
         },
         {
           "label": "Approve|Reject|Aprobar|Rechazar",

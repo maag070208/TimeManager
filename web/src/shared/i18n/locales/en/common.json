@@ -62,7 +62,8 @@
     "attendanceGroup": "Attendance",
     "schedulesGroup": "Schedules & payroll",
     "about": "About CheckLab",
-    "security": "Security"
+    "security": "Security",
+    "punchCorrections": "Punch corrections"
   },
   "files": {
     "access": "access",

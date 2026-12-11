@@ -14,7 +14,11 @@ const fakeDb = (state: { adjustments: Row[]; punches: Row[] }) => {
     teleworkRegistration: { findFirst: async () => null },
     punchAdjustment: {
       findMany: async ({ where }: { where: Row }) =>
-        state.adjustments.filter((row) => Object.entries(where).every(([key, value]) => row[key] === value)),
+        state.adjustments.filter((row) =>
+          Object.entries(where).every(([key, value]) =>
+            value && typeof value === "object" && "in" in value ? (value.in as unknown[]).includes(row[key]) : row[key] === value
+          )
+        ),
       findUnique: async ({ where }: { where: { id: string } }) => state.adjustments.find((row) => row.id === where.id) ?? null,
       findUniqueOrThrow: async ({ where }: { where: { id: string } }) => {
         const row = state.adjustments.find((item) => item.id === where.id);
@@ -36,6 +40,11 @@ const fakeDb = (state: { adjustments: Row[]; punches: Row[] }) => {
       },
     },
     remotePunch: {
+      findMany: async ({ where }: { where: { userId: string; occurredAt: { gte: Date; lt: Date } } }) =>
+        state.punches.filter((row) => {
+          const at = (row.occurredAt as Date).getTime();
+          return row.userId === where.userId && at >= where.occurredAt.gte.getTime() && at < where.occurredAt.lt.getTime();
+        }),
       create: async ({ data }: { data: Row }) => {
         const row = { id: `p${state.punches.length + 1}`, workMode: "REMOTO", ...data };
         state.punches.push(row);
@@ -102,4 +111,19 @@ test("rechazar una checada olvidada no crea marcaje", async () => {
   const { id } = await service.reportMissingPunch("u1", { type: "ENTRY", occurredAt: "2026-11-17T15:00:00.000Z", reason: "Se me olvidó" }, NOW);
   await service.decide(id, "REJECT", "No estuviste", { id: "rh1", name: "RH" });
   assert.equal(state.punches.length, 0);
+});
+
+test("aprobar una entrada olvidada vuelve salida la checada de la tarde", async () => {
+  const state = { adjustments: [] as Row[], punches: [] as Row[] };
+  state.punches.push({ id: "tarde", userId: "u1", type: "ENTRY", occurredAt: new Date("2026-11-17T22:14:00.000Z") });
+  const service = new PunchAdjustmentsService(fakeDb(state));
+  const { id } = await service.reportMissingPunch("u1", { type: "ENTRY", occurredAt: "2026-11-17T15:00:00.000Z", reason: "No tenía luz" }, NOW);
+  await service.decide(id, "APPROVE", undefined, { id: "rh1", name: "RH" });
+
+  const reacomodo = state.adjustments.find((row) => row.targetId === "tarde");
+  assert.ok(reacomodo, "la checada de la tarde recibe un ajuste");
+  assert.equal(reacomodo.status, "APPROVED");
+  assert.equal(reacomodo.targetType, "REMOTE");
+  assert.deepEqual(reacomodo.newState, { type: "EXIT", occurredAt: "2026-11-17T22:14:00.000Z" });
+  assert.equal(state.punches.find((row) => row.id === "tarde")!.type, "ENTRY", "la checada original no se toca");
 });

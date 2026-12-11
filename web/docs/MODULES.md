@@ -133,6 +133,12 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   «Usar plantilla». «Terminar» a un teletrabajador pide confirmación, y cada checklist recibido se
   abre con sus respuestas Sí/No.
 
+- Correcciones de checadas (RH): pantalla propia `/hr/time-clock/correcciones`
+  (`pages/nom/PunchCorrectionsPage.tsx`, menú Asistencia, permiso `time_clock.write`) con
+  `features/nom/punch-corrections` como tabla y pestañas Por revisar / Aprobadas / Rechazadas / Todas;
+  rechazar pide motivo en un diálogo. Ya no vive en Acuerdos con el personal. En Mi jornada,
+  «Me faltó checar» no ofrece comida si el cliente la apagó.
+
 ### 4. Personal (cuentas + expedientes)
 - Rutas: `/employees`, `/employees/:id`, `/employees/:id/account`,
   `/employees/:id/edit`, `/employees/records`, `/employees/catalogs/documents`,

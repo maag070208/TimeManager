@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { ITAlert, ITBadget, ITButton, ITCard, ITDialog, ITText, ITTextarea } from "@axzydev/axzy_ui_system";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ITAlert, ITBadget, ITButton, ITCard, ITDialog, ITText, ITTextarea, type Column, type ITDataTableFetchParams, type ITDataTableResponse } from "@axzydev/axzy_ui_system";
 import { LuCheck, LuHistory, LuX } from "react-icons/lu";
 import { nomApi, type PunchAdjustment, type PunchHistory } from "@entities/nom";
 import { useTenantTimezone } from "@entities/user";
 import { ContentSkeleton } from "@shared/ui/content-skeleton";
 import { DialogHeader } from "@shared/ui/dialog-header";
 import { TicState } from "@shared/ui/tic";
+import { DataTable } from "@shared/ui/data-table";
+import { RowAction } from "@shared/ui/row-action";
+import { TabBar } from "@shared/ui/tab-bar";
 import { errorMessage } from "@shared/api/errors";
 
 const STATUS: Record<PunchAdjustment["status"], { label: string; color: "warning" | "success" | "danger" }> = {
@@ -30,16 +33,20 @@ const AUDIT_LABEL: Record<string, string> = {
   MISSING_PUNCH_REQUESTED: "Checada olvidada solicitada",
 };
 
+const RESEQUENCE_PREFIX = "Reacomodo automático";
+
+type Filter = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
+
 interface Props {
-  /** Avisa cuántas correcciones siguen pendientes (contador de la pestaña). */
+  /** Avisa cuántas correcciones siguen pendientes. */
   onPendingChange?: (count: number) => void;
   onDone: (message: string) => void;
 }
 
 /**
- * Correcciones de checadas para RH: lo que reportó el personal, aprobar o
- * rechazar con nota, y el historial de cada checada (original inmutable,
- * valor vigente y bitácora).
+ * Correcciones de checadas para RH, en tabla: lo que reportó el personal,
+ * aprobar o rechazar con nota, y el historial de cada checada (original
+ * inmutable, valor vigente y bitácora).
  */
 export const PunchCorrections = ({ onPendingChange, onDone }: Props) => {
   const timezone = useTenantTimezone();
@@ -48,9 +55,10 @@ export const PunchCorrections = ({ onPendingChange, onDone }: Props) => {
       ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: timezone })
       : "—";
   const [rows, setRows] = useState<PunchAdjustment[] | null>(null);
+  const [filter, setFilter] = useState<Filter>("PENDING");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<PunchAdjustment | null>(null);
   const [note, setNote] = useState("");
   const [history, setHistory] = useState<PunchHistory | "loading" | null>(null);
 
@@ -68,6 +76,11 @@ export const PunchCorrections = ({ onPendingChange, onDone }: Props) => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const visible = useMemo(
+    () => (rows ?? []).filter((row) => filter === "ALL" || row.status === filter),
+    [rows, filter]
+  );
 
   const decide = async (row: PunchAdjustment, approve: boolean) => {
     setBusy(row.id);
@@ -95,86 +108,145 @@ export const PunchCorrections = ({ onPendingChange, onDone }: Props) => {
     }
   };
 
+  const whatOf = (row: PunchAdjustment) => {
+    if (row.targetType === "MISSING") return `Olvidó checar: ${MISSING_LABEL[String(row.newState.type)] ?? "checada"}`;
+    if (row.reason.startsWith(RESEQUENCE_PREFIX)) {
+      return `Reacomodo: ahora cuenta como ${MISSING_LABEL[String(row.newState.type)] ?? "otra checada"}`;
+    }
+    return "Hora equivocada";
+  };
+
+  const columns: Column<PunchAdjustment & Record<string, unknown>>[] = [
+    {
+      key: "requestedByName",
+      label: "Persona",
+      type: "string",
+      render: (row) => <ITText className="font-semibold !text-[12.5px]">{row.requestedByName ?? "—"}</ITText>,
+    },
+    {
+      key: "targetType",
+      label: "Qué pasó",
+      type: "string",
+      render: (row) => (
+        <div className="flex flex-col">
+          <ITText className="!text-[12.5px] font-semibold">{whatOf(row)}</ITText>
+          <ITText muted className="!text-[11.5px]">{row.reason}</ITText>
+        </div>
+      ),
+    },
+    {
+      key: "previousState",
+      label: "Checada original",
+      type: "string",
+      width: 170,
+      render: (row) => <span className="text-[12px] tabular-nums">{row.targetType === "MISSING" ? "No hubo" : when(row.previousState.occurredAt)}</span>,
+    },
+    {
+      key: "newState",
+      label: "Hora que pide",
+      type: "string",
+      width: 170,
+      render: (row) => <span className="text-[12px] font-semibold tabular-nums">{when(row.newState.occurredAt)}</span>,
+    },
+    {
+      key: "createdAt",
+      label: "Pedida el",
+      type: "string",
+      width: 160,
+      render: (row) => <span className="text-[12px] tabular-nums text-slate-500">{when(row.createdAt)}</span>,
+    },
+    {
+      key: "status",
+      label: "Estado",
+      type: "string",
+      width: 170,
+      render: (row) => (
+        <div className="flex flex-col items-start gap-0.5">
+          <ITBadget color={STATUS[row.status].color} size="sm">{STATUS[row.status].label}</ITBadget>
+          {row.decidedAt && (
+            <ITText muted className="!text-[11px]">
+              {row.decidedByName ?? "—"}
+              {row.decisionNote ? ` · ${row.decisionNote}` : ""}
+            </ITText>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      label: "",
+      type: "actions",
+      width: 130,
+      actions: (row) => (
+        <div className="flex items-center justify-end gap-1">
+          {row.status === "PENDING" && (
+            <>
+              <RowAction icon={<LuCheck size={14} />} label="Aprobar" tone="success" disabled={busy !== null} onClick={() => void decide(row, true)} />
+              <RowAction icon={<LuX size={14} />} label="Rechazar" tone="danger" disabled={busy !== null} onClick={() => { setRejecting(row); setNote(""); }} />
+            </>
+          )}
+          {row.punchId && <RowAction icon={<LuHistory size={14} />} label="Ver historial" tone="secondary" onClick={() => row.punchId && void openHistory(row.punchId)} />}
+        </div>
+      ),
+    },
+  ];
+
+  const fetchRows = async (params: ITDataTableFetchParams): Promise<ITDataTableResponse<PunchAdjustment & Record<string, unknown>>> => {
+    const start = (params.page - 1) * params.limit;
+    return { data: visible.slice(start, start + params.limit) as Array<PunchAdjustment & Record<string, unknown>>, total: visible.length };
+  };
+
   if (rows === null) return <ContentSkeleton />;
+
+  const count = (status: PunchAdjustment["status"]) => rows.filter((row) => row.status === status).length;
 
   return (
     <>
       <ITAlert variant="info">
         La checada original nunca se modifica. Una corrección aprobada cambia la hora que cuenta para la jornada y queda
-        registrado quién la pidió, quién la aprobó y por qué.
+        registrado quién la pidió, quién la aprobó y por qué. Si una checada olvidada cambia el orden del día, las demás se
+        reacomodan solas (por ejemplo, la «entrada» de la tarde pasa a ser la salida).
       </ITAlert>
       {error && <ITAlert variant="error" dismissible onDismiss={() => setError(null)}>{error}</ITAlert>}
-      {rows.length === 0 ? (
-        <ITCard contentClassName="!p-5">
-          <TicState kind="empty" size="sm" title="Sin correcciones" description="Cuando alguien reporte que una checada no coincide, aparecerá aquí." />
-        </ITCard>
-      ) : (
-        <ITCard className="tm-hero-card tm-hero-card--sky" contentClassName="!p-5">
-          <div className="flex flex-col gap-2">
-            {rows.map((row) => {
-              const before = row.previousState.occurredAt;
-              const after = row.newState.occurredAt;
-              const missingType = row.targetType === "MISSING" ? MISSING_LABEL[String(row.newState.type)] : null;
-              return (
-                <div key={row.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-white/70 p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <ITText className="block !text-[13px] font-semibold">{row.requestedByName ?? "—"}</ITText>
-                      <ITText muted className="block !text-[12px]">{row.reason}</ITText>
-                      {missingType ? (
-                        <ITText className="block !text-[11.5px] font-semibold !text-amber-700">
-                          Olvidó checar: {missingType} · {when(after)} · pedida el {when(row.createdAt)}
-                          {row.status === "PENDING" && " · al aprobarla se agrega la checada"}
-                        </ITText>
-                      ) : (
-                      <ITText muted className="block !text-[11.5px]">
-                        Checada: {when(before)}
-                        {typeof after === "string" && after !== before ? ` → propone ${when(after)}` : " · sin hora propuesta"} · pedida el {when(row.createdAt)}
-                      </ITText>
-                      )}
-                      {row.decidedAt && (
-                        <ITText muted className="block !text-[11.5px]">
-                          {row.decidedByName ?? "—"} · {when(row.decidedAt)}
-                          {row.decisionNote ? ` · ${row.decisionNote}` : ""}
-                        </ITText>
-                      )}
-                    </div>
-                    <ITBadget color={STATUS[row.status].color} size="sm">{STATUS[row.status].label}</ITBadget>
-                  </div>
-                  {rejecting === row.id && (
-                    <ITTextarea name="decisionNote" label="Motivo del rechazo" value={note} onChange={(value) => setNote(value)} rows={2} />
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {row.status === "PENDING" && rejecting !== row.id && (
-                      <>
-                        <ITButton variant="filled" color="primary" size="sm" disabled={busy !== null} onClick={() => void decide(row, true)}>
-                          <span className="inline-flex items-center gap-1.5"><LuCheck size={13} /> Aprobar</span>
-                        </ITButton>
-                        <ITButton variant="outlined" color="secondary" size="sm" disabled={busy !== null} onClick={() => { setRejecting(row.id); setNote(""); }}>
-                          <span className="inline-flex items-center gap-1.5"><LuX size={13} /> Rechazar</span>
-                        </ITButton>
-                      </>
-                    )}
-                    {rejecting === row.id && (
-                      <>
-                        <ITButton variant="filled" color="danger" size="sm" disabled={busy !== null || note.trim().length < 5} onClick={() => void decide(row, false)}>
-                          Confirmar rechazo
-                        </ITButton>
-                        <ITButton variant="outlined" color="secondary" size="sm" onClick={() => setRejecting(null)}>Cancelar</ITButton>
-                      </>
-                    )}
-                    {row.punchId && (
-                    <ITButton variant="text" color="secondary" size="sm" onClick={() => row.punchId && void openHistory(row.punchId)}>
-                      <span className="inline-flex items-center gap-1.5"><LuHistory size={13} /> Ver historial</span>
-                    </ITButton>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </ITCard>
-      )}
+      <ITCard contentClassName="!p-5">
+        <div className="mb-3">
+          <TabBar
+            items={[
+              { id: "PENDING", label: "Por revisar", count: count("PENDING") },
+              { id: "APPROVED", label: "Aprobadas", count: count("APPROVED") },
+              { id: "REJECTED", label: "Rechazadas", count: count("REJECTED") },
+              { id: "ALL", label: "Todas", count: rows.length },
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
+        </div>
+        {visible.length === 0 ? (
+          <TicState
+            kind="empty"
+            size="sm"
+            title={filter === "PENDING" ? "Nada por revisar" : "Sin correcciones"}
+            description="Cuando alguien reporte desde Mi jornada que una checada salió mal, aparecerá aquí."
+          />
+        ) : (
+          <DataTable<PunchAdjustment & Record<string, unknown>>
+            columns={columns}
+            fetchData={fetchRows}
+            refreshOn={visible}
+          />
+        )}
+      </ITCard>
+
+      <ITDialog isOpen={rejecting !== null} onClose={() => setRejecting(null)} className="max-w-lg">
+        <DialogHeader icon={<LuX size={20} />} title="Rechazar corrección" subtitle={rejecting ? `${rejecting.requestedByName ?? "—"} · ${whatOf(rejecting)}` : undefined} />
+        <ITTextarea name="decisionNote" label="Motivo del rechazo (lo ve la persona)" value={note} onChange={(value) => setNote(value)} rows={3} />
+        <div className="mt-4 flex justify-end gap-2">
+          <ITButton variant="outlined" color="secondary" onClick={() => setRejecting(null)}>Cancelar</ITButton>
+          <ITButton variant="filled" color="danger" disabled={busy !== null || note.trim().length < 5} onClick={() => rejecting && void decide(rejecting, false)}>
+            Rechazar
+          </ITButton>
+        </div>
+      </ITDialog>
 
       <ITDialog isOpen={history !== null} onClose={() => setHistory(null)} className="max-w-2xl">
         <DialogHeader

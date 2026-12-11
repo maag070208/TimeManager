@@ -17,7 +17,6 @@ import {
   LuUsers,
   LuX,
 } from "react-icons/lu";
-import { PunchCorrections } from "@features/nom/punch-corrections";
 import { nomApi } from "@entities/nom";
 import type { DistributionAgreement, PrivacyConsentSummary, RecordAgreementAdmin } from "@entities/nom";
 import PrivacyNoticeTab from "./PrivacyNoticeTab";
@@ -46,7 +45,7 @@ const localToDateStr = (value: Date): string => {
 const METHOD_LABEL: Record<string, string> = { CLOCK: "Reloj", REMOTE: "Web o app", ACCESS: "Control de acceso" };
 const MIN_NOTE = 20;
 
-type Tab = "schedule" | "method" | "corrections" | "privacy";
+type Tab = "schedule" | "method" | "privacy";
 
 export default function WorkdayAgreementsPage() {
   const [tab, setTab] = useState<Tab>("schedule");
@@ -58,7 +57,6 @@ export default function WorkdayAgreementsPage() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [pendingCorrections, setPendingCorrections] = useState(0);
   const [creating, setCreating] = useState(false);
   const [privacy, setPrivacy] = useState<PrivacyConsentSummary | null>(null);
 
@@ -147,7 +145,7 @@ export default function WorkdayAgreementsPage() {
       maxWidth="7xl"
       loading={loading}
     >
-      <div data-tour="agreements-topics" role="tablist" aria-label="Tipos de acuerdo" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div data-tour="agreements-topics" role="tablist" aria-label="Tipos de acuerdo" className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <TopicCard
           active={tab === "schedule"}
           onSelect={() => setTab("schedule")}
@@ -175,14 +173,6 @@ export default function WorkdayAgreementsPage() {
                 ? { tone: "ok", text: `${signedRecords} firmados · nada pendiente` }
                 : { tone: "idle", text: "Nadie ha confirmado aún" }
           }
-        />
-        <TopicCard
-          active={tab === "corrections"}
-          onSelect={() => setTab("corrections")}
-          icon={<LuClockAlert size={14} />}
-          title="Checadas por corregir"
-          description="Cuando alguien avisa que una checada salió mal (olvidó checar, hora equivocada)."
-          status={pendingCorrections > 0 ? { tone: "todo", text: `Te toca revisar ${pendingCorrections}` } : { tone: "ok", text: "Nada por revisar" }}
         />
         <TopicCard
           active={tab === "privacy"}
@@ -213,21 +203,6 @@ export default function WorkdayAgreementsPage() {
             }}
           />
         )}
-
-        {/* Montada siempre: su contador de pendientes vive en la tarjeta. */}
-        <div className={tab === "corrections" ? "flex flex-col gap-4" : "hidden"}>
-          <TopicGuide
-            color="#0284c7"
-            tone="sky"
-            title="¿Alguien checó mal?"
-            steps={[
-              { who: "La persona", text: "avisa desde Mi jornada qué checada está mal y cuál era la hora correcta." },
-              { who: "Tú", text: "revisas aquí y apruebas o rechazas.", yours: true },
-              { who: "Resultado", text: "cuenta la hora corregida; la checada original se guarda sin cambios." },
-            ]}
-          />
-          <PunchCorrections onPendingChange={setPendingCorrections} onDone={setToast} />
-        </div>
 
         {tab === "schedule" && (
           <>

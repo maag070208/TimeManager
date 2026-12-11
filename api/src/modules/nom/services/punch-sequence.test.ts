@@ -87,3 +87,59 @@ test("secuencia con la comida apagada: entrada → salida, sin dejar atorado a q
   );
   assert.doesNotThrow(() => assertPunchSequence("EXIT", "ENTRY", true, false));
 });
+
+const at = (hhmm: string) => new Date(`2026-12-10T${hhmm}:00Z`);
+
+test("reacomodo: entrada olvidada antes de la única checada la vuelve salida", async () => {
+  const { resequenceDay } = await loadSequence();
+  const changes = resequenceDay(
+    [
+      { id: "tarde", type: "ENTRY", at: at("19:14") },
+      { id: "nueva", type: "ENTRY", at: at("09:00") },
+    ],
+    "nueva",
+    false
+  );
+  assert.deepEqual(changes, [{ id: "tarde", from: "ENTRY", to: "EXIT" }]);
+});
+
+test("reacomodo: con comida, la última checada pasa a salida", async () => {
+  const { resequenceDay } = await loadSequence();
+  const changes = resequenceDay(
+    [
+      { id: "tarde", type: "ENTRY", at: at("19:14") },
+      { id: "nueva", type: "ENTRY", at: at("09:00") },
+    ],
+    "nueva",
+    true
+  );
+  assert.deepEqual(changes, [{ id: "tarde", from: "ENTRY", to: "EXIT" }]);
+});
+
+test("reacomodo: un día que ya encaja no cambia", async () => {
+  const { resequenceDay } = await loadSequence();
+  const changes = resequenceDay(
+    [
+      { id: "e", type: "ENTRY", at: at("09:00") },
+      { id: "nueva", type: "LUNCH_START", at: at("14:00") },
+      { id: "r", type: "LUNCH_END", at: at("15:00") },
+      { id: "s", type: "EXIT", at: at("18:00") },
+    ],
+    "nueva",
+    true
+  );
+  assert.deepEqual(changes, []);
+});
+
+test("reacomodo: la checada pedida conserva su tipo", async () => {
+  const { resequenceDay } = await loadSequence();
+  const changes = resequenceDay(
+    [
+      { id: "e", type: "ENTRY", at: at("09:00") },
+      { id: "nueva", type: "EXIT", at: at("18:00") },
+    ],
+    "nueva",
+    false
+  );
+  assert.deepEqual(changes, []);
+});

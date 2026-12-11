@@ -50,6 +50,7 @@ const AuditLogPage = lazy(() => import("@pages/audit/AuditLogPage"));
 const CatalogsPage = lazy(() => import("@pages/settings/CatalogsPage"));
 const LeaveAdminPage = lazy(() => import("@pages/leave/LeaveAdminPage"));
 const WorkdayAgreementsPage = lazy(() => import("@pages/nom/WorkdayAgreementsPage"));
+const PunchCorrectionsPage = lazy(() => import("@pages/nom/PunchCorrectionsPage"));
 const PayrollSettingsPage = lazy(() => import("@pages/payroll/PayrollSettingsPage"));
 const AssignPayrollPositionPage = lazy(() => import("@pages/payroll/AssignPayrollPositionPage"));
 const TenantDetailPage = lazy(() => import("@pages/tenants/TenantDetailPage"));
@@ -377,6 +378,15 @@ export default function App() {
           element={
             <RequiresPermission permission="payroll.close">
               <PayrollSettingsPage />
+            </RequiresPermission>
+          }
+        />
+
+        <Route
+          path="/hr/time-clock/correcciones"
+          element={
+            <RequiresPermission permission="time_clock.write">
+              <PunchCorrectionsPage />
             </RequiresPermission>
           }
         />

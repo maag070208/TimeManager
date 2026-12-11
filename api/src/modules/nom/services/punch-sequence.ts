@@ -50,3 +50,30 @@ export const assertPunchSequence = (
     throw new HttpError(409, "INVALID_PUNCH_SEQUENCE", { type, expected });
   }
 };
+
+/**
+ * Reacomodo del día cuando entra una checada olvidada: recorre las checadas en
+ * orden de hora y, a cada una que ya no encaja en la secuencia, le asigna el
+ * paso que toca (la última pasa a salida si se puede). La checada nueva
+ * (`fixedId`) conserva el tipo que pidió la persona. Devuelve solo los cambios.
+ */
+export const resequenceDay = (
+  punches: Array<{ id: string; type: RemotePunchDirection; at: Date }>,
+  fixedId: string,
+  lunchEnabled = true
+): Array<{ id: string; from: RemotePunchDirection; to: RemotePunchDirection }> => {
+  const ordered = [...punches].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const changes: Array<{ id: string; from: RemotePunchDirection; to: RemotePunchDirection }> = [];
+  let last: RemotePunchDirection | null = null;
+  ordered.forEach((punch, index) => {
+    const expected = expectedNextTypes(last, last !== null, lunchEnabled);
+    let type = punch.type;
+    if (punch.id !== fixedId && expected.length > 0 && !expected.includes(type)) {
+      const isLast = index === ordered.length - 1;
+      type = isLast && expected.includes("EXIT") ? "EXIT" : expected[0];
+      changes.push({ id: punch.id, from: punch.type, to: type });
+    }
+    last = type;
+  });
+  return changes;
+};
