@@ -14,6 +14,12 @@ La app de clientes no ofrece (ni deja) entrar con una cuenta de plataforma, y la
 cuentas de cliente. La web sigue siendo la consola de plataforma completa; la app interna comparte
 el menú y los servicios del cliente cuando el equipo entra a operar uno.
 
+**Por ahora la app de clientes es solo del empleado** (`CLIENT_APP_EMPLOYEE_ONLY` en
+`navigation/Menu.kt`): cualquier rol del cliente (personal, RH o administrador) entra directo a
+checar y solo ve Inicio, Mi jornada, Notificaciones y Mi perfil; la administración se hace en la web.
+Las pantallas de RH siguen en el código y vuelven a salir por permisos con `false`. La app interna
+(plataforma) no cambia.
+
 ## Dos apps, mismo código (`core/AppVariant.kt`)
 
 - La variante viaja a Koin (`initKoin(apiUrl, platform, variant)`) y a `SessionRepository`: la app

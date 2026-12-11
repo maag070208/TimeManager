@@ -87,10 +87,6 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
   const [welcome, setWelcome] = useState(true);
   const [step, setStep] = useState<StepId>("departments");
   const [reaction, setReaction] = useState<{ anim: TicAnim; text: string } | null>(null);
-  const go = (id: StepId) => {
-    setReaction(null);
-    setStep(id);
-  };
   const react = (ok: boolean, anim: TicAnim, text: string) =>
     setReaction(ok ? { anim, text } : { anim: "err", text: t("setup.reactions.error") });
   const [deptName, setDeptName] = useState("");
@@ -108,25 +104,35 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
   const [access, setAccess] = useState<CreatedAccess | null>(null);
   const personInvalid = !person.name.trim() || !person.paternalSurname.trim() || !person.employeeNumber.trim();
 
-  const addDepartment = async (event: FormEvent) => {
-    event.preventDefault();
+  const personTouched = Object.values(person).some((value) => value.trim() !== "");
+
+  const saveDepartment = async () => {
     const name = deptName.trim();
-    if (!name) return;
     const ok = await fx.addDepartment(name);
     if (ok) setDeptName("");
     react(ok, "success", t("setup.reactions.department", { name, count: fx.departments.length + 1 }));
+    return ok;
   };
 
-  const addPosition = async (event: FormEvent) => {
+  const addDepartment = async (event: FormEvent) => {
     event.preventDefault();
+    if (deptName.trim()) await saveDepartment();
+  };
+
+  const savePosition = async () => {
     const name = positionName.trim();
-    if (!name || salaryInvalid) return;
     const ok = await fx.addPosition(name, salary);
     if (ok) {
       setPositionName("");
       setPositionSalary("");
     }
     react(ok, "success", t("setup.reactions.position", { name, count: fx.positions.length + 1 }));
+    return ok;
+  };
+
+  const addPosition = async (event: FormEvent) => {
+    event.preventDefault();
+    if (positionName.trim() && !salaryInvalid) await savePosition();
   };
 
   const addSchedule = async (event: FormEvent) => {
@@ -136,15 +142,50 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
     react(await fx.addSchedule(input), "success", t("setup.reactions.schedule", { name: quickScheduleName(input) }));
   };
 
-  const addPerson = async (event: FormEvent) => {
-    event.preventDefault();
-    if (personInvalid) return;
+  const savePerson = async () => {
     const created = await fx.addPerson(person);
     if (created) {
       setAccess(created);
       setPerson(EMPTY_PERSON);
     }
     react(!!created, "dance", t("setup.reactions.person", { name: created?.name ?? "" }));
+  };
+
+  const addPerson = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!personInvalid) await savePerson();
+  };
+
+  /**
+   * Lo que quedó escrito en el paso se guarda antes de salir de él (Continuar, Atrás, la barra de pasos o
+   * Terminar después). Una persona se da de alta y el paso se queda para mostrar sus accesos.
+   */
+  const keepPending = async (): Promise<boolean> => {
+    if (step === "departments" && deptName.trim()) return saveDepartment();
+    if (step === "positions" && positionName.trim()) {
+      if (salaryInvalid) return false;
+      return savePosition();
+    }
+    if (step === "person" && !access && personTouched) {
+      if (personInvalid) {
+        fx.setError("Para dar de alta a la persona falta nombre, apellido paterno o número de empleado. Complétalos o borra lo que escribiste.");
+        return false;
+      }
+      await savePerson();
+      return false;
+    }
+    return true;
+  };
+
+  const go = async (id: StepId) => {
+    if (id === step || fx.busy) return;
+    if (!(await keepPending())) return;
+    setReaction(null);
+    setStep(id);
+  };
+
+  const finishLater = async () => {
+    if (await keepPending()) onFinish();
   };
 
   const next = () => go(STEPS[Math.min(index + 1, STEPS.length - 1)].id);
@@ -445,7 +486,7 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
 
       {step !== "done" && (
         <div className="flex items-center justify-between gap-2">
-          <ITButton variant="text" color="secondary" onClick={onFinish}>Terminar después</ITButton>
+          <ITButton variant="text" color="secondary" onClick={finishLater} disabled={fx.busy}>Terminar después</ITButton>
           <div className="flex gap-2">
             {index > 0 && (
               <ITButton variant="outlined" color="secondary" onClick={() => go(STEPS[index - 1].id)}>

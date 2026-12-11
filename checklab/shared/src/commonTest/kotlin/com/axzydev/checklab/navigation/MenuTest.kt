@@ -61,8 +61,16 @@ class MenuTest {
     }
 
     @Test
+    fun laAppDeClientesPorAhoraEsSoloDelEmpleado() {
+        val rh = me("hr.records", "time_clock.view", "overtime.view", "payroll.view")
+        assertEquals(listOf(HOME, "myWorkday", "notifications", "profile"), ids(rh))
+        assertTrue(employeeView(rh), "RH y admin entran directo a checar")
+        assertTrue(!employeeView(platformMe("tenants.view")), "la app interna no cambia")
+    }
+
+    @Test
     fun cadaPantallaSaleConSuPermisoComoEnLaWeb() {
-        val rh = ids(me("hr.records", "time_clock.view", "overtime.view"))
+        val rh = visibleMenu(me("hr.records", "time_clock.view", "overtime.view"), employeeOnly = false).flatMap { s -> s.items.map { it.id } }
         assertTrue("employees" in rh && "employeeRecords" in rh && "attendance" in rh && "overtime" in rh)
         assertTrue("payroll" !in rh && "roles" !in rh && "tenants" !in rh)
     }

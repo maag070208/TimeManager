@@ -111,7 +111,7 @@ fun AppNavHost(session: SessionRepository = koinInject(), nav: NavHostController
                         val workday: MyWorkdayViewModel = koinViewModel()
                         LaunchedEffect(current.id) { workday.start(current) }
                         // El personal (solo ve su asistencia) viene a checar: el panel completo, sin widgets del inicio.
-                        val worker = current.isWorker
+                        val worker = employeeView(current)
                         CheckPanel(current, workday, compact = !worker)
                         if (worker) {
                             TodayPunchesCard(workday) { nav.navigate(SectionRoute(MY_WORKDAY)) }
@@ -211,6 +211,7 @@ private fun allowedFor(me: Me, id: String, operating: Boolean): Boolean {
     val platformOnly = id == PLATFORM_CLIENTS || id == PLATFORM_PLANS || id == PLATFORM_OPERATE
     return when {
         platformOnly -> me.isPlatform
+        !me.isPlatform && CLIENT_APP_EMPLOYEE_ONLY -> id in employeeSections()
         me.isPlatform -> operating
         else -> true
     }

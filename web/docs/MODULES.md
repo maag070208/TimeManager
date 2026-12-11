@@ -110,7 +110,9 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   nómina (`nomApi.updateConfig({ weekStartDay })`), checada web con o sin comida, horarios rápidos
   (días, entrada, salida y comida; el resto se ajusta en Horarios) y alta rápida de personas como Personal con
   contraseña provisional, horario desde hoy y sus accesos para compartir (`shared/ui/access-card`). Todos los pasos son opcionales. Cada
-  alta se guarda al momento. Si el cliente no tiene departamentos o puestos
+  alta se guarda al momento, y lo que quede escrito sin pulsar «Agregar» o «Dar de alta» se guarda al salir
+  del paso (Continuar, Atrás, la barra de pasos o Terminar después); una persona a medio llenar no deja
+  salir y dice qué falta, y una completa se da de alta y el paso se queda para mostrar sus accesos. Si el cliente no tiene departamentos o puestos
   activos, el inicio lo abre solo la primera vez (marca por cliente y navegador
   en `shared/lib/clientSetupFlag`) y lo deja como primer paso de «Primeros pasos».
   Escenario: `tests/features/configuracion-inicial.feature`.

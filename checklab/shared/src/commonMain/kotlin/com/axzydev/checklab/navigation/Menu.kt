@@ -97,8 +97,24 @@ private fun visibleSections(menu: List<MenuSection>, me: Me): List<MenuSection> 
     menu.map { section -> section.copy(items = section.items.filter { it.visibleFor(me) }) }
         .filter { it.items.isNotEmpty() }
 
+/**
+ * Por ahora la app de clientes es solo para checar: quien entre (personal, RH o
+ * administrador) ve su checada, su jornada, sus avisos y su perfil; la
+ * administración del cliente se hace en la web. Las pantallas de RH siguen en el
+ * código: con `false` vuelven a salir según los permisos de cada rol.
+ */
+const val CLIENT_APP_EMPLOYEE_ONLY = true
+
+/** Secciones del empleado: el primer bloque del menú del cliente. */
+fun employeeSections(): Set<String> = MENU.first().items.map { it.id }.toSet()
+
+/** ¿La sesión ve la app como empleado (inicio = checar, sin widgets ni menú de RH)? */
+fun employeeView(me: Me, employeeOnly: Boolean = CLIENT_APP_EMPLOYEE_ONLY): Boolean =
+    me.isWorker || (!me.isPlatform && employeeOnly)
+
 /** Secciones con al menos una entrada visible para la sesión, en el orden del menú. */
-fun visibleMenu(me: Me, operatingClient: Boolean = false): List<MenuSection> = when {
+fun visibleMenu(me: Me, operatingClient: Boolean = false, employeeOnly: Boolean = CLIENT_APP_EMPLOYEE_ONLY): List<MenuSection> = when {
+    !me.isPlatform && employeeOnly -> visibleSections(MENU.take(1), me)
     !me.isPlatform -> visibleSections(MENU, me)
     operatingClient -> visibleSections(PLATFORM_MENU, me) + visibleSections(MENU.drop(1), me)
     else -> visibleSections(PLATFORM_MENU, me)
