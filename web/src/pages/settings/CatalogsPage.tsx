@@ -14,17 +14,10 @@ import { LuBookOpen, LuBriefcase, LuBuilding2, LuFileText, LuPencil, LuPlus, LuT
 import { nomApi, type LeaveType } from "@entities/nom";
 import { personalApi, type DocumentType } from "@entities/hr";
 import { departmentsApi, type Department } from "@entities/department";
-import { payrollApi, type PayrollPosition } from "@entities/payroll";
+import { PositionDialog, payrollApi, type PayrollPosition } from "@entities/payroll";
 import { errorMessage } from "@shared/api/errors";
 
 type CatalogKey = "leave" | "documents" | "departments" | "positions";
-
-/** Salario opcional: vacío = sin salario; `undefined` = valor inválido. */
-const salaryOf = (raw: string): number | null | undefined => {
-  if (!raw.trim()) return null;
-  const value = Number(raw);
-  return value > 0 ? value : undefined;
-};
 
 interface EditTarget { catalog: CatalogKey; row?: LeaveType | DocumentType | Department | PayrollPosition }
 type CatalogRow = LeaveType & DocumentType & Department & PayrollPosition;
@@ -51,7 +44,7 @@ export default function CatalogsPage() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const [removing, setRemoving] = useState<EditTarget | null>(null);
-  const [form, setForm] = useState({ name: "", key: "", paid: "false", required: "false", dailySalary: "" });
+  const [form, setForm] = useState({ name: "", key: "", paid: "false", required: "false" });
 
   const load = useCallback(async () => {
     try {
@@ -73,14 +66,14 @@ export default function CatalogsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const openCreate = () => {
-    setForm({ name: "", key: "", paid: "false", required: "false", dailySalary: "" });
+    setForm({ name: "", key: "", paid: "false", required: "false" });
     setEditing({ catalog: tab });
   };
 
   const openEdit = (catalog: CatalogKey, row: EditTarget["row"]) => {
     if (!row) return;
-    const extra = "paid" in row ? { paid: String(row.paid) } : "required" in row ? { required: String(row.required) } : "dailySalary" in row ? { dailySalary: row.dailySalary != null ? String(row.dailySalary) : "" } : {};
-    setForm({ name: row.name, key: "key" in row ? row.key : "", paid: "false", required: "false", dailySalary: "", ...extra });
+    const extra = "paid" in row ? { paid: String(row.paid) } : "required" in row ? { required: String(row.required) } : {};
+    setForm({ name: row.name, key: "key" in row ? row.key : "", paid: "false", required: "false", ...extra });
     setEditing({ catalog, row });
   };
 
@@ -108,12 +101,6 @@ export default function CatalogsPage() {
       } else if (editing.catalog === "departments") {
         await departmentsApi.create({ name: form.name.trim() });
         setToast(t("toast.departmentAdded"));
-      } else if (editing.catalog === "positions" && id) {
-        await payrollApi.updatePosition(id, { name: form.name.trim(), dailySalary: salaryOf(form.dailySalary) });
-        setToast(t("toast.positionUpdated"));
-      } else if (editing.catalog === "positions") {
-        await payrollApi.createPosition({ name: form.name.trim(), dailySalary: salaryOf(form.dailySalary) });
-        setToast(t("toast.positionAdded"));
       }
       setEditing(null);
       await load();
@@ -255,7 +242,12 @@ export default function CatalogsPage() {
         </ITCard>
       </div>
 
-      <ITDialog isOpen={!!editing} onClose={() => setEditing(null)} className="max-w-lg">
+      <PositionDialog
+        position={editing?.catalog === "positions" ? ((editing.row as PayrollPosition | undefined) ?? "new") : null}
+        onClose={() => setEditing(null)}
+        onSaved={(message) => { setToast(message); setEditing(null); void load(); }}
+      />
+      <ITDialog isOpen={!!editing && editing.catalog !== "positions"} onClose={() => setEditing(null)} className="max-w-lg">
         <DialogHeader icon={<LuBookOpen size={20} />} title={editing ? t(editing.row ? "dialog.editTitle" : "dialog.addTitle", { what: t(`singular.${editing.catalog}`) }) : ""} subtitle={t("dialog.subtitle")} />
         <div className="flex flex-col gap-3">
           {editing?.catalog === "leave" && !editing.row && (
@@ -268,13 +260,10 @@ export default function CatalogsPage() {
           {editing?.catalog === "documents" && editing.row && (
             <ITSearchSelect name="catalogRequired" label={t("dialog.required")} value={form.required} onChange={(value) => setForm((f) => ({ ...f, required: String(value) }))} options={[{ value: "false", label: t("values.optional") }, { value: "true", label: t("values.required") }]} />
           )}
-          {editing?.catalog === "positions" && (
-            <ITInput name="catalogSalary" type="number" label={t("dialog.salary")} placeholder={t("dialog.salaryPlaceholder")} value={form.dailySalary} onChange={(event) => setForm((f) => ({ ...f, dailySalary: String(event.target.value ?? "") }))} />
-          )}
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <ITButton variant="outlined" color="secondary" className="tm-save-button" onClick={() => setEditing(null)} disabled={saving}>{t("actions.cancel")}</ITButton>
-          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3 || (editing?.catalog === "positions" && salaryOf(form.dailySalary) === undefined)}>{saving ? t("actions.saving") : t("actions.save")}</ITButton>
+          <ITButton variant="filled" color="primary" className="tm-save-button" onClick={() => void save()} disabled={saving || form.name.trim().length < 3}>{saving ? t("actions.saving") : t("actions.save")}</ITButton>
         </div>
       </ITDialog>
 

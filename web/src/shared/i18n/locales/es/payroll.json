@@ -207,5 +207,45 @@
     "emptyTitle": "Sin personas con estos filtros",
     "emptyText": "Cambia el departamento o la búsqueda para ver más personal.",
     "note": "Se aplica al instante. Al asignar, la persona cambia a este puesto."
+  },
+  "guide": {
+    "progress": "Tic te explica · {{step}} de {{total}}",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "done": "Entendido",
+    "hide": "Ocultar",
+    "show": "Tic, ¿qué es esta pantalla?",
+    "positions": [
+      {
+        "title": "Aquí se arma tu nómina",
+        "text": "Con las horas de la pre-nómina y lo que pongas aquí calculo cuánto le toca a cada persona: salario, horas extra, prestaciones, ISR e IMSS. Es un cálculo de apoyo: no timbra recibos (CFDI)."
+      },
+      {
+        "title": "Puestos: el sueldo de cada persona",
+        "text": "Cada persona tiene un puesto y el puesto trae su salario diario (y el SBC, si lo usas). Así no capturas el sueldo persona por persona."
+      },
+      {
+        "title": "¿Por qué hay puestos aquí y en Catálogos?",
+        "text": "Es la misma lista. En Catálogos están los datos de tu empresa; aquí la ves con sueldos porque la nómina los usa. Si cambias un puesto aquí, cambia allá: los dos abren el mismo formulario."
+      },
+      {
+        "title": "Asigna a tu gente",
+        "text": "Con el botón de la persona en cada fila pones gente en un puesto. Quien no tiene puesto no suma costo en la pre-nómina. Las reglas de extras y prestaciones están en «Configuración general»."
+      }
+    ],
+    "settings": [
+      {
+        "title": "Las reglas de tu nómina",
+        "text": "Aquí van las reglas que aplican a todos: tope de horas dobles y sus multiplicadores, aguinaldo, prima vacacional, vales, fondo de ahorro, PTU, ISR e IMSS."
+      },
+      {
+        "title": "El salario de aquí es de respaldo",
+        "text": "Lo uso para quien no tiene un puesto con salario y para probar el cálculo. Si todos tus puestos ya tienen salario, no hace falta llenarlo."
+      },
+      {
+        "title": "Prueba antes de guardar",
+        "text": "«Probar cálculo» usa lo que tienes en pantalla, aunque no lo hayas guardado, y te enseña un recibo de ejemplo. Cuando te convenza, pulsa «Guardar configuración»."
+      }
+    ]
   }
 }

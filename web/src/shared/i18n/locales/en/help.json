@@ -1410,12 +1410,12 @@
           "text": "A window opens for the new position."
         },
         {
-          "selector": "input[name=\"catalogName\"]",
+          "selector": "input[name=\"payrollProfileName\"]",
           "title": "Type the position",
           "text": "For example «Cashier». Then press Next."
         },
         {
-          "selector": "input[name=\"catalogSalary\"]",
+          "selector": "input[name=\"payrollProfileSalary\"]",
           "title": "Daily wage",
           "text": "What they earn per day, in pesos. Used for the cost in pre-payroll. Then press Next."
         },

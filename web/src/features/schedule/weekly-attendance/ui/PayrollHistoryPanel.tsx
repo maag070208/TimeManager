@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { ContentSkeleton } from "@shared/ui/content-skeleton";
 import { ITAlert, ITBadget, ITButton, ITCard, ITFlex, ITText } from "@axzydev/axzy_ui_system";
-import { LuChevronDown, LuChevronUp, LuRotateCcw } from "react-icons/lu";
+import { LuChevronDown, LuChevronUp, LuFileSpreadsheet, LuFileText, LuRotateCcw } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { hoursDecimal, type PayrollClosureRow, type PayrollClosureReview } from "@entities/schedule";
 import { dateLocale } from "@shared/i18n";
 import type { UsePayrollHistory } from "../model/usePayrollHistory";
 import { groupWeeksByMonth } from "../model/historyGroups";
+import { downloadPayrollClosureCsv } from "../model/payrollClosureCsv";
+
+/** Generador del PDF del cierre (la página inyecta el de @widgets/reports). */
+export type DownloadPayrollClosurePdf = (closure: PayrollClosureRow, weekLabel: string) => Promise<void>;
 
 /** "5 – 11 nov 2026" (o "29 oct – 4 nov 2026") de la semana cuyo primer día es `weekStart`. */
 const weekRangeLabel = (weekStart: string): string => {
@@ -82,15 +86,21 @@ function WeekHeader() {
       <span className={`${th} text-right`}>{t("history.columns.approved")}</span>
       <span className={`${th} text-right`}>{t("history.columns.absences")}</span>
       <span className={th}>{t("history.columns.closedBy")}</span>
-      <span className="w-[13rem]" />
+      <span className="w-[19rem]" />
     </div>
   );
 }
 
 /** Una semana del historial: su cierre, la reapertura y las revisiones. */
-function WeekRow({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory }) {
+function WeekRow({ row, fx, downloadPdf }: { row: PayrollClosureRow; fx: UsePayrollHistory; downloadPdf: DownloadPayrollClosurePdf }) {
   const { t } = useTranslation("weekly-attendance");
   const [open, setOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const canExport = (row.snapshot?.departments ?? []).length > 0;
+  const exportPdf = () => {
+    setExporting(true);
+    void downloadPdf(row, weekRangeLabel(row.weekStart)).finally(() => setExporting(false));
+  };
   const { summary, departments, reviews } = readSnapshot(row);
   const reviewByDepartment = new Map(reviews.map((review) => [review.departmentId ?? "", review]));
   const departmentsOf = departments.length
@@ -137,7 +147,23 @@ function WeekRow({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory })
             </span>
           )}
         </div>
-        <ITFlex align="center" justify="end" gap={2} className="shrink-0 md:w-[13rem]">
+        <ITFlex align="center" justify="end" gap={1} className="shrink-0 md:w-[19rem]">
+          {canExport && (
+            <>
+              <ITButton variant="text" color="secondary" size="sm" className="tm-row-button" disabled={exporting} onClick={exportPdf} aria-label={t("history.exportPdf")}>
+                <ITFlex align="center" gap={1}>
+                  <LuFileText size={12} />
+                  <ITText as="span" className="!text-[11px] font-semibold">{exporting ? t("exporting") : t("exportPdf")}</ITText>
+                </ITFlex>
+              </ITButton>
+              <ITButton variant="text" color="secondary" size="sm" className="tm-row-button" onClick={() => downloadPayrollClosureCsv(row)} aria-label={t("history.exportExcel")}>
+                <ITFlex align="center" gap={1}>
+                  <LuFileSpreadsheet size={12} />
+                  <ITText as="span" className="!text-[11px] font-semibold">{t("exportExcel")}</ITText>
+                </ITFlex>
+              </ITButton>
+            </>
+          )}
           <ITButton variant="text" color="primary" size="sm" className="tm-row-button" onClick={() => setOpen((value) => !value)}>
             <ITFlex align="center" gap={1}>
               {open ? <LuChevronUp size={12} /> : <LuChevronDown size={12} />}
@@ -216,7 +242,7 @@ function WeekRow({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory })
  * quién cerró/reabrió y —al abrir el detalle— quién revisó cada departamento,
  * cuándo y si fue «marcar todo» o individual. Permite reabrir una semana.
  */
-export default function PayrollHistoryPanel({ fx }: { fx: UsePayrollHistory }) {
+export default function PayrollHistoryPanel({ fx, downloadPdf }: { fx: UsePayrollHistory; downloadPdf: DownloadPayrollClosurePdf }) {
   const { t } = useTranslation("weekly-attendance");
 
   if (fx.loading && !fx.rows) {
@@ -250,7 +276,7 @@ export default function PayrollHistoryPanel({ fx }: { fx: UsePayrollHistory }) {
           <ITCard className="bento-rise" contentClassName="!p-0">
             <WeekHeader />
             {rows.map((row) => (
-              <WeekRow key={row.weekStart} row={row} fx={fx} />
+              <WeekRow key={row.weekStart} row={row} fx={fx} downloadPdf={downloadPdf} />
             ))}
           </ITCard>
         </section>

@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Tic con su globo de diálogo: escribe el mensaje letra por letra (al instante si se pidió menos movimiento). */
-export default function SetupCoach({ anim, title, text, progress, size = 96, children }: Props) {
+export default function TicCoach({ anim, title, text, progress, size = 96, children }: Props) {
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced ? text.length : 0);
 

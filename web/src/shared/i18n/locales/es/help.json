@@ -1410,12 +1410,12 @@
           "text": "Se abre una ventana para el nuevo puesto."
         },
         {
-          "selector": "input[name=\"catalogName\"]",
+          "selector": "input[name=\"payrollProfileName\"]",
           "title": "Escribe el puesto",
           "text": "Por ejemplo «Cajera» o «Panadero». Luego pulsa Siguiente."
         },
         {
-          "selector": "input[name=\"catalogSalary\"]",
+          "selector": "input[name=\"payrollProfileSalary\"]",
           "title": "Su salario diario",
           "text": "Lo que gana por día, en pesos. Se usa para calcular el costo en la Pre Nómina. Luego pulsa Siguiente."
         },

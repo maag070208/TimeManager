@@ -222,7 +222,9 @@
       "status": "Status"
     },
     "weeksInMonth_one": "{{count}} week",
-    "weeksInMonth_other": "{{count}} weeks"
+    "weeksInMonth_other": "{{count}} weeks",
+    "exportPdf": "Download this week's PDF",
+    "exportExcel": "Download this week's Excel"
   },
   "currentWeek": {
     "title": "Week in progress: day {{day}} of {{total}}.",

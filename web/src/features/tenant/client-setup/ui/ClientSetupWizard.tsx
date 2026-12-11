@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import type { RootState } from "@app/store";
 import type { TicAnim } from "@shared/ui/tic";
-import SetupCoach from "./SetupCoach";
+import { TicCoach } from "@shared/ui/tic-coach";
 import { ITAlert, ITButton, ITCard, ITInput, ITText, ITTimePicker } from "@axzydev/axzy_ui_system";
 import { LuArrowLeft, LuArrowRight, LuBriefcase, LuBuilding2, LuCalendarClock, LuCalendarDays, LuCircleCheck, LuClock3, LuPlus, LuUserPlus } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
@@ -197,7 +197,7 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
   if (welcome) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-4">
-        <SetupCoach
+        <TicCoach
           anim="wave"
           size={128}
           title={t("setup.welcome.title", { name: firstName ? `, ${firstName}` : "" })}
@@ -209,14 +209,14 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
             </ITButton>
             <ITButton variant="text" color="secondary" onClick={onFinish}>{t("setup.welcome.later")}</ITButton>
           </div>
-        </SetupCoach>
+        </TicCoach>
       </div>
     );
   }
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <SetupCoach
+      <TicCoach
         key={step}
         anim={reaction?.anim ?? STEP_ANIM[step]}
         title={t(`setup.steps.${step}.title`)}

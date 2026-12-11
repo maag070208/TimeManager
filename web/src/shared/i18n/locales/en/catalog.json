@@ -152,9 +152,7 @@
       "keyPlaceholder": "E.G. SPECIAL_LEAVE",
       "name": "Name",
       "paid": "Paid",
-      "required": "Required",
-      "salary": "Daily wage (MXN)",
-      "salaryPlaceholder": "Optional"
+      "required": "Required"
     },
     "remove": {
       "title": "Deactivate from catalog",
@@ -168,8 +166,6 @@
       "documentAdded": "Document type added.",
       "departmentUpdated": "Department updated.",
       "departmentAdded": "Department added.",
-      "positionUpdated": "Position updated.",
-      "positionAdded": "Position added.",
       "removed": "Record deactivated. History is kept."
     },
     "errors": {

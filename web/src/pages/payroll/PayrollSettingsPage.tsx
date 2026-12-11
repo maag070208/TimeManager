@@ -9,6 +9,7 @@ import { HelpTip } from "@shared/ui/help-tip";
 import type { PayrollIsrBracket, PayrollImssRate, PayrollSettings } from "@entities/payroll";
 import PayrollPositionsPanel from "@features/payroll/payroll-positions/ui/PayrollPositionsPanel";
 import { TabBar } from "@shared/ui/tab-bar";
+import { PayrollGuide } from "@features/payroll/payroll-guide";
 import { errorMessage, UserMessageError } from "@shared/api/errors";
 import { useTranslation } from "react-i18next";
 
@@ -153,6 +154,9 @@ export default function PayrollSettingsPage() {
           value={tab}
           onChange={(value) => setTab(value as typeof tab)}
         />
+      </div>
+      <div className="mb-4">
+        <PayrollGuide section={tab} />
       </div>
       {tab === "positions" ? <PayrollPositionsPanel /> : (
       <div className="grid items-start gap-4 pb-12 lg:grid-cols-12">

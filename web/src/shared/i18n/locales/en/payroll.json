@@ -207,5 +207,45 @@
     "emptyTitle": "No people with these filters",
     "emptyText": "Change the department or search to see more staff.",
     "note": "Applies right away. When assigned, the person moves to this position."
+  },
+  "guide": {
+    "progress": "Tic explains · {{step}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "done": "Got it",
+    "hide": "Hide",
+    "show": "Tic, what is this screen?",
+    "positions": [
+      {
+        "title": "This is where payroll comes together",
+        "text": "With the pre-payroll hours and what you set here, I work out what each person gets: wage, overtime, benefits, ISR and IMSS. It's a supporting calculation: it doesn't stamp receipts (CFDI)."
+      },
+      {
+        "title": "Positions: each person's pay",
+        "text": "Every person has a position and the position carries the daily wage (and SBC, if you use it). That way you don't enter pay person by person."
+      },
+      {
+        "title": "Why are positions here and in Catalogs?",
+        "text": "It's the same list. Catalogs holds your company data; here you see it with wages because payroll uses them. Change a position here and it changes there: both open the same form."
+      },
+      {
+        "title": "Assign your people",
+        "text": "Use the person button on each row to put people in a position. Anyone without a position adds no cost to pre-payroll. Overtime and benefit rules live in «General settings»."
+      }
+    ],
+    "settings": [
+      {
+        "title": "Your payroll rules",
+        "text": "These rules apply to everyone: double-overtime cap and multipliers, Christmas bonus, vacation premium, vouchers, savings fund, profit sharing, ISR and IMSS."
+      },
+      {
+        "title": "The wage here is a fallback",
+        "text": "I use it for anyone without a position that has a wage, and to test the calculation. If all your positions have a wage, you don't need to fill it in."
+      },
+      {
+        "title": "Test before saving",
+        "text": "«Try a calculation» uses what's on screen, even unsaved, and shows a sample receipt. When you're happy, press «Save settings»."
+      }
+    ]
   }
 }

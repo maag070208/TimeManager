@@ -222,7 +222,9 @@
       "status": "Estado"
     },
     "weeksInMonth_one": "{{count}} semana",
-    "weeksInMonth_other": "{{count}} semanas"
+    "weeksInMonth_other": "{{count}} semanas",
+    "exportPdf": "Descargar el PDF de esta semana",
+    "exportExcel": "Descargar el Excel de esta semana"
   },
   "currentWeek": {
     "title": "Semana en curso: van {{day}} de {{total}} días.",

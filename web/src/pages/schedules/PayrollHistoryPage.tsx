@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { PayrollHistoryPanel, usePayrollHistory } from "@features/schedule";
 import { useGoBack } from "@shared/lib/useGoBack";
 import { HelpTip } from "@shared/ui/help-tip";
+import { downloadPayrollClosurePdf } from "@widgets/reports";
 
 /**
  * Historial de pre-nóminas cerradas: se llega desde la barra de acciones de
@@ -53,7 +54,7 @@ export default function PayrollHistoryPage() {
           </ITText>
         </div>
 
-        <PayrollHistoryPanel fx={fx} />
+        <PayrollHistoryPanel fx={fx} downloadPdf={downloadPayrollClosurePdf} />
       </div>
     </ITPage>
   );

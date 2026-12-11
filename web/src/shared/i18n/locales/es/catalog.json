@@ -152,9 +152,7 @@
       "keyPlaceholder": "EJ. PERMISO_ESPECIAL",
       "name": "Nombre",
       "paid": "Goce de sueldo",
-      "required": "Obligatorio",
-      "salary": "Salario diario (MXN)",
-      "salaryPlaceholder": "Opcional"
+      "required": "Obligatorio"
     },
     "remove": {
       "title": "Dar de baja del catálogo",
@@ -168,8 +166,6 @@
       "documentAdded": "Tipo de documento agregado.",
       "departmentUpdated": "Departamento actualizado.",
       "departmentAdded": "Departamento agregado.",
-      "positionUpdated": "Puesto actualizado.",
-      "positionAdded": "Puesto agregado.",
       "removed": "Registro dado de baja. El historial se conserva."
     },
     "errors": {
