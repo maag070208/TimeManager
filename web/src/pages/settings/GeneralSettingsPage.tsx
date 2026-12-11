@@ -112,6 +112,7 @@ export default function GeneralSettingsPage() {
         remoteGeolocationEnabled: form.remoteGeolocationEnabled,
         lunchPunchEnabled: form.lunchPunchEnabled,
       });
+      setConfig((prev) => (prev ? { ...prev, retentionMonths: form.retentionMonths ? Number(form.retentionMonths) : null } : prev));
       await dispatch(meThunk()).unwrap().catch(() => undefined);
       setToast("Configuración guardada.");
     } catch (cause) {
@@ -123,6 +124,8 @@ export default function GeneralSettingsPage() {
 
 
   const weekDay = DAYS[form.weekStartDay] ?? "Miércoles";
+  const savedRetention = config?.retentionMonths ?? null;
+  const archiveBlocked = !savedRetention || savedRetention !== Number(form.retentionMonths);
   const fieldSet = { gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" };
   const summaryTiles = [
     { label: "Semana", value: weekDay, icon: <LuCalendarDays size={13} /> },
@@ -247,9 +250,16 @@ export default function GeneralSettingsPage() {
               <div className="mt-4 border-t border-slate-100 pt-3">
                 <ITText className="block !text-[12px] font-semibold !text-slate-700">Archivo legal</ITText>
                 <ITText muted className="mt-0.5 block !text-[11.5px]">Mueve los registros vencidos a archivo sin borrarlos; la acción queda auditada.</ITText>
-                <ITButton variant="outlined" color="gray" size="sm" className="mt-2" disabled={archiving} onClick={() => setConfirmArchive(true)}>
+                <ITButton variant="outlined" color="gray" size="sm" className="mt-2" disabled={archiving || archiveBlocked} onClick={() => setConfirmArchive(true)}>
                   {archiving ? "Archivando…" : "Archivar registros vencidos"}
                 </ITButton>
+                {archiveBlocked && (
+                  <ITText className="mt-1 block !text-[11.5px] font-semibold !text-amber-700">
+                    {form.retentionMonths
+                      ? "Guarda la configuración para archivar con esta retención."
+                      : "Escribe los meses de retención y guarda la configuración para poder archivar."}
+                  </ITText>
+                )}
               </div>
             </ITCard>
           )}

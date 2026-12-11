@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { hoursDecimal, type PayrollClosureRow, type PayrollClosureReview } from "@entities/schedule";
 import { dateLocale } from "@shared/i18n";
 import type { UsePayrollHistory } from "../model/usePayrollHistory";
+import { groupWeeksByMonth } from "../model/historyGroups";
 
 /** "5 – 11 nov 2026" (o "29 oct – 4 nov 2026") de la semana cuyo primer día es `weekStart`. */
 const weekRangeLabel = (weekStart: string): string => {
@@ -60,8 +61,34 @@ const hairline = "1px solid #edf1f5";
 const th = "text-[10.5px] font-bold uppercase tracking-[0.05em] text-slate-400";
 const grid = "grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] items-center";
 
+/** Columnas de la fila de una semana (en pantallas medianas en adelante). */
+const weekGrid =
+  "md:grid md:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,0.7fr))_minmax(0,1.6fr)_auto] md:items-center md:gap-3";
+
+
+const monthLabel = (monthKey: string): string => {
+  const label = new Date(`${monthKey}-15T12:00:00Z`).toLocaleDateString(dateLocale(), { month: "long", year: "numeric", timeZone: "UTC" });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
+/** Encabezado de columnas de un mes. */
+function WeekHeader() {
+  const { t } = useTranslation("weekly-attendance");
+  return (
+    <div className={`hidden px-5 py-2 ${weekGrid}`} style={{ borderBottom: hairline }}>
+      <span className={th}>{t("history.columns.week")}</span>
+      <span className={`${th} text-right`}>{t("history.columns.people")}</span>
+      <span className={`${th} text-right`}>{t("history.columns.worked")}</span>
+      <span className={`${th} text-right`}>{t("history.columns.approved")}</span>
+      <span className={`${th} text-right`}>{t("history.columns.absences")}</span>
+      <span className={th}>{t("history.columns.closedBy")}</span>
+      <span className="w-[13rem]" />
+    </div>
+  );
+}
+
 /** Una semana del historial: su cierre, la reapertura y las revisiones. */
-function WeekCard({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory }) {
+function WeekRow({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory }) {
   const { t } = useTranslation("weekly-attendance");
   const [open, setOpen] = useState(false);
   const { summary, departments, reviews } = readSnapshot(row);
@@ -77,32 +104,40 @@ function WeekCard({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory }
   const stats = [
     t("history.stats.people", { count: summary.people ?? 0 }),
     t("history.stats.worked", { hours: hoursDecimal(summary.workedMin ?? 0) }),
-    t("history.stats.extra", { hours: hoursDecimal(summary.extraMin ?? 0) }),
     t("history.stats.approved", { hours: hoursDecimal(summary.approvedExtraMin ?? 0) }),
     t("history.stats.absences", { count: summary.absences ?? 0 }),
   ].join(" · ");
+  const num = "hidden text-right text-[12.5px] tabular-nums text-slate-700 md:block";
+  const closedBy = t("history.closedBy", { name: row.closedBy?.name ?? "—", date: fmtWhen(row.closedAt) });
 
   return (
-    <ITCard className="bento-rise" contentClassName="!p-0">
-      <ITFlex align="start" justify="between" wrap="wrap" gap={3} className="px-5 py-4">
-        <ITFlex direction="column" gap={1} className="min-w-0">
+    <div className="border-b border-[#edf1f5] last:border-b-0">
+      <div className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 ${weekGrid}`}>
+        <div className="min-w-0">
           <ITFlex align="center" gap={2} wrap="wrap">
-            <ITText className="font-bold !text-[13.5px] text-slate-800">
-              {t("history.week", { range: weekRangeLabel(row.weekStart) })}
-            </ITText>
+            <ITText className="font-bold !text-[13.5px] text-slate-800">{weekRangeLabel(row.weekStart)}</ITText>
             <ITBadget color={row.closed ? "success" : "warning"} size="sm">
               {row.closed ? t("history.closed") : t("history.reopened")}
             </ITBadget>
           </ITFlex>
-          <ITText muted className="!text-[11.5px]">
-            {t("history.closedBy", { name: row.closedBy?.name ?? "—", date: fmtWhen(row.closedAt) })}
-            {!row.closed && row.reopenedAt
-              ? ` · ${t("history.reopenedBy", { name: row.reopenedBy?.name ?? "—", date: fmtWhen(row.reopenedAt) })}`
-              : ""}
-          </ITText>
-          <ITText className="!text-[11.5px] font-medium text-slate-500">{stats}</ITText>
-        </ITFlex>
-        <ITFlex align="center" gap={2} className="shrink-0">
+          <ITText className="!text-[11.5px] font-medium text-slate-500 md:hidden">{stats}</ITText>
+          <ITText muted className="!text-[11.5px] md:hidden">{closedBy}</ITText>
+        </div>
+        <span className={num}>{summary.people ?? 0}</span>
+        <span className={num}>{hoursDecimal(summary.workedMin ?? 0)} h</span>
+        <span className={`${num} ${summary.approvedExtraMin ? "!text-emerald-700 font-semibold" : ""}`}>
+          {hoursDecimal(summary.approvedExtraMin ?? 0)} h
+        </span>
+        <span className={`${num} ${summary.absences ? "!text-amber-700 font-semibold" : ""}`}>{summary.absences ?? 0}</span>
+        <div className="hidden min-w-0 md:block">
+          <span className="block truncate text-[12px] text-slate-600">{row.closedBy?.name ?? "—"} · {fmtWhen(row.closedAt)}</span>
+          {!row.closed && row.reopenedAt && (
+            <span className="block truncate text-[11.5px] text-amber-700">
+              {t("history.reopenedBy", { name: row.reopenedBy?.name ?? "—", date: fmtWhen(row.reopenedAt) })}
+            </span>
+          )}
+        </div>
+        <ITFlex align="center" justify="end" gap={2} className="shrink-0 md:w-[13rem]">
           <ITButton variant="text" color="primary" size="sm" className="tm-row-button" onClick={() => setOpen((value) => !value)}>
             <ITFlex align="center" gap={1}>
               {open ? <LuChevronUp size={12} /> : <LuChevronDown size={12} />}
@@ -127,7 +162,7 @@ function WeekCard({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory }
             </ITButton>
           )}
         </ITFlex>
-      </ITFlex>
+      </div>
 
       {open && (
         <div className="px-5 pb-4">
@@ -172,7 +207,7 @@ function WeekCard({ row, fx }: { row: PayrollClosureRow; fx: UsePayrollHistory }
           )}
         </div>
       )}
-    </ITCard>
+    </div>
   );
 }
 
@@ -202,10 +237,23 @@ export default function PayrollHistoryPanel({ fx }: { fx: UsePayrollHistory }) {
     );
   }
 
+  const months = groupWeeksByMonth(fx.rows);
+
   return (
-    <ITFlex direction="column" gap={3}>
-      {fx.rows.map((row) => (
-        <WeekCard key={row.weekStart} row={row} fx={fx} />
+    <ITFlex direction="column" gap={4}>
+      {months.map(({ key, rows }) => (
+        <section key={key} aria-label={monthLabel(key)}>
+          <ITFlex align="baseline" gap={2} className="mb-2 px-1">
+            <ITText as="h3" className="m-0 font-extrabold !text-[15px] text-slate-900">{monthLabel(key)}</ITText>
+            <ITText muted className="!text-[12px]">{t("history.weeksInMonth", { count: rows.length })}</ITText>
+          </ITFlex>
+          <ITCard className="bento-rise" contentClassName="!p-0">
+            <WeekHeader />
+            {rows.map((row) => (
+              <WeekRow key={row.weekStart} row={row} fx={fx} />
+            ))}
+          </ITCard>
+        </section>
       ))}
     </ITFlex>
   );

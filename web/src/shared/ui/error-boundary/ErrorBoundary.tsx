@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import i18n from "i18next";
 import { ITButton } from "@axzydev/axzy_ui_system";
 import { supportMessage } from "@shared/api/errors";
+import { isStaleBuildError, reloadForNewBuild } from "@shared/lib/staleBuild";
 import { TicState } from "@shared/ui/tic";
 
 interface State {
@@ -20,6 +21,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (isStaleBuildError(error) && reloadForNewBuild()) return;
     console.error("[AX-14]", error, info.componentStack);
   }
 

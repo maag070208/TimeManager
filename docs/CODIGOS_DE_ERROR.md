@@ -22,7 +22,7 @@ Los errores de negocio (lo que la persona puede corregir: «El RFC no tiene un f
 | **AX-11** | El servidor tardó demasiado en responder | Web y app | Latencia del API y de la base |
 | **AX-12** | Respondió la infraestructura, no el API (502, 503 o 504 sin el formato del API): despliegue en curso o API caído | Web y app | Despliegues y estado del servicio en Railway |
 | **AX-13** | Respuesta inesperada: un error sin el formato del API o datos que la web o la app no pudieron leer | Web y app | Versión de la app frente a la del API |
-| **AX-14** | Error inesperado en la pantalla (excepción de JavaScript o de la librería). En la web, si la pantalla truena se muestra a Tic con este código y el botón «Recargar» | Web | Consola del navegador (`[AX-14]`) |
+| **AX-14** | Error inesperado en la pantalla (excepción de JavaScript o de la librería). En la web, si la pantalla truena se muestra a Tic con este código y el botón «Recargar». Excepción: si falta un archivo de una versión anterior (pestaña abierta antes de publicar), la página se recarga sola una vez (`shared/lib/staleBuild.ts`) | Web | Consola del navegador (`[AX-14]`) |
 
 ## Dónde vive
 

@@ -9,6 +9,11 @@ import App from "./App";
 import TenantHashRouter from "./TenantHashRouter";
 import { ErrorBoundary } from "@shared/ui/error-boundary";
 import "@app/index.css";
+import { reloadForNewBuild } from "@shared/lib/staleBuild";
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (reloadForNewBuild()) event.preventDefault();
+});
 
 if (!localStorage.getItem("it-theme-dark-mode")) {
   localStorage.setItem("it-theme-dark-mode", "light");

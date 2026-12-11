@@ -238,6 +238,8 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
 
 ## Convenciones
 
+- **Versión nueva publicada:** si una pestaña abierta desde antes pide un archivo que ya no existe, se recarga sola una vez (`vite:preloadError` en `app/main.tsx` y el `ErrorBoundary`, con `shared/lib/staleBuild.ts`); si vuelve a fallar en menos de 30 s, se muestra el AX-14.
+- **Configuración general:** «Archivar registros vencidos» se habilita solo con la retención guardada.
 - Feature: `features/<dominio>/<caso-uso>/{model}/use*.ts, ui/*.tsx, index.ts`.
 - Página: `pages/<dominio>/*Page.tsx` que compone feature(s).
 - Imports por alias: `@app`, `@entities`, `@features`, `@pages`, `@widgets`, `@shared`.

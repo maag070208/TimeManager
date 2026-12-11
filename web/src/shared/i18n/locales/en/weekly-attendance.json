@@ -195,7 +195,12 @@
       "people": "People",
       "reviewer": "Reviewed by",
       "when": "When",
-      "mode": "How"
+      "mode": "How",
+      "week": "Week",
+      "worked": "Worked",
+      "approved": "Approved overtime",
+      "absences": "Absences",
+      "closedBy": "Closed by"
     },
     "noDepartment": "No department",
     "noReviews": "No reviews recorded.",
@@ -215,7 +220,9 @@
       "closedBy": "Closed by",
       "closedAt": "Closed on",
       "status": "Status"
-    }
+    },
+    "weeksInMonth_one": "{{count}} week",
+    "weeksInMonth_other": "{{count}} weeks"
   },
   "currentWeek": {
     "title": "Week in progress: day {{day}} of {{total}}.",
