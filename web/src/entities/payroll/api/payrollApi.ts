@@ -19,5 +19,7 @@ export const payrollApi = {
     overtimeTripleHours?: number;
     includeAguinaldo?: boolean;
     daysWorkedYear?: number;
+    /** Configuración en pantalla sin guardar: solo para este cálculo. */
+    draft?: Partial<PayrollSettings>;
   }) => api.post<PayrollCalculation>("/payroll/calculate", input),
 };

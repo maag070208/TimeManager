@@ -12,6 +12,10 @@ import {
 } from "./payroll-engine";
 import type { PayrollSettingsUpdateInput } from "../models/dto/payroll.dto";
 
+/** Solo los campos que sí trae el borrador; los demás se quedan como están guardados. */
+const definedOnly = <T extends object>(value: T | undefined): Partial<T> =>
+  Object.fromEntries(Object.entries(value ?? {}).filter(([, field]) => field !== undefined)) as Partial<T>;
+
 const number = (value: unknown): number | null =>
   value === null || value === undefined ? null : Number(value);
 
@@ -194,9 +198,13 @@ export class PayrollSettingsService {
     return rows.find((item) => item.id === id);
   }
 
-  async calculate(tenantId: string, input: PayrollInput): Promise<PayrollResult> {
-    const settings = await this.get(tenantId);
-    if (!settings.defaultDailySalary && !input.dailySalary) throw new Error("PAYROLL_SALARY_REQUIRED");
+  /**
+   * Cálculo de prueba. Con `draft` usa la configuración que está en pantalla
+   * encima de la guardada, sin guardar nada.
+   */
+  async calculate(tenantId: string, { draft, ...input }: PayrollInput & { draft?: PayrollSettingsUpdateInput }): Promise<PayrollResult> {
+    const settings = { ...(await this.get(tenantId)), ...definedOnly(draft) } as Awaited<ReturnType<PayrollSettingsService["get"]>>;
+    if (!settings.defaultDailySalary && !input.dailySalary) throw new HttpError(400, "PAYROLL_SALARY_REQUIRED");
     const config: PayrollConfig = {
       ...settings,
       dailySalary: settings.defaultDailySalary,

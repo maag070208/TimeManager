@@ -16,6 +16,9 @@ No timbra CFDI ni presenta ante el IMSS: esas integraciones son posteriores.
 - `GET /payroll/settings` · `PUT /payroll/settings` (permiso `payroll.close`).
 - `POST /payroll/calculate` (permiso `payroll.view`): sueldo, horas extra doble/triple,
   aguinaldo, prima vacacional, finiquito, PTU, vales, fondo, ISR e IMSS según configuración.
+  Acepta `draft` (mismos campos que `PUT /payroll/settings`) para probar la configuración
+  que está en pantalla sin guardarla; lo que no trae el borrador se toma de lo guardado.
+  Sin salario diario responde 400 `PAYROLL_SALARY_REQUIRED` (nunca 500).
 
 ## Reglas
 

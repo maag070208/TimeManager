@@ -158,7 +158,7 @@
       "taxes": "ISR: {{isr}} · IMSS: {{imss}}",
       "net": "Neto: {{value}}",
       "employerCost": "Costo patronal: {{value}}",
-      "hint": "Usa el salario guardado y las horas extra configuradas para previsualizar el recibo."
+      "hint": "Usa lo que tienes en pantalla, aunque no lo hayas guardado, para previsualizar el recibo. No guarda nada."
     }
   },
   "assign": {

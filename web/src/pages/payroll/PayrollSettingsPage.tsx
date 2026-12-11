@@ -46,21 +46,26 @@ export default function PayrollSettingsPage() {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
 
+  /** Lo que hay en pantalla, listo para el API (las tablas ISR/IMSS van como JSON). */
+  const settingsOf = (current: FormState) => {
+    let isrBrackets: PayrollIsrBracket[] | null = null;
+    let imssRates: PayrollImssRate[] | null = null;
+    try {
+      isrBrackets = JSON.parse(current.isrBracketsText) as PayrollIsrBracket[];
+      imssRates = JSON.parse(current.imssRatesText) as PayrollImssRate[];
+    } catch {
+      throw new UserMessageError(t("errors.tables"));
+    }
+    const { isrBracketsText: _a, imssRatesText: _b, ...settings } = current;
+    return { ...settings, isrBrackets, imssRates };
+  };
+
   const save = async () => {
     if (!form) return;
     setSaving(true);
     setError(null);
     try {
-      let isrBrackets: PayrollIsrBracket[] | null = null;
-      let imssRates: PayrollImssRate[] | null = null;
-      try {
-        isrBrackets = JSON.parse(form.isrBracketsText) as PayrollIsrBracket[];
-        imssRates = JSON.parse(form.imssRatesText) as PayrollImssRate[];
-      } catch {
-        throw new UserMessageError(t("errors.tables"));
-      }
-      const { isrBracketsText: _a, imssRatesText: _b, ...settings } = form;
-      const saved = await payrollApi.updateSettings({ ...settings, isrBrackets, imssRates });
+      const saved = await payrollApi.updateSettings(settingsOf(form));
       setForm(fromSettings(saved));
       setToast(t("saved"));
     } catch (cause) {
@@ -71,6 +76,7 @@ export default function PayrollSettingsPage() {
   };
 
   const calculate = async () => {
+    if (!form) return;
     setResult(null);
     try {
       setResult(
@@ -81,6 +87,7 @@ export default function PayrollSettingsPage() {
           overtimeDoubleHours: calc.overtimeDoubleHours,
           includeAguinaldo: calc.includeAguinaldo,
           daysWorkedYear: 365,
+          draft: settingsOf(form),
         })
       );
     } catch (cause) {

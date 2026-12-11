@@ -158,7 +158,7 @@
       "taxes": "ISR: {{isr}} · IMSS: {{imss}}",
       "net": "Net: {{value}}",
       "employerCost": "Employer cost: {{value}}",
-      "hint": "Uses the saved wage and overtime settings to preview the pay slip."
+      "hint": "Uses what is on screen, even if not saved yet, to preview the payslip. Nothing is saved."
     }
   },
   "assign": {

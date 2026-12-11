@@ -84,6 +84,8 @@ export const PayrollCalculateDto = registry.register(
           accruedVacationDays: z.number().min(0).max(366).optional(),
         })
         .optional(),
+      /** Configuración de la pantalla aún sin guardar: solo para este cálculo de prueba. */
+      draft: PayrollSettingsUpdateDto.optional(),
     })
     .strict()
 );
