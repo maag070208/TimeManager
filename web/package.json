@@ -27,7 +27,7 @@
     "test:unit": "node --import ./src/test/register.mjs --test $(find src -name \"*.test.ts\")"
   },
   "dependencies": {
-    "@axzydev/axzy_ui_system": "1.8.14",
+    "@axzydev/axzy_ui_system": "1.8.21",
     "@blobatar/react": "2.7.0",
     "@react-pdf/renderer": "^4.6.1",
     "@reduxjs/toolkit": "^2.5.1",

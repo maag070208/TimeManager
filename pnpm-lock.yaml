@@ -354,8 +354,8 @@ importers:
   web:
     dependencies:
       '@axzydev/axzy_ui_system':
-        specifier: 1.8.14
-        version: 1.8.14(@types/react@19.0.8)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+        specifier: 1.8.21
+        version: 1.8.21(@types/react@19.0.8)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
       '@blobatar/react':
         specifier: 2.7.0
         version: 2.7.0(blobatar@2.7.0(react@19.0.0))(react@19.0.0)
@@ -557,6 +557,12 @@ packages:
 
   '@axzydev/axzy_ui_system@1.8.14':
     resolution: {integrity: sha512-QWfxJ/JpWFB9kTnT+N1IiwJvOvDifD7t/gX1SbAM3WVWmsYO9KZwS/S70lRzNl8ICMDwmHJPauPQr4G4q8FGug==}
+    peerDependencies:
+      react: '>=18'
+      react-dom: '>=18'
+
+  '@axzydev/axzy_ui_system@1.8.21':
+    resolution: {integrity: sha512-Iu7iEOIGRHn0nsiSVLIjG1wD07sBtykc6zGQSNImoP9ASbu0DIxxwCLLrlvx2tp3DHLlEhM5McKqHktoJyVNJQ==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -5398,6 +5404,20 @@ snapshots:
   '@aws/lambda-invoke-store@0.3.0': {}
 
   '@axzydev/axzy_ui_system@1.8.14(@types/react@19.0.8)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
+    dependencies:
+      clsx: 2.1.1
+      date-fns: 4.4.0
+      formik: 2.4.9(@types/react@19.0.8)(react@19.0.0)
+      react: 19.0.0
+      react-dom: 19.0.0(react@19.0.0)
+      react-dropzone: 14.4.1(react@19.0.0)
+      react-icons: 5.7.0(react@19.0.0)
+      tailwind-merge: 3.7.0
+      yup: 1.7.1
+    transitivePeerDependencies:
+      - '@types/react'
+
+  '@axzydev/axzy_ui_system@1.8.21(@types/react@19.0.8)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)':
     dependencies:
       clsx: 2.1.1
       date-fns: 4.4.0
