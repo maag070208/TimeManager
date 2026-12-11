@@ -55,7 +55,7 @@
     "/employees": {
       "title": "Personal",
       "tips": [
-        "Da de alta a una persona con «Nuevo empleado» o sube a muchas a la vez con «Cargar Excel».",
+        "Da de alta a una persona con «Nuevo empleado» o da de alta a muchas a la vez con «Cargar Excel».",
         "El código de tu empresa está en la tarjeta «Acceso de tu personal»: compártelo para que puedan entrar."
       ],
       "tour": [
@@ -838,13 +838,13 @@
           "label": "Avisar a pendientes",
           "click": true,
           "title": "Pulsa «Avisar a pendientes»",
-          "text": "Les llega un aviso con lo que les falta subir."
+          "text": "Les llega un aviso con lo que les falta cargar."
         }
       ]
     },
     {
       "id": "open-record",
-      "title": "Subir un documento al expediente",
+      "title": "Cargar un documento al expediente",
       "route": "/employees/records",
       "permission": "hr.records",
       "steps": [
@@ -855,8 +855,8 @@
           "text": "Pulsa «Abrir expediente» en la persona."
         },
         {
-          "title": "Sube el documento",
-          "text": "En la sección de documentos, pulsa «Subir» en el que falta y elige el archivo (PDF o foto)."
+          "title": "Carga el documento",
+          "text": "En la sección de documentos, pulsa «Cargar» en el que falta y elige el archivo (PDF o foto)."
         }
       ]
     },

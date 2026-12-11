@@ -126,7 +126,8 @@
       "people": "People",
       "position": "Position",
       "salary": "Daily wage",
-      "actions": "Actions"
+      "actions": "Actions",
+      "sbc": "Daily SBC"
     },
     "values": {
       "paid": "Paid",

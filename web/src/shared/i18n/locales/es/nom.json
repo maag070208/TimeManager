@@ -121,7 +121,7 @@
     "title": "Teletrabajo (NOM-037)",
     "description": "Política, aviso de privacidad, teletrabajadores, checklists y comunicaciones fuera de jornada.",
     "policyTitle": "Política, desconexión y aviso de privacidad",
-    "policyHint": "Versiones vigentes: política {{policy}}, aviso {{privacy}}. Al cambiar un texto sube su versión y el trabajador debe aceptarla de nuevo. La validación legal queda fuera del sistema.",
+    "policyHint": "Versiones vigentes: política {{policy}}, aviso {{privacy}}. Al cambiar un texto cambia de versión y el trabajador debe aceptarla de nuevo. La validación legal queda fuera del sistema.",
     "savePolicy": "Guardar textos",
     "registrationsTitle": "Teletrabajadores",
     "person": "Persona",
@@ -173,7 +173,7 @@
       "contactsTitle": "Sin comunicaciones",
       "contactsText": "No hay contactos fuera de jornada registrados."
     },
-    "policyHelp": "Textos que el trabajador acepta con versión. Al guardar sube la versión y debe aceptarlos de nuevo.",
+    "policyHelp": "Textos que el trabajador acepta con versión. Al guardar cambia de versión y debe aceptarlos de nuevo.",
     "undefinedText": "Sin definir. Usa Editar política para capturarlo.",
     "peopleHelp": "Alta del teletrabajador con modo y domicilio. La baja conserva historial.",
     "checklistsHelp": "Checklist del lugar de trabajo; el inicial se levanta al registrar y el periódico se repite.",

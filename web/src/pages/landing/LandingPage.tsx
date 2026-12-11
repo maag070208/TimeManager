@@ -164,7 +164,7 @@ const CHECK_OPTIONS: CheckOption[] = [
     icon: LuFingerprint,
     label: "Hikvision",
     title: "Reloj Hikvision",
-    text: "Rostro, huella o tarjeta. El CheckLab Agent lo conecta por tu red local y sube cada checada.",
+    text: "Rostro, huella o tarjeta. El CheckLab Agent lo conecta por tu red local y envía cada checada.",
     points: ["Sin abrir puertos ni VPN", "Cola local si se cae el internet", "Alta y baja del personal en el reloj"],
   },
 ];
@@ -490,7 +490,7 @@ export default function LandingPage() {
                 icon={LuServer}
                 label="Reloj y agente local"
                 title="Tu reloj, conectado sin tocar la red"
-                text="El agente habla con el reloj por la red local y sube las checadas a la nube. Alta y baja del personal en el reloj desde CheckLab."
+                text="El agente habla con el reloj por la red local y envía las checadas a la nube. Alta y baja del personal en el reloj desde CheckLab."
               />
               <div className="mt-auto">
                 <AgentVisual />

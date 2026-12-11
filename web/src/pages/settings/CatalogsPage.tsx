@@ -175,6 +175,7 @@ export default function CatalogsPage() {
   const positionColumns: Column<CatalogRow>[] = [
     { key: "name", label: t("cols.position"), type: "string", render: (row) => <ITText className="font-semibold !text-[12px]">{row.name}</ITText> },
     { key: "salary", label: t("cols.salary"), type: "number", width: 160, render: (row) => row.dailySalary != null ? <span className="tabular-nums text-[12px]">${row.dailySalary.toFixed(2)}</span> : <span className="text-[12px] text-slate-400">{t("values.noSalary")}</span> },
+    { key: "sbc", label: t("cols.sbc"), type: "number", width: 140, render: (row) => row.sbcDaily != null ? <span className="tabular-nums text-[12px]">${row.sbcDaily.toFixed(2)}</span> : <span className="text-[12px] text-slate-400">—</span> },
     { key: "people", label: t("cols.people"), type: "number", width: 120, render: (row) => <span className="tabular-nums text-[12px]">{row.employees.length}</span> },
     { key: "active", label: t("cols.status"), type: "string", width: 120, render: (row) => <ITBadget color={row.active ? "success" : "gray"} size="sm">{row.active ? t("values.active") : t("values.inactive")}</ITBadget> },
     actionsColumn("positions"),

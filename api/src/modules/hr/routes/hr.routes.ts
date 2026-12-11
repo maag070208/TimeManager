@@ -339,7 +339,7 @@ export const createPersonalRouter = (controller: PersonalController): Router => 
     summary: "Upload a document (multipart: file, documentTypeId)",
     security: [{ bearerAuth: [] }],
     parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }],
-    responses: { 201: { description: "Subido", content: { "application/json": { schema: EmployeeDocumentSchema } } } },
+    responses: { 201: { description: "Cargado", content: { "application/json": { schema: EmployeeDocumentSchema } } } },
   });
 
   registerPath({

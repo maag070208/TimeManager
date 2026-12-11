@@ -102,7 +102,7 @@
     "extraRolesHint": "Además del rol principal, esta persona puede tener otros roles. Sus permisos son la unión de todos (gana el alcance mayor).",
     "permissions": {
       "title": "Permisos de esta persona",
-      "subtitle": "Además de lo que le da su rol, puedes subir, bajar o quitar un permiso solo para esta persona. La excepción reemplaza al rol.",
+      "subtitle": "Además de lo que le da su rol, puedes ampliar, reducir o quitar un permiso solo para esta persona. La excepción reemplaza al rol.",
       "followRole": "Según su rol",
       "roleScope": "Rol: {{scope}}",
       "hasException": "Excepción",
@@ -172,13 +172,13 @@
       }
     },
     "stepDocs": "Documentación",
-    "docsHint": "Puedes subir la documentación del alta: {{docs}}. También puedes subirla después desde el expediente.",
+    "docsHint": "Puedes cargar la documentación del alta: {{docs}}. También puedes cargarla después desde el expediente.",
     "ine": "INE (foto)",
     "proof": "Comprobante de domicilio",
     "pickFile": "Elegir archivo",
     "changeFile": "Cambiar archivo",
-    "docsRequired": "Sube los documentos obligatorios: {{docs}}.",
-    "docsUploading": "Subiendo documentos…",
+    "docsRequired": "Carga los documentos obligatorios: {{docs}}.",
+    "docsUploading": "Cargando documentos…",
     "checking": "Verificando…",
     "available": "Disponible",
     "duplicate": {
@@ -232,8 +232,8 @@
     "departmentPlaceholderCreate": "Elige o escribe un departamento",
     "departmentPlaceholder": "Selecciona un departamento",
     "departmentMissingHint": "¿No está? Lo da de alta un administrador en Configuración → Catálogos.",
-    "createdWithoutDocs": "Persona creada, pero sus documentos no se subieron; súbelos después desde su expediente",
-    "docsFailed": "No se pudieron subir los documentos",
+    "createdWithoutDocs": "Persona creada, pero sus documentos no se cargaron; cárgalos después desde su expediente",
+    "docsFailed": "No se pudieron cargar los documentos",
     "passwordTemporary": "Contraseña provisional",
     "passwordNewHint": "Mínimo 12 caracteres. Ya te generé una; al entrar por primera vez la persona elige la suya.",
     "passwordRegenerate": "Generar otra",
@@ -313,7 +313,7 @@
     "stepsTitle": "Cómo importar",
     "stepDownload": "Descarga la plantilla y revisa las columnas.",
     "stepFill": "Llena una fila por persona; no cambies los encabezados.",
-    "stepUpload": "Sube el archivo y revisa las filas omitidas.",
+    "stepUpload": "Carga el archivo y revisa las filas omitidas.",
     "help": "La plantilla incluye las columnas obligatorias. Si falta un dato, la fila se omite y se muestra el motivo."
   },
   "table": {

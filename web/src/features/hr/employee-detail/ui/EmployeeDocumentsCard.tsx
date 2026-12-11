@@ -44,7 +44,7 @@ export default function EmployeeDocumentsCard({
       <BentoKpiGrid
         items={[
           { id: "types", label: tt("detail.documentsTitle"), value: `${uploadedCount}/${requiredCount}`, caption: `${percent}% completo`, icon: <LuFiles size={14} />, tone: percent === 100 ? "success" : "info" },
-          { id: "pending", label: tt("detail.pending"), value: pendingCount, caption: pendingCount === 0 ? "Todo en orden" : "documentos por subir", icon: <LuHourglass size={14} />, tone: pendingCount === 0 ? "success" : "warning" },
+          { id: "pending", label: tt("detail.pending"), value: pendingCount, caption: pendingCount === 0 ? "Todo en orden" : "documentos por cargar", icon: <LuHourglass size={14} />, tone: pendingCount === 0 ? "success" : "warning" },
           { id: "files", label: tt("detail.filesLabel"), value: documents.length, caption: "archivos cargados", icon: <LuFileText size={14} />, tone: "neutral" },
         ]}
       />

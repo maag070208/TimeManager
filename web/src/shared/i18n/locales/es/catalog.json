@@ -126,7 +126,8 @@
       "people": "Personas",
       "position": "Puesto",
       "salary": "Salario diario",
-      "actions": "Acciones"
+      "actions": "Acciones",
+      "sbc": "SBC diario"
     },
     "values": {
       "paid": "Con goce",

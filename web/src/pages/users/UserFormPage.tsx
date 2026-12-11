@@ -223,7 +223,7 @@ function UserFormScreen({ onAnother }: { onAnother: () => void }) {
                     ? "El rol define a qué pantallas entra la persona; los permisos finos se ajustan en Roles."
                     : section.label === tt("form.sectionOrganization")
                       ? "Departamento y subárea se usan para filtros, reportes y aprobaciones."
-                      : "La documentación es opcional; también puedes subirla después desde el expediente."
+                      : "La documentación es opcional; también puedes cargarla después desde el expediente."
               }
               complete={section.complete}
             >

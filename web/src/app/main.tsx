@@ -1,4 +1,4 @@
-import { ITThemePalette, ITThemeProvider } from "@axzydev/axzy_ui_system";
+import { ITI18nProvider, ITThemePalette, ITThemeProvider } from "@axzydev/axzy_ui_system";
 import "@shared/i18n/config";
 import { store } from "@app/store";
 import ToastProvider from "@app/toast/ToastProvider";
@@ -44,17 +44,24 @@ const customTheme: ITThemePalette = {
   },
 };
 
+/** Textos del UI system que la app corrige mientras no llegan en una versión publicada. */
+const uiSystemMessages = {
+  es: { "dropfile.upload": "Cargar archivo", "dropfile.status.uploading": "Cargando...", "dropfile.status.uploaded": "Cargado" },
+};
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <Provider store={store}>
       <ITThemeProvider theme={customTheme} showFab={false} density={0.80} appearance="bento">
-        <ToastProvider>
-          <ErrorBoundary>
-            <TenantHashRouter>
-              <App />
-            </TenantHashRouter>
-          </ErrorBoundary>
-        </ToastProvider>
+        <ITI18nProvider messages={uiSystemMessages}>
+          <ToastProvider>
+            <ErrorBoundary>
+              <TenantHashRouter>
+                <App />
+              </TenantHashRouter>
+            </ErrorBoundary>
+          </ToastProvider>
+        </ITI18nProvider>
       </ITThemeProvider>
     </Provider>
   </React.StrictMode>

@@ -123,7 +123,7 @@
     "rolesTitle": "Roles y multi-rol",
     "rolesBody": "Un rol agrupa permisos de un puesto. Una persona tiene un rol principal y puede tener roles adicionales: recibe la suma de todos (gana el alcance mayor). Ej.: RH + Inventario = lo de ambos.",
     "exceptionsTitle": "Excepciones por persona",
-    "exceptionsBody": "Para una sola persona, una excepción reemplaza lo que dicen sus roles en un permiso (lo sube, lo baja o lo quita), con motivo y vencimiento. Se administran en la ficha del usuario.",
+    "exceptionsBody": "Para una sola persona, una excepción reemplaza lo que dicen sus roles en un permiso (lo amplía, lo reduce o lo quita), con motivo y vencimiento. Se administran en la ficha del usuario.",
     "tips": {
       "leastPrivilege": "Menor privilegio: empieza con \"Solo lectura\" y concede solo lo que el puesto necesita.",
       "duplicate": "Para un puesto parecido a otro, usa Duplicar y ajusta; no edites un rol base para un caso particular.",
@@ -333,7 +333,7 @@
     "legend": {
       "yes": "Sí"
     },
-    "hint": "Clic en una celda para conceder, subir el alcance o quitar.",
+    "hint": "Clic en una celda para conceder, ampliar el alcance o quitar.",
     "openRole": "Abrir el rol",
     "toggleRole": "Mostrar u ocultar este rol"
   },
