@@ -43,7 +43,13 @@
     "remoteOffTitle": "Remote punch off",
     "remoteOffHint": "Your company turned off remote punches. Ask HR to enable it if you need to punch from here.",
     "appOnlyTitle": "You punch in the app",
-    "appOnlyHint": "Your company records punches from the mobile app. Here you can see your punches and report anything that's off."
+    "appOnlyHint": "Your company records punches from the mobile app. Here you can see your punches and report anything that's off.",
+    "entryStatus": {
+      "late": "Late · {{minutes}} min",
+      "onTime": "On time",
+      "noSchedule": "No schedule assigned",
+      "restDay": "Today is your day off"
+    }
   },
   "punches": {
     "title": "My records",

@@ -143,6 +143,8 @@ Los roles viven en BD (tabla `roles`) y la UI se gobierna por permisos (`useCan`
   viene elegido; el asistente conserva el último elegido entre altas. Sin horario se avisa en ámbar que no
   se marcarán retardos, faltas ni horas extra.
 
+- Mi jornada: la tarjeta de Entrada muestra el retardo del día (`nomApi.myToday`, misma regla que Asistencias), «A tiempo», «Sin horario asignado» o «Hoy es tu descanso».
+
 ### 4. Personal (cuentas + expedientes)
 - Rutas: `/employees`, `/employees/:id`, `/employees/:id/account`,
   `/employees/:id/edit`, `/employees/records`, `/employees/catalogs/documents`,

@@ -21,6 +21,7 @@ export const createNomRouter = (controller: NomController): Router => {
 
   // Autoservicio del trabajador (solo sesión).
   router.get("/me/punches", asyncHandler(controller.myPunches));
+  router.get("/me/today", asyncHandler(controller.myToday));
   router.post("/me/punch", asyncHandler(controller.remotePunch));
   router.get("/me/discrepancies", asyncHandler(controller.myDiscrepancies));
   router.post("/me/discrepancies", asyncHandler(controller.reportDiscrepancy));

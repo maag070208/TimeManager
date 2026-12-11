@@ -16,6 +16,7 @@ import type {
   MyDistributionAgreement,
   WorkRecordAcknowledgment,
   MyPunch,
+  MyToday,
   OutOfHoursChannel,
   OutOfHoursContact,
   PunchType,
@@ -172,6 +173,7 @@ export const nomApi = {
   privacyTemplate: () => api.get<{ template: string }>(`${base}/privacy/template`),
   teleworkPolicyTemplate: () => api.get<{ template: string }>(`${base}/telework/policy/template`),
 
+  myToday: () => api.get<MyToday>(`${base}/me/today`),
   myDiscrepancies: () => api.get<PunchAdjustment[]>(`${base}/me/discrepancies`),
 
   adjustments: (status?: "PENDING" | "APPROVED" | "REJECTED") =>

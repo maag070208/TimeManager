@@ -99,6 +99,18 @@ export default function MyWorkdayPage() {
     const row = [...remoteToday].reverse().find((punch) => punch.type === type);
     return row ? timeOf(row.occurredAt, timezone) : null;
   };
+  const day = fx.dayStatus;
+  const entryStatus = !day
+    ? null
+    : !day.schedule
+      ? { caption: tr("punch.entryStatus.noSchedule"), tone: "warning" as const }
+      : day.restDay
+        ? { caption: tr("punch.entryStatus.restDay"), tone: "neutral" as const }
+        : !day.entryAt
+          ? null
+          : day.lateMinutes > 0
+            ? { caption: tr("punch.entryStatus.late", { minutes: day.lateMinutes }), tone: "warning" as const }
+            : { caption: tr("punch.entryStatus.onTime"), tone: "success" as const };
   const statusLabel: Record<string, string> = {
     none: todayPunches.length > 0 && hasClock ? tr("punch.status.clockOnly") : tr("punch.status.none"),
     ENTRY: tr("punch.status.working"),
@@ -169,6 +181,7 @@ export default function MyWorkdayPage() {
               clock={timeOf(now.toISOString(), timezone)}
               status={{ label: statusLabel[lastType ?? "none"], tone: statusTone }}
               labels={PUNCH_LABEL}
+              entryStatus={entryStatus}
               steps={(["ENTRY", "LUNCH_START", "LUNCH_END", "EXIT"] as const)
                 .filter((type) => lunchEnabled || (type !== "LUNCH_START" && type !== "LUNCH_END"))
                 .map((type) => ({ type, time: timeByType(type) }))}

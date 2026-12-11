@@ -43,7 +43,13 @@
     "remoteOffTitle": "Checada remota apagada",
     "remoteOffHint": "Tu empresa tiene apagada la checada remota. Pide a RH que la active si necesitas marcar desde aquí.",
     "appOnlyTitle": "Checas desde la app",
-    "appOnlyHint": "Tu empresa registra la checada desde la app móvil. Aquí ves tus marcajes y puedes reportar si algo no coincide."
+    "appOnlyHint": "Tu empresa registra la checada desde la app móvil. Aquí ves tus marcajes y puedes reportar si algo no coincide.",
+    "entryStatus": {
+      "late": "Retardo · {{minutes}} min",
+      "onTime": "A tiempo",
+      "noSchedule": "Sin horario asignado",
+      "restDay": "Hoy es tu descanso"
+    }
   },
   "punches": {
     "title": "Mis marcajes",

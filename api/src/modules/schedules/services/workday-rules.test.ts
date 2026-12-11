@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeWorkday, type WorkdaySchedule } from "./workday-rules";
+import { computeWorkday, lateMinutesOf, type WorkdaySchedule } from "./workday-rules";
 import { scheduleOn, type LoadedAssignment } from "./schedule-assignments";
 
 /** Jueves 2026-11-05, horario 08:00–17:00 con 10 min de tolerancia de entrada. */
@@ -216,4 +216,12 @@ test("la comida del día se descuenta en vez de la del horario", async () => {
   assert.equal(legality.weeklyMinutes, 8 * 60 + 8 * 60 + 9 * 60, "cada día descuenta su propia comida");
   assert.deepEqual(legality.warnings.filter((w) => !w.endsWith(":3")), [], "los días con su comida no tienen avisos");
   assert.ok(legality.warnings.includes("DESCANSO_NO_DECLARADO:3"), "el día sin comida avisa que no declara descanso");
+});
+
+test("lateMinutesOf: 11 min tarde cuenta, dentro de la tolerancia no, y sin horario tampoco", () => {
+  const tz = "America/Mexico_City";
+  assert.equal(lateMinutesOf(schedule, "2026-11-05", tz, new Date("2026-11-05T14:11:00.000Z")), 11, "08:11 contra 08:00 con 10 de tolerancia");
+  assert.equal(lateMinutesOf(schedule, "2026-11-05", tz, new Date("2026-11-05T14:10:00.000Z")), 0, "08:10 aún entra en la tolerancia");
+  assert.equal(lateMinutesOf(null, "2026-11-05", tz, new Date("2026-11-05T16:00:00.000Z")), 0);
+  assert.equal(lateMinutesOf(schedule, "2026-11-06", tz, new Date("2026-11-06T16:00:00.000Z")), 0, "viernes sin turno en este horario");
 });

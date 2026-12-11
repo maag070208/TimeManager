@@ -40,6 +40,8 @@ export interface PunchCardProps {
   labels: Record<PunchType, string>;
   /** Pasos del día en orden, con la hora en que se registró cada uno. */
   steps: Array<{ type: PunchType; time: string | null }>;
+  /** Cómo cayó la entrada contra el horario; `null` mientras no se sabe. */
+  entryStatus?: { caption: string; tone: "success" | "warning" | "neutral" } | null;
   /** Pasos que la secuencia permite ahora; el primero es el botón grande. */
   nextTypes: PunchType[];
   canPunch: boolean;
@@ -57,7 +59,7 @@ export interface PunchCardProps {
 
 /** Checada del día en bento: reloj, avance, botón del siguiente paso y los pasos como KPIs. */
 export const PunchCard = ({
-  className, tr, clock, status, labels, steps, nextTypes, canPunch, hasClock, appOnly, geoEnabled,
+  className, tr, clock, status, labels, steps, entryStatus, nextTypes, canPunch, hasClock, appOnly, geoEnabled,
   agreementLocked, proposal, stage, onPunch, onAcceptAndPunch,
 }: PunchCardProps) => {
   const timezone = useTenantTimezone();
@@ -174,9 +176,12 @@ export const PunchCard = ({
           id: step.type,
           label: labels[step.type],
           value: step.time ?? "—",
-          caption: step.time ? "Registrada" : step.type === primaryNext ? "Siguiente" : "Pendiente",
+          caption:
+            step.type === "ENTRY" && entryStatus
+              ? entryStatus.caption
+              : step.time ? "Registrada" : step.type === primaryNext ? "Siguiente" : "Pendiente",
           icon: step.time ? <LuCheck size={14} /> : icon(step.type, 14),
-          tone: step.time ? STEP_TONE[step.type].kpi : "neutral",
+          tone: step.type === "ENTRY" && step.time && entryStatus ? entryStatus.tone : step.time ? STEP_TONE[step.type].kpi : "neutral",
         }))}
       />
     </div>

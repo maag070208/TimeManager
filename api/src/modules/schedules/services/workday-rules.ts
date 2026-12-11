@@ -118,6 +118,18 @@ export const scheduledStartAt = (schedule: WorkdaySchedule | null, dayKey: strin
   return new Date(startOfLocalDay(dayKey, timezone).getTime() + toMinutes(day.startTime) * MS_PER_MINUTE);
 };
 
+/**
+ * Retardo de la primera entrada contra la entrada programada (primer tramo):
+ * los minutos completos de atraso si pasan la tolerancia, si no 0. Misma regla
+ * para Asistencias y para lo que ve la persona en Mi jornada.
+ */
+export const lateMinutesOf = (schedule: WorkdaySchedule | null, dayKey: string, timezone: string, firstEntryAt: Date): number => {
+  const start = scheduledStartAt(schedule, dayKey, timezone);
+  if (!schedule || !start) return 0;
+  const late = Math.round((firstEntryAt.getTime() - start.getTime()) / MS_PER_MINUTE);
+  return late > schedule.entryToleranceMin ? late : 0;
+};
+
 /** Turno programado del día ("14:00-22:00 / 16:00-20:00"); null en descanso o sin horario. */
 export const shiftOf = (schedule: WorkdaySchedule | null, dayKey: string): string | null => {
   const day = schedule?.days.find((d) => d.weekday === weekdayOf(dayKey));
@@ -211,15 +223,10 @@ export const computeWorkday = (
 
   const dayStartMs = startOfLocalDay(dayKey, timezone).getTime();
 
-  // Retardo: primera entrada contra la entrada programada (primer tramo) + tolerancia.
-  let lateMin = 0;
   const firstEntry = sessions
     .map((s) => (s.entryAt ? new Date(s.entryAt).getTime() : Infinity))
     .reduce((a, b) => Math.min(a, b), Infinity);
-  if (day.startTime && Number.isFinite(firstEntry)) {
-    const late = Math.round((firstEntry - (dayStartMs + toMinutes(day.startTime) * MS_PER_MINUTE)) / MS_PER_MINUTE);
-    if (late > schedule.entryToleranceMin) lateMin = late;
-  }
+  const lateMin = Number.isFinite(firstEntry) ? lateMinutesOf(schedule, dayKey, timezone, new Date(firstEntry)) : 0;
 
   let extraMin = 0;
   // Salida programada (último tramo) como instante local.

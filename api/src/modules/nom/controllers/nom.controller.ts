@@ -622,6 +622,10 @@ export class NomController {
     res.json(await this.adjustments.myPunches(req.user!.id, query));
   };
 
+  myToday = async (req: Request, res: Response) => {
+    res.json(await this.adjustments.myToday(req.user!.id));
+  };
+
   myDiscrepancies = async (req: Request, res: Response) => {
     res.json(await this.adjustments.myDiscrepancies(req.user!.id));
   };

@@ -154,6 +154,17 @@ export interface PunchHistory {
   audit: AuditEntryDto[];
 }
 
+/** Cómo va el día de la persona contra su horario (Mi jornada). */
+export interface MyToday {
+  date: string;
+  /** Horario vigente hoy; `null` = sin horario asignado. */
+  schedule: { name: string; shift: string | null; entryToleranceMin: number } | null;
+  restDay: boolean;
+  entryAt: string | null;
+  /** Minutos de retardo de la primera entrada (0 si llegó dentro de la tolerancia). */
+  lateMinutes: number;
+}
+
 export interface MyPunch {
   id: string;
   /**

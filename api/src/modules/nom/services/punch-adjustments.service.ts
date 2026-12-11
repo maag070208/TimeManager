@@ -1,6 +1,8 @@
 import { Prisma, type PrismaClient, type PunchAdjustmentStatus, type RemotePunchType } from "@prisma/client";
 import { openLocation } from "./punch-location";
 import { resequenceDay } from "./punch-sequence";
+import { loadScheduleAssignments, scheduleOn } from "@modules/schedules/services/schedule-assignments";
+import { lateMinutesOf, scheduledStartAt, shiftOf } from "@modules/schedules/services/workday-rules";
 import { tenantCalendar } from "@core/utils/tenant-timezone";
 import { applyApprovedAdjustments, loadApprovedAdjustments } from "@core/utils/adjusted-punches";
 import { prismaClient } from "@core/config/database";
@@ -13,6 +15,7 @@ import type {
   AdjustmentCreateInput,
   AdjustmentDto,
   MyPunch,
+  MyToday,
   PunchHistory,
   PunchSnapshot,
 } from "../models/entity/nom.entity";
@@ -497,6 +500,29 @@ export class PunchAdjustmentsService {
   }
 
   /** Marcajes propios del trabajador (reloj + eventos de acceso). */
+  /** El día de hoy de la persona contra su horario: retardo con la misma regla que Asistencias. */
+  async myToday(userId: string, now: Date = new Date()): Promise<MyToday> {
+    const { user } = await this.employeeNumbersOf(userId);
+    const timezone = await this.timezoneOf(user.tenantId);
+    const date = localDateKey(now, timezone);
+    const [punches, assignments] = await Promise.all([
+      this.myPunches(userId, { from: date, to: date }),
+      loadScheduleAssignments(this.db, [userId], localDayRange(date, timezone)),
+    ]);
+    const schedule = scheduleOn(assignments, userId, date);
+    const entry = punches
+      .filter((punch) => punch.type === "ENTRY" || punch.type === null)
+      .map((punch) => punch.occurredAt)
+      .sort()[0] ?? null;
+    return {
+      date,
+      schedule: schedule ? { name: schedule.name, shift: shiftOf(schedule, date), entryToleranceMin: schedule.entryToleranceMin } : null,
+      restDay: !!schedule && scheduledStartAt(schedule, date, timezone) === null,
+      entryAt: entry,
+      lateMinutes: entry ? lateMinutesOf(schedule, date, timezone, new Date(entry)) : 0,
+    };
+  }
+
   async myPunches(
     userId: string,
     params: { from?: string; to?: string; limit?: number }

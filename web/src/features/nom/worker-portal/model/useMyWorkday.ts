@@ -3,6 +3,7 @@ import {
   nomApi,
   type MeTelework,
   type MyPunch,
+  type MyToday,
   type PunchAdjustment,
   type PunchType,
   type TeleworkChecklistKind,
@@ -46,6 +47,7 @@ export const useMyWorkday = () => {
   const [punches, setPunches] = useState<MyPunch[]>([]);
   const [telework, setTelework] = useState<MeTelework | null>(null);
   const [corrections, setCorrections] = useState<PunchAdjustment[]>([]);
+  const [dayStatus, setDayStatus] = useState<MyToday | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const done = usePortalToast();
@@ -61,12 +63,14 @@ export const useMyWorkday = () => {
       setError(null);
     }
     try {
-      const [rows, state, mine] = await Promise.all([
+      const [rows, state, mine, day] = await Promise.all([
         nomApi.myPunches({ from, to, limit: 200 }),
         nomApi.myTelework(),
         nomApi.myDiscrepancies(),
+        nomApi.myToday().catch(() => null),
       ]);
       setPunches(rows);
+      setDayStatus(day);
       setTelework(state);
       setCorrections(mine);
     } catch (err) {
@@ -168,6 +172,7 @@ export const useMyWorkday = () => {
     run(() => nomApi.submitTeleworkChecklist({ kind, answers })).then((ok) => (ok && done("checklist"), ok));
 
   return {
+    dayStatus,
     from,
     to,
     setFrom,

@@ -14,6 +14,15 @@ export const isRemotePunchSource = (source: PunchSource): boolean =>
 export type PunchType = "ENTRY" | "EXIT" | "LUNCH_START" | "LUNCH_END";
 export type RemoteWorkMode = "PRESENCIAL" | "HIBRIDO" | "REMOTO" | "CAMPO";
 
+/** Cómo va el día de la persona contra su horario (`GET /nom/me/today`). */
+export interface MyToday {
+  date: string;
+  schedule: { name: string; shift: string | null; entryToleranceMin: number } | null;
+  restDay: boolean;
+  entryAt: string | null;
+  lateMinutes: number;
+}
+
 export interface MyPunch {
   id: string;
   source: PunchSource;
