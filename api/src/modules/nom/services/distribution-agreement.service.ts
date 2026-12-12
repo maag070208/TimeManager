@@ -51,6 +51,7 @@ export class DistributionAgreementService {
         effectiveFrom: true,
         effectiveTo: true,
         evidenceText: true,
+        mealCountsAsWorked: true,
         acceptedAt: true,
       },
     });
@@ -67,9 +68,12 @@ export class DistributionAgreementService {
       effectiveFrom: string;
       effectiveTo?: string | null;
       evidenceText: string;
+      mealCountsAsWorked?: boolean;
     }
   ) {
     if (!input.userId && !input.scheduleId) throw new HttpError(400, "AGREEMENT_TARGET_REQUIRED");
+    // La comida trabajada (art. 64) es de una persona: no va en un convenio de horario.
+    if (input.mealCountsAsWorked && !input.userId) throw new HttpError(400, "AGREEMENT_MEAL_NEEDS_PERSON");
     // D-1: el convenio colectivo se firma con la representación sindical.
     const settings = await this.db.nomSettings.findUnique({ where: { tenantId } });
     if (
@@ -103,8 +107,9 @@ export class DistributionAgreementService {
         effectiveFrom: from,
         effectiveTo: to,
         evidenceText: input.evidenceText.trim(),
+        mealCountsAsWorked: input.mealCountsAsWorked ?? false,
         acceptedHash: hashOf(
-          `${input.evidenceText.trim()}|${input.effectiveFrom}|${input.effectiveTo ?? ""}|${input.userId ?? input.scheduleId}`
+          `${input.evidenceText.trim()}|${input.effectiveFrom}|${input.effectiveTo ?? ""}|${input.userId ?? input.scheduleId}${input.mealCountsAsWorked ? "|COMIDA_TRABAJADA" : ""}`
         ),
         createdById: actor.id,
       },
@@ -116,7 +121,7 @@ export class DistributionAgreementService {
       entityId: created.id,
       userId: actor.id,
       userName: actor.name ?? undefined,
-      newState: { userId: created.userId, scheduleId: created.scheduleId, kind: created.kind, party: created.party },
+      newState: { userId: created.userId, scheduleId: created.scheduleId, kind: created.kind, party: created.party, mealCountsAsWorked: created.mealCountsAsWorked },
     });
     return created;
   }

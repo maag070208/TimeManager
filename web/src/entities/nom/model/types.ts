@@ -107,6 +107,8 @@ export interface MeTelework {
   canPunchWeb: boolean;
   /** ¿Esta persona puede checar desde la app? */
   canPunchApp: boolean;
+  /** Solo checa desde su teléfono registrado; la web no checa. */
+  deviceRequired?: boolean;
   /** ¿Puede checar por algún canal remoto? (compatibilidad). */
   canPunchRemote: boolean;
   remoteGeolocationEnabled: boolean;
@@ -230,6 +232,8 @@ export interface DistributionAgreement {
   effectiveFrom: string;
   effectiveTo: string | null;
   evidenceText: string;
+  /** Art. 64 LFT: no puede salir a comer, su comida cuenta como trabajada. */
+  mealCountsAsWorked?: boolean;
   acceptedAt: string | null;
   createdById: string | null;
   user?: { name: string; employeeNumber: string | null } | null;
@@ -238,7 +242,7 @@ export interface DistributionAgreement {
 
 export type MyDistributionAgreement = Pick<
   DistributionAgreement,
-  "id" | "kind" | "party" | "effectiveFrom" | "effectiveTo" | "evidenceText" | "acceptedAt"
+  "id" | "kind" | "party" | "effectiveFrom" | "effectiveTo" | "evidenceText" | "mealCountsAsWorked" | "acceptedAt"
 >;
 
 export interface RecordAgreementAdmin extends RecordAgreement {
@@ -297,4 +301,22 @@ export interface PrivacyConsentSummary {
   accepted: number;
   pending: number;
   people: Array<{ userId: string; name: string; employeeNumber: string | null; acceptedAt: string | null }>;
+}
+
+/** Teléfono registrado de una persona para checar desde la app. */
+export interface UserDevice {
+  id: string;
+  status: "ACTIVE" | "PENDING" | "REVOKED";
+  platform: "ANDROID" | "IOS" | string;
+  model: string | null;
+  biometric: boolean;
+  createdAt: string;
+  decidedAt: string | null;
+  lastUsedAt: string | null;
+}
+
+export interface UserDevices {
+  /** Solo checa desde su teléfono activo, con huella o Face ID. */
+  required: boolean;
+  devices: UserDevice[];
 }

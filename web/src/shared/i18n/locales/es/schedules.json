@@ -183,6 +183,9 @@
     "mealTo": "Comida a",
     "mealShort": "Comida",
     "noMeal": "Sin comida",
+    "companyMeal": "Tu empresa no checa la comida: todos los horarios descuentan {{min}} min de comida fija. Se cambia en Configuración general.",
+    "companyNoMeal": "Tu empresa no checa la comida ni descuenta tiempo de comida. Si la jornada pasa de 6 horas, la ley pide al menos media hora de descanso: ponla en Configuración general.",
+    "companyMealShort": "Comida fija de la empresa (min)",
     "mealIncomplete": "La comida necesita hora de inicio y de fin.",
     "needsRest": "Marca al menos un día de descanso: sin él no se puede guardar.",
     "over12": "El {{day}} pasa de 12 horas de trabajo: no se puede guardar."

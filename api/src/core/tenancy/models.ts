@@ -54,6 +54,7 @@ export const TENANT_MODELS: ReadonlySet<string> = new Set([
   "WorkdayLimitAlert",
   // F2-07/F2-08: marcaje remoto y NOM-037 teletrabajo.
   "RemotePunch",
+  "UserDevice",
   "TeleworkRegistration",
   "TeleworkChecklist",
   "TeleworkEquipmentDelivery",

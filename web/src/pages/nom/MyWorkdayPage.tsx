@@ -189,6 +189,7 @@ export default function MyWorkdayPage() {
               canPunch={canPunch}
               hasClock={hasClock}
               appOnly={appOnly}
+              deviceRequired={telework?.deviceRequired === true}
               geoEnabled={geoEnabled}
               agreementLocked={agreementLocked}
               proposal={wc.proposal}

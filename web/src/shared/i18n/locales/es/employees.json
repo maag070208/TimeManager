@@ -37,7 +37,8 @@
       "activity": "Actividad",
       "documents": "Documentos",
       "clock": "Reloj checador",
-      "info": "Datos del empleado"
+      "info": "Datos del empleado",
+      "device": "Teléfono"
     },
     "activity": {
       "loading": "Cargando actividad…",
@@ -457,5 +458,30 @@
     "code": "Código:",
     "copy": "Copiar",
     "copied": "Copiado"
+  },
+  "device": {
+    "require": "Exigir teléfono registrado para checar",
+    "requireHint": "La persona solo checa desde la app en su teléfono registrado, con huella o Face ID. La checada web queda bloqueada. Un teléfono no puede estar registrado a dos personas.",
+    "noActive": "Todavía no tiene teléfono registrado: no podrá checar hasta que entre a la app desde su teléfono.",
+    "pendingHint": "Pidió registrar un teléfono nuevo (cambió de teléfono o de huella). Apruébalo solo si confirmaste con la persona; el anterior se da de baja.",
+    "empty": "Aún no entra a la app desde ningún teléfono.",
+    "biometric": "Huella o Face ID",
+    "registered": "Registrado {{date}}",
+    "lastUsed": "última checada {{date}}",
+    "approve": "Aprobar",
+    "revoke": "Dar de baja",
+    "status": {
+      "ACTIVE": "Activo",
+      "PENDING": "Por aprobar",
+      "REVOKED": "Dado de baja"
+    },
+    "platform": {
+      "ANDROID": "Android",
+      "IOS": "iPhone"
+    },
+    "errors": {
+      "load": "No se pudieron cargar los teléfonos.",
+      "save": "No se pudo guardar el cambio."
+    }
   }
 }

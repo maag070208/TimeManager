@@ -166,4 +166,35 @@ describe("F2 horarios legales y transición 2027", () => {
     assert.equal(row?.legalWeeklyMinutes, 44 * 60);
     assert.ok(row?.violations.includes("SEMANA_MAYOR_LEGAL"));
   });
+  test("sin checada de comida, todos los horarios descuentan la comida fija de la empresa", async () => {
+    const tenant = await createTenant();
+    const admin = await clientSession("CLIENT_ADMIN", { tenant });
+    const created = await api("POST", "/schedules", {
+      token: admin.token,
+      body: { name: "Con comida", mealBreakMin: 60, days: [{ ...day(1), mealStartTime: "13:00", mealEndTime: "14:00" }, { weekday: 7, restDay: true }] },
+    });
+    expectStatus(created, 201, "horario con comida mientras se checa la comida");
+
+    expectStatus(await api("PUT", "/nom/config", { token: admin.token, body: { lunchPunchEnabled: false, defaultMealBreakMin: 30 } }), 200, "apaga la checada de comida");
+    const list = await api("GET", "/schedules", { token: admin.token });
+    const existing = (list.body as Array<{ id: string; mealBreakMin: number; days: Array<{ mealStartTime: string | null }> }>).find((row) => row.id === created.body?.id);
+    assert.equal(existing?.mealBreakMin, 30, "el horario existente toma la comida de la empresa");
+    assert.ok(existing?.days.every((row) => row.mealStartTime === null), "sin horas de comida por día");
+
+    const fresh = await api("POST", "/schedules", {
+      token: admin.token,
+      body: { name: "Nuevo sin comida", mealBreakMin: 90, days: [{ ...day(1), mealStartTime: "12:00", mealEndTime: "13:00" }, { weekday: 7, restDay: true }] },
+    });
+    expectStatus(fresh, 201, "alta con la empresa sin checada de comida");
+    assert.equal(fresh.body?.mealBreakMin, 30, "manda la comida de la empresa, no la que llega");
+    assert.equal((fresh.body?.days as Array<{ weekday: number; mealStartTime: string | null }>).find((row) => row.weekday === 1)?.mealStartTime, null);
+
+    const edited = await api("PATCH", `/schedules/${created.body?.id}`, { token: admin.token, body: { mealBreakMin: 0 } });
+    expectStatus(edited, 200, "edición del horario");
+    assert.equal(edited.body?.mealBreakMin, 30, "la edición tampoco cambia la comida de la empresa");
+
+    expectStatus(await api("PUT", "/nom/config", { token: admin.token, body: { defaultMealBreakMin: 0 } }), 200, "comida de la empresa en 0 (art. 64)");
+    const after0 = await api("GET", "/schedules", { token: admin.token });
+    assert.ok((after0.body as Array<{ mealBreakMin: number }>).every((row) => row.mealBreakMin === 0), "todos los horarios cuentan la comida como trabajada");
+  });
 });

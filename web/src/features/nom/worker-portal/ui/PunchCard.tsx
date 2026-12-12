@@ -47,6 +47,7 @@ export interface PunchCardProps {
   canPunch: boolean;
   hasClock: boolean;
   appOnly: boolean;
+  deviceRequired: boolean;
   geoEnabled: boolean;
   /** Falta aceptar el acuerdo de método: el botón acepta y checa en un clic. */
   agreementLocked: boolean;
@@ -59,7 +60,7 @@ export interface PunchCardProps {
 
 /** Checada del día en bento: reloj, avance, botón del siguiente paso y los pasos como KPIs. */
 export const PunchCard = ({
-  className, tr, clock, status, labels, steps, entryStatus, nextTypes, canPunch, hasClock, appOnly, geoEnabled,
+  className, tr, clock, status, labels, steps, entryStatus, nextTypes, canPunch, hasClock, appOnly, deviceRequired, geoEnabled,
   agreementLocked, proposal, stage, onPunch, onAcceptAndPunch,
 }: PunchCardProps) => {
   const timezone = useTenantTimezone();
@@ -95,8 +96,8 @@ export const PunchCard = ({
               <Notice
                 icon={<LuClock size={18} />}
                 chip="bg-slate-100 text-slate-600"
-                title={tr(hasClock ? "punch.clockOnlyTitle" : appOnly ? "punch.appOnlyTitle" : "punch.remoteOffTitle")}
-                hint={tr(hasClock ? "punch.clockOnlyHint" : appOnly ? "punch.appOnlyHint" : "punch.remoteOffHint")}
+                title={tr(deviceRequired ? "punch.deviceOnlyTitle" : hasClock ? "punch.clockOnlyTitle" : appOnly ? "punch.appOnlyTitle" : "punch.remoteOffTitle")}
+                hint={tr(deviceRequired ? "punch.deviceOnlyHint" : hasClock ? "punch.clockOnlyHint" : appOnly ? "punch.appOnlyHint" : "punch.remoteOffHint")}
               />
             ) : agreementLocked ? (
               <div className="flex flex-col gap-3 rounded-2xl bg-amber-50/80 p-4">

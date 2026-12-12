@@ -174,4 +174,59 @@ describe("convenio art. 58 y jornada diaria", () => {
     assert.equal(rowWith!.totals.scheduledMin, 540, "con convenio se reconoce la jornada de 9 h");
     assert.equal(rowWith!.totals.extraMin, 0, "sin exceso sobre lo convenido");
   });
+  test("convenio con comida trabajada (art. 64): la comida del horario se vuelve jornada", async () => {
+    const tenant = await createTenant();
+    const admin = await clientSession("CLIENT_ADMIN", { tenant });
+    const worker = await createUser({ tenantId: tenant.id, role: "CLIENT_STAFF", employeeNumber: `MEAL-${Date.now()}` });
+    const schedule = await api("POST", "/schedules", {
+      token: admin.token,
+      body: { name: "Oficina con comida", mealBreakMin: 60, minOvertimeMin: 60, days: [1, 2, 3, 4, 5].map((weekday) => day(weekday, "09:00", "18:00")) },
+    });
+    expectStatus(schedule, 201, "horario con 1 h de comida");
+    expectStatus(
+      await api("POST", "/schedules/assignments", { token: admin.token, body: { scheduleId: schedule.body?.id, userIds: [worker.id], from: today } }),
+      201,
+      "asignación"
+    );
+    const client = await getDb();
+    const employeeNumber = `MEAL-${Date.now()}`;
+    await client.timeClockEmployee.create({ data: { tenantId: tenant.id, employeeNumber, userId: worker.id } });
+    await client.timeClockPunch.createMany({
+      data: [9, 18].map((hour, index) => ({
+        tenantId: tenant.id,
+        clockSerial: "MEAL-CLOCK",
+        serialNo: index + 1,
+        employeeNumber,
+        name: "Sin salida a comer",
+        method: "FACE",
+        minor: 75,
+        occurredAt: new Date(`${today}T${String(hour).padStart(2, "0")}:00:00-06:00`),
+      })),
+    });
+    const scheduledOf = async () => {
+      const report = await api("POST", "/schedules/weekly-attendance", { token: admin.token, body: { date: today, refresh: true } });
+      expectStatus(report, 200, "reporte semanal");
+      return (report.body?.rows as Array<{ userId: string; totals: { scheduledMin: number } }>).find((row) => row.userId === worker.id)!.totals.scheduledMin;
+    };
+    assert.equal(await scheduledOf(), 480, "sin convenio se descuenta la hora de comida");
+
+    const onSchedule = await api("POST", "/nom/distribution-agreements", {
+      token: admin.token,
+      body: { scheduleId: schedule.body?.id, kind: "INDIVIDUAL", effectiveFrom: today, mealCountsAsWorked: true, evidenceText: "Toda la oficina come en su lugar de trabajo." },
+    });
+    expectError(onSchedule, 400, "AGREEMENT_MEAL_NEEDS_PERSON", "la comida trabajada es de una persona");
+
+    const agreement = await api("POST", "/nom/distribution-agreements", {
+      token: admin.token,
+      body: { userId: worker.id, kind: "INDIVIDUAL", effectiveFrom: today, mealCountsAsWorked: true, evidenceText: "Atiende el mostrador a la hora de comida y no puede salir." },
+    });
+    expectStatus(agreement, 201, "convenio con comida trabajada");
+    assert.equal(await scheduledOf(), 480, "sin aceptar todavía no cuenta");
+
+    const workerSession = await login({ username: worker.username, tenant: tenant.slug });
+    const mine = await api("GET", "/nom/me/distribution-agreements", { token: workerSession.token });
+    assert.equal((mine.body as Array<{ id: string; mealCountsAsWorked: boolean }>).find((row) => row.id === agreement.body?.id)?.mealCountsAsWorked, true, "la persona ve la marca antes de aceptar");
+    expectStatus(await api("POST", `/nom/me/distribution-agreements/${agreement.body?.id}/accept`, { token: workerSession.token }), 200, "aceptación");
+    assert.equal(await scheduledOf(), 540, "aceptado, la comida cuenta como jornada");
+  });
 });

@@ -52,7 +52,7 @@ export default function WorkdayAgreementsPage() {
   const [agreements, setAgreements] = useState<DistributionAgreement[]>([]);
   const [recordAgreements, setRecordAgreements] = useState<RecordAgreementAdmin[]>([]);
   const [employees, setEmployees] = useState<Array<{ id: string; name: string; employeeNumber?: string | null }>>([]);
-  const [form, setForm] = useState({ userId: "", withUnion: false, effectiveFrom: todayKey(), effectiveTo: "", evidenceText: "" });
+  const [form, setForm] = useState({ userId: "", withUnion: false, effectiveFrom: todayKey(), effectiveTo: "", evidenceText: "", mealCountsAsWorked: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -98,6 +98,7 @@ export default function WorkdayAgreementsPage() {
         effectiveFrom: form.effectiveFrom,
         effectiveTo: form.effectiveTo || null,
         evidenceText: form.evidenceText,
+        mealCountsAsWorked: form.mealCountsAsWorked,
       });
       setToast("Listo. La persona ya puede aceptarlo desde Mi jornada.");
       await load();
@@ -134,7 +135,7 @@ export default function WorkdayAgreementsPage() {
   const sortedRecords = [...recordAgreements].sort((a, b) => Number(Boolean(a.employerAcceptedAt)) - Number(Boolean(b.employerAcceptedAt)));
   const closeForm = () => {
     setCreating(false);
-    setForm((prev) => ({ ...prev, userId: "", evidenceText: "", effectiveTo: "", withUnion: false }));
+    setForm((prev) => ({ ...prev, userId: "", evidenceText: "", effectiveTo: "", withUnion: false, mealCountsAsWorked: false }));
   };
 
   return (
@@ -282,6 +283,17 @@ export default function WorkdayAgreementsPage() {
                     </span>
                   </div>
                 </div>
+                <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5">
+                  <ITCheckbox
+                    name="agreementMealWorked"
+                    label="No puede salir a comer: su comida cuenta como trabajada"
+                    checked={form.mealCountsAsWorked}
+                    onChange={(checked) => setForm((prev) => ({ ...prev, mealCountsAsWorked: checked }))}
+                  />
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+                    Art. 64 de la Ley Federal del Trabajo: si la persona se queda en su lugar de trabajo a la hora de comer, ese tiempo se paga como jornada. No se le descuenta la comida del horario.
+                  </p>
+                </div>
                 <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <ITCheckbox
                     name="agreementUnion"
@@ -325,6 +337,11 @@ export default function WorkdayAgreementsPage() {
                     {agreement.party === "UNION" && (
                       <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-700">
                         <LuUsers size={11} /> Con sindicato
+                      </span>
+                    )}
+                    {agreement.mealCountsAsWorked && (
+                      <span className="mb-1.5 ml-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                        Comida trabajada
                       </span>
                     )}
                     <p className="line-clamp-3 text-[12.5px] leading-relaxed text-slate-600">“{agreement.evidenceText}”</p>

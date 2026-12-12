@@ -1,4 +1,5 @@
 import { tenantCalendar } from "@core/utils/tenant-timezone";
+import { loadDistributionTerms } from "./distribution-terms";
 import { currentTenantPunchChannels } from "@core/utils/tenant-punch-channels";
 import type { PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
@@ -163,15 +164,7 @@ export class WeeklyAttendanceService {
     // Las checadas web/app ya vienen DENTRO del reporte unificado (`sessions`):
     // no se vuelven a leer de `remote_punches` ni se emparejan aquí.
     const [agreements, assignments, approvals, leaves, punchChannels] = await Promise.all([
-      this.db.workdayDistributionAgreement.findMany({
-        where: {
-          userId: { in: userIds },
-          acceptedAt: { not: null },
-          effectiveFrom: { lte: range.end },
-          OR: [{ effectiveTo: null }, { effectiveTo: { gte: range.start } }],
-        },
-        select: { userId: true },
-      }),
+      loadDistributionTerms(this.db, userIds, range),
       loadScheduleAssignments(this.db, userIds, range),
       this.db.overtimeApproval.findMany({
         where: { userId: { in: userIds }, date: { gte: toUtcDate(days[0]), lte: toUtcDate(days[6]) } },
@@ -191,7 +184,6 @@ export class WeeklyAttendanceService {
     ]);
     const hasClockChannel = punchChannels.includes("CLOCK");
 
-    const agreementUsers = new Set(agreements.map((row) => row.userId).filter(Boolean) as string[]);
     const approvalByKey = new Map(approvals.map((a) => [`${a.userId}|${dateKeyOf(a.date)}`, a]));
     const onLeave = (userId: string, dayKey: string) =>
       leaves.some((l) => l.userId === userId && dateKeyOf(l.startDate) <= dayKey && dayKey <= dateKeyOf(l.endDate));
@@ -219,7 +211,8 @@ export class WeeklyAttendanceService {
           daySessions,
           schedule,
           timezone,
-          agreementUsers.has(person.id)
+          agreements.has(person.id),
+          agreements.get(person.id)?.mealCountsAsWorked ?? false
         );
         const incomplete = daySessions.some((s) => s.incident !== null && INCOMPLETE_INCIDENTS.has(s.incident));
 

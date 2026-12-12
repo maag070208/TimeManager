@@ -52,6 +52,7 @@ export const useClientSetup = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [positions, setPositions] = useState<PayrollPosition[]>([]);
   const [lunchPunch, setLunchPunch] = useState(true);
+  const [companyMeal, setCompanyMeal] = useState(0);
   const [weekStartDay, setWeekStartDay] = useState(1);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [people, setPeople] = useState<CreatedAccess[]>([]);
@@ -68,6 +69,7 @@ export const useClientSetup = () => {
         setDepartments(depts.filter((d) => d.active));
         setPositions(rows.filter((p) => p.active));
         setLunchPunch(config.lunchPunchEnabled ?? true);
+        setCompanyMeal(config.attendanceDefaults?.mealBreakMin ?? 0);
         setWeekStartDay(config.weekStartDay);
       })
       .catch((cause) => setError(errorMessage(cause, "No se pudo cargar la configuración.")))
@@ -106,6 +108,14 @@ export const useClientSetup = () => {
       setLunchPunch(enabled);
       await dispatch(meThunk()).unwrap().catch(() => undefined);
     }, "No se pudo guardar cómo checa tu personal.");
+
+  /** Sin checada de comida, todos los horarios descuentan esta comida fija (el API la aplica a cada horario). */
+  const saveCompanyMeal = (minutes: number) =>
+    run(async () => {
+      await nomApi.updateConfig({ defaultMealBreakMin: minutes });
+      setCompanyMeal(minutes);
+      setSchedules((list) => list.map((s) => ({ ...s, mealBreakMin: minutes })));
+    }, "No se pudo guardar la comida de tu empresa.");
 
   const saveWeekStartDay = (day: number) =>
     run(async () => {
@@ -163,6 +173,8 @@ export const useClientSetup = () => {
     addPerson,
     positions,
     lunchPunch,
+    companyMeal,
+    saveCompanyMeal,
     weekStartDay,
     loading,
     busy,

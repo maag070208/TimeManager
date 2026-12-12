@@ -1,4 +1,5 @@
 import { forgetTenantTimezone, tenantCalendar } from "@core/utils/tenant-timezone";
+import { applyCompanyMeal, companyMealMinutes } from "@modules/schedules/services/company-meal";
 import type { PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
 import { HttpError } from "@core/middlewares/error.middleware";
@@ -311,6 +312,11 @@ export class NomSettingsService {
       create: { tenantId, ...changes },
       update: changes,
     });
+    // Sin checada de comida, todos los horarios descuentan la comida fija de la empresa.
+    if (input.lunchPunchEnabled !== undefined || input.defaultMealBreakMin !== undefined) {
+      const companyMeal = await companyMealMinutes(this.db, tenantId);
+      if (companyMeal !== null) await applyCompanyMeal(this.db, companyMeal);
+    }
 
     await this.audit?.({
       action: "NOM_SETTINGS_UPDATED",

@@ -92,6 +92,17 @@ export const mealMinutesOf = (
   mealBreakMin: number
 ): number => (day.mealStartTime && day.mealEndTime ? minutesBetween(day.mealStartTime, day.mealEndTime) : mealBreakMin);
 
+/** Minutos entre la salida de un tramo y la entrada del siguiente en el día (la comida checada). */
+const pauseMinutes = (sessions: WorkdaySession[]): number => {
+  const spans = sessions
+    .filter((s) => s.entryAt && s.exitAt)
+    .map((s) => [new Date(s.entryAt!).getTime(), new Date(s.exitAt!).getTime()] as const)
+    .sort((a, b) => a[0] - b[0]);
+  let pause = 0;
+  for (let i = 1; i < spans.length; i += 1) pause += Math.max(0, spans[i][0] - spans[i - 1][1]);
+  return Math.round(pause / MS_PER_MINUTE);
+};
+
 export interface WorkdaySchedule {
   name: string;
   entryToleranceMin: number;
@@ -174,9 +185,17 @@ export const computeWorkday = (
   sessions: WorkdaySession[],
   schedule: WorkdaySchedule | null,
   timezone: string,
-  hasDistributionAgreement = false
+  hasDistributionAgreement = false,
+  mealCountsAsWorked = false
 ): Workday => {
-  const workedMin = sessions.reduce((acc, s) => acc + s.workedMinutes, 0);
+  const punchedMin = sessions.reduce((acc, s) => acc + s.workedMinutes, 0);
+  const workday = schedule?.days.find((d) => d.weekday === weekdayOf(dayKey));
+  // Art. 64: si no puede salir a comer, la comida es trabajo. Sin checada de
+  // comida ya va dentro del tramo; si la checó, se suma la pausa hasta la comida del horario.
+  const workedMin =
+    mealCountsAsWorked && workday && !workday.restDay
+      ? punchedMin + Math.min(pauseMinutes(sessions), mealMinutesOf(workday, schedule!.mealBreakMin))
+      : punchedMin;
 
   if (!schedule) {
     // Sin horario no hay con qué comparar: NO se genera tiempo extra (el día se
@@ -194,7 +213,7 @@ export const computeWorkday = (
     };
   }
 
-  const day = schedule.days.find((d) => d.weekday === weekdayOf(dayKey));
+  const day = workday;
   if (!day || day.restDay) {
     return {
       workedMin,
@@ -212,7 +231,7 @@ export const computeWorkday = (
     0,
     minutesBetween(day.startTime, day.endTime) +
       (day.splitStartTime && day.splitEndTime ? minutesBetween(day.splitStartTime, day.splitEndTime) : 0) -
-      mealMinutesOf(day, schedule.mealBreakMin)
+      (mealCountsAsWorked ? 0 : mealMinutesOf(day, schedule.mealBreakMin))
   );
 
   // RJ-08: la jornada ordinaria diaria se topa al estándar del turno (8/7/7.5 h)

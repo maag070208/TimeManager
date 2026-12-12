@@ -183,6 +183,9 @@
     "mealTo": "Meal to",
     "mealShort": "Meal",
     "noMeal": "No meal",
+    "companyMeal": "Your company doesn't punch meals: every schedule deducts a fixed {{min}}-minute meal. Change it in General settings.",
+    "companyNoMeal": "Your company doesn't punch meals or deduct meal time. Workdays over 6 hours legally need at least a 30-minute break: set it in General settings.",
+    "companyMealShort": "Company fixed meal (min)",
     "mealIncomplete": "The meal needs a start and an end time.",
     "needsRest": "Mark at least one rest day: it can't be saved without one.",
     "over12": "{{day}} goes over 12 working hours: it can't be saved."

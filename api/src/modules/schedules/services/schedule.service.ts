@@ -1,4 +1,6 @@
 import { t, type MessageKey } from "@core/i18n";
+import { loadDistributionTerms } from "./distribution-terms";
+import { applyCompanyMeal, companyMealMinutes } from "./company-meal";
 import { tenantCalendar } from "@core/utils/tenant-timezone";
 import type { PrismaClient } from "@prisma/client";
 import { prismaClient } from "@core/config/database";
@@ -82,8 +84,10 @@ export class ScheduleService {
     return rows.map((h) => ({ ...h, assigned: h._count.assignments }));
   }
 
-  private normalizeDay(d: ScheduleCreateInput["days"][number]) {
+  /** Con comida fija de la empresa (`companyMeal` no nulo) el día no lleva horas de comida. */
+  private normalizeDay(d: ScheduleCreateInput["days"][number], companyMeal: number | null = null) {
     const restDay = d.restDay ?? false;
+    const noMeal = restDay || companyMeal !== null;
     return {
       weekday: d.weekday,
       restDay,
@@ -91,8 +95,8 @@ export class ScheduleService {
       endTime: restDay ? null : d.endTime ?? null,
       splitStartTime: restDay ? null : d.splitStartTime ?? null,
       splitEndTime: restDay ? null : d.splitEndTime ?? null,
-      mealStartTime: restDay ? null : d.mealStartTime ?? null,
-      mealEndTime: restDay ? null : d.mealEndTime ?? null,
+      mealStartTime: noMeal ? null : d.mealStartTime ?? null,
+      mealEndTime: noMeal ? null : d.mealEndTime ?? null,
     };
   }
 
@@ -108,12 +112,15 @@ export class ScheduleService {
         defaultExitToleranceMin: true,
         defaultMealBreakMin: true,
         defaultMinOvertimeMin: true,
+        lunchPunchEnabled: true,
       },
     });
-    const mealBreakMin = data.mealBreakMin ?? settings?.defaultMealBreakMin ?? 0;
+    // Sin checada de comida manda la comida fija de la empresa, no la del horario.
+    const companyMeal = settings && !settings.lunchPunchEnabled ? settings.defaultMealBreakMin ?? 0 : null;
+    const mealBreakMin = companyMeal ?? data.mealBreakMin ?? settings?.defaultMealBreakMin ?? 0;
 
     const legality = validateScheduleLegality({
-      days: data.days.map((day) => this.normalizeDay(day)),
+      days: data.days.map((day) => this.normalizeDay(day, companyMeal)),
       mealBreakMin,
     });
     if (!legality.valid) {
@@ -133,7 +140,7 @@ export class ScheduleService {
         mealBreakMin,
         minOvertimeMin: data.minOvertimeMin ?? settings?.defaultMinOvertimeMin ?? 60,
         crossesMidnight: data.crossesMidnight ?? false,
-        days: { create: data.days.map((d) => ({ ...this.normalizeDay(d), tenantId: requireTenantId() })) },
+        days: { create: data.days.map((d) => ({ ...this.normalizeDay(d, companyMeal), tenantId: requireTenantId() })) },
       },
       include: { days: { orderBy: { weekday: "asc" } } },
     });
@@ -146,9 +153,11 @@ export class ScheduleService {
     });
     if (!schedule) throw new HttpError(404, "SCHEDULE_NOT_FOUND");
 
+    const companyMeal = await companyMealMinutes(this.db, requireTenantId());
+    const mealBreakMin = companyMeal ?? data.mealBreakMin ?? schedule.mealBreakMin;
     const legality = validateScheduleLegality({
-      days: (data.days ?? schedule.days).map((day) => this.normalizeDay(day)),
-      mealBreakMin: data.mealBreakMin ?? schedule.mealBreakMin,
+      days: (data.days ?? schedule.days).map((day) => this.normalizeDay(day, companyMeal)),
+      mealBreakMin,
     });
     if (!legality.valid) {
       throw new HttpError(400, "SCHEDULE_ILLEGAL", {
@@ -167,6 +176,8 @@ export class ScheduleService {
     return tenantTransaction(this.db, async (tx) => {
       if (data.days) {
         await tx.scheduleDay.deleteMany({ where: { scheduleId: id } });
+      } else if (companyMeal !== null) {
+        await applyCompanyMeal(tx, companyMeal, id);
       }
       return tx.schedule.update({
         where: { id },
@@ -174,11 +185,11 @@ export class ScheduleService {
           name: data.name,
           entryToleranceMin: data.entryToleranceMin,
           exitToleranceMin: data.exitToleranceMin,
-          mealBreakMin: data.mealBreakMin,
+          mealBreakMin: companyMeal ?? data.mealBreakMin,
           minOvertimeMin: data.minOvertimeMin,
           crossesMidnight: data.crossesMidnight,
           active: data.active,
-          ...(data.days ? { days: { create: data.days.map((d) => ({ ...this.normalizeDay(d), tenantId: requireTenantId() })) } } : {}),
+          ...(data.days ? { days: { create: data.days.map((d) => ({ ...this.normalizeDay(d, companyMeal), tenantId: requireTenantId() })) } } : {}),
         },
         include: { days: { orderBy: { weekday: "asc" } } },
       });
@@ -525,16 +536,7 @@ export class ScheduleService {
     }
 
     const assignments = await loadScheduleAssignments(this.db, [...byPerson.keys()], range);
-    const agreements = await this.db.workdayDistributionAgreement.findMany({
-      where: {
-        userId: { in: [...byPerson.keys()] },
-        acceptedAt: { not: null },
-        effectiveFrom: { lte: range.end },
-        OR: [{ effectiveTo: null }, { effectiveTo: { gte: range.start } }],
-      },
-      select: { userId: true },
-    });
-    const agreementUsers = new Set(agreements.map((row) => row.userId).filter(Boolean) as string[]);
+    const agreements = await loadDistributionTerms(this.db, [...byPerson.keys()], range);
 
     const days: ScheduleOvertimeDay[] = [];
 
@@ -556,7 +558,8 @@ export class ScheduleService {
           daySessions,
           schedule,
           range.timezone,
-          agreementUsers.has(userId)
+          agreements.has(userId),
+          agreements.get(userId)?.mealCountsAsWorked ?? false
         );
         // Última salida del día (ISO) para mostrarla contra el turno.
         const lastExit = daySessions

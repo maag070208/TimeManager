@@ -48,6 +48,7 @@ export const DistributionAgreementCreateDto = z
     effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     evidenceText: z.string().trim().min(20).max(5000),
+    mealCountsAsWorked: z.boolean().optional(),
   })
   .strict();
 
@@ -112,8 +113,25 @@ export const RemotePunchDto = z
     longitude: z.number().min(-180).max(180).optional(),
     gpsAccuracyMeters: z.number().nonnegative().max(100000).optional(),
     note: z.string().trim().max(500).optional(),
+    // Firma del teléfono registrado (llave biométrica del chip seguro).
+    device: z
+      .object({ id: z.string().uuid(), signature: z.string().min(1).max(512) })
+      .strict()
+      .optional(),
   })
   .strict();
+
+export const DeviceRegisterDto = z
+  .object({
+    hardwareId: z.string().trim().min(8).max(128),
+    publicKey: z.string().min(80).max(512),
+    platform: z.enum(["ANDROID", "IOS"]),
+    model: z.string().trim().max(120).optional(),
+    biometric: z.boolean(),
+  })
+  .strict();
+
+export const DeviceRequirementDto = z.object({ required: z.boolean() }).strict();
 
 export const TeleworkPolicyDto = z
   .object({

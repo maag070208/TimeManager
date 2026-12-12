@@ -80,7 +80,7 @@ model Tenant {
   logoDataUrl     String?
   emailFrom       String?
   /// Módulos desactivados por la plataforma.
-  disabledModules String[] @default([])
+  disabledModules String[]       @default([])
   /// Canales de checada contratados por el cliente. Nunca está vacío: la
   /// plataforma elige el mix (puede cambiar con el tiempo).
   punchChannels   PunchChannel[] @default([WEB, APP])
@@ -211,47 +211,49 @@ enum RemotePunchSource {
 }
 
 model User {
-  id                     String                     @id @default(uuid())
+  id                      String                     @id @default(uuid())
   /// Cliente al que pertenece; `null` = usuario de plataforma (ADMIN/SUPPORT).
   /// La unicidad de username/email/employeeNumber es por cliente; la de los de
   /// plataforma la da un índice único parcial creado en la migración.
-  tenantId               String?
-  tenant                 Tenant?                    @relation(fields: [tenantId], references: [id])
-  username               String
-  email                  String?
-  password               String
+  tenantId                String?
+  tenant                  Tenant?                    @relation(fields: [tenantId], references: [id])
+  username                String
+  email                   String?
+  password                String
   /// Contraseña provisional: se obliga a cambiarla al entrar.
-  mustChangePassword     Boolean                    @default(false)
+  mustChangePassword      Boolean                    @default(false)
   /// Sube con cada reseteo/cambio de contraseña o baja: invalida los tokens emitidos antes.
-  sessionVersion         Int                        @default(0)
+  sessionVersion          Int                        @default(0)
   /// Verificación en dos pasos del equipo de plataforma (ADMIN/SUPPORT):
   /// secreto TOTP cifrado con `core/utils/crypto` y fecha de activación.
-  totpSecret             String?
-  totpEnabledAt          DateTime?
+  totpSecret              String?
+  totpEnabledAt           DateTime?
   /// Códigos de respaldo de un solo uso, hasheados con sha256 (arreglo JSON).
-  totpBackupCodes        Json?
-  name                   String
-  role                   String                     @default("EMPLOYEE")
-  roleRef                Role                       @relation(fields: [role], references: [key])
-  extraRoles             UserRole[]
-  privacyConsents        PrivacyConsent[]           @relation("PrivacyConsentUser")
-  permissionGrants       UserPermission[]           @relation("UserPermissionGrants")
-  permissionsGranted     UserPermission[]           @relation("UserPermissionGrantedBy")
-  policiesCreated        Policy[]                   @relation("PolicyCreatedBy")
-  weeklyOvertimeLedgers  WeeklyOvertimeLedger[]     @relation("WeeklyOvertimeLedgerUser")
-  recordAgreement        WorkRecordAgreement?       @relation("WorkRecordAgreementUser")
-  recordAgreementsSigned WorkRecordAgreement[]      @relation("WorkRecordAgreementEmployer")
-  payrollSettingsUpdated PayrollSettings[]          @relation("PayrollSettingsUpdater")
-  payrollPositionId      String?
-  payrollPosition        PayrollPosition?           @relation(fields: [payrollPositionId], references: [id], onDelete: SetNull)
-  recordAcknowledgments  WorkRecordAcknowledgment[] @relation("WorkRecordAcknowledgmentUser")
-  overtimeRequests       OvertimeRequest[]          @relation("OvertimeRequestUser")
-  overtimeRequestsMade   OvertimeRequest[]          @relation("OvertimeRequestRequester")
-  active                 Boolean                    @default(true)
-  jobTitle               String?
-  employeeNumber         String?
+  totpBackupCodes         Json?
+  name                    String
+  role                    String                     @default("EMPLOYEE")
+  roleRef                 Role                       @relation(fields: [role], references: [key])
+  extraRoles              UserRole[]
+  privacyConsents         PrivacyConsent[]           @relation("PrivacyConsentUser")
+  permissionGrants        UserPermission[]           @relation("UserPermissionGrants")
+  permissionsGranted      UserPermission[]           @relation("UserPermissionGrantedBy")
+  policiesCreated         Policy[]                   @relation("PolicyCreatedBy")
+  weeklyOvertimeLedgers   WeeklyOvertimeLedger[]     @relation("WeeklyOvertimeLedgerUser")
+  recordAgreement         WorkRecordAgreement?       @relation("WorkRecordAgreementUser")
+  recordAgreementsSigned  WorkRecordAgreement[]      @relation("WorkRecordAgreementEmployer")
+  payrollSettingsUpdated  PayrollSettings[]          @relation("PayrollSettingsUpdater")
+  payrollPositionId       String?
+  payrollPosition         PayrollPosition?           @relation(fields: [payrollPositionId], references: [id], onDelete: SetNull)
+  recordAcknowledgments   WorkRecordAcknowledgment[] @relation("WorkRecordAcknowledgmentUser")
+  overtimeRequests        OvertimeRequest[]          @relation("OvertimeRequestUser")
+  overtimeRequestsMade    OvertimeRequest[]          @relation("OvertimeRequestRequester")
+  active                  Boolean                    @default(true)
+  jobTitle                String?
+  employeeNumber          String?
   /// Cómo marca esta persona: checada web, reloj físico o ambos.
-  checkinMode            CheckinMode                @default(HYBRID)
+  checkinMode             CheckinMode                @default(HYBRID)
+  /// Solo checa desde su teléfono registrado, con huella o Face ID (sin checada web).
+  requireRegisteredDevice Boolean                    @default(false)
 
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
@@ -271,8 +273,8 @@ model User {
   medicalConditions String?
   allergies         String?
 
-  birthDate DateTime? @db.Date
-  hireDate  DateTime? @db.Date
+  birthDate       DateTime? @db.Date
+  hireDate        DateTime? @db.Date
   /// Fin del contrato (por tiempo determinado); nulo si es indefinido.
   contractEndDate DateTime? @db.Date
 
@@ -348,6 +350,8 @@ model User {
 
   // Marcaje remoto y NOM-037 teletrabajo (F2-07/F2-08).
   remotePunches                RemotePunch[]                  @relation("RemotePunchUser")
+  devices                      UserDevice[]                   @relation("UserDeviceUser")
+  devicesDecided               UserDevice[]                   @relation("UserDeviceDecidedBy")
   teleworkRegistrations        TeleworkRegistration[]         @relation("TeleworkRegistrationUser")
   createdTeleworkRegistrations TeleworkRegistration[]         @relation("TeleworkRegistrationCreator")
   teleworkChecklists           TeleworkChecklist[]            @relation("TeleworkChecklistUser")
@@ -1624,26 +1628,28 @@ enum DistributionAgreementParty {
 /// Convenio de distribución de jornada (art. 58 LFT): evidencia de que el
 /// horario/semana se acordó con la persona o su representación sindical.
 model WorkdayDistributionAgreement {
-  id            String                     @id @default(uuid())
-  tenantId      String                     @default(dbgenerated("current_setting('app.tenant_id'::text, true)"))
-  userId        String?
-  user          User?                      @relation("DistributionAgreementUser", fields: [userId], references: [id], onDelete: SetNull)
-  scheduleId    String?
-  kind          DistributionAgreementKind  @default(INDIVIDUAL)
-  party         DistributionAgreementParty @default(WORKER)
-  scope         String                     @default("HORARIO")
-  effectiveFrom DateTime                   @db.Date
-  effectiveTo   DateTime?                  @db.Date
-  evidenceText  String
-  acceptedHash  String
-  acceptedAt    DateTime?
-  acceptedIp    String?
-  acceptedById  String?
-  acceptedBy    User?                      @relation("DistributionAgreementAcceptor", fields: [acceptedById], references: [id], onDelete: SetNull)
-  createdById   String?
-  createdBy     User?                      @relation("DistributionAgreementCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt     DateTime                   @default(now())
-  updatedAt     DateTime                   @updatedAt
+  id                 String                     @id @default(uuid())
+  tenantId           String                     @default(dbgenerated("current_setting('app.tenant_id'::text, true)"))
+  userId             String?
+  user               User?                      @relation("DistributionAgreementUser", fields: [userId], references: [id], onDelete: SetNull)
+  scheduleId         String?
+  kind               DistributionAgreementKind  @default(INDIVIDUAL)
+  party              DistributionAgreementParty @default(WORKER)
+  scope              String                     @default("HORARIO")
+  effectiveFrom      DateTime                   @db.Date
+  effectiveTo        DateTime?                  @db.Date
+  evidenceText       String
+  /// Art. 64 LFT: la persona no puede salir a comer, su comida cuenta como trabajada.
+  mealCountsAsWorked Boolean                    @default(false)
+  acceptedHash       String
+  acceptedAt         DateTime?
+  acceptedIp         String?
+  acceptedById       String?
+  acceptedBy         User?                      @relation("DistributionAgreementAcceptor", fields: [acceptedById], references: [id], onDelete: SetNull)
+  createdById        String?
+  createdBy          User?                      @relation("DistributionAgreementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 
   @@index([tenantId, userId])
   @@index([tenantId, scheduleId])
@@ -1944,13 +1950,54 @@ model RemotePunch {
   note              String?
   /// Idempotencia del cliente: un reintento de red no duplica el marcaje.
   clientEventId     String?           @unique
+  /// Teléfono registrado que firmó la checada (nulo: web o sin teléfono registrado).
+  deviceId          String?
+  device            UserDevice?       @relation(fields: [deviceId], references: [id], onDelete: Restrict)
   adjustments       PunchAdjustment[] @relation("RemotePunchAdjustments")
   createdAt         DateTime          @default(now())
 
   @@index([tenantId])
   @@index([userId, occurredAt])
   @@index([tenantId, occurredAt])
+  @@index([deviceId])
   @@map("remote_punches")
+}
+
+enum UserDeviceStatus {
+  ACTIVE
+  PENDING
+  REVOKED
+}
+
+/// Teléfono de una persona para checar desde la app. La app crea una llave en
+/// el chip seguro del teléfono (Keystore / Secure Enclave) que solo firma con
+/// huella o Face ID; aquí vive la parte pública. `hardwareId` identifica el
+/// teléfono: no puede estar activo para dos personas del mismo cliente.
+model UserDevice {
+  id          String           @id @default(uuid())
+  tenantId    String           @default(dbgenerated("current_setting('app.tenant_id'::text, true)"))
+  userId      String
+  user        User             @relation("UserDeviceUser", fields: [userId], references: [id], onDelete: Restrict)
+  hardwareId  String
+  /// Llave pública P-256 en DER SPKI, base64.
+  publicKey   String
+  platform    String
+  model       String?
+  /// La llave exige huella o Face ID para firmar.
+  biometric   Boolean
+  status      UserDeviceStatus
+  decidedById String?
+  decidedBy   User?            @relation("UserDeviceDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  punches     RemotePunch[]
+
+  @@unique([userId, publicKey])
+  @@index([tenantId])
+  @@index([tenantId, hardwareId])
+  @@index([userId, status])
+  @@map("user_devices")
 }
 
 // ---------------------------------------------------------------------------

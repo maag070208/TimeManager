@@ -9,6 +9,7 @@ import { WorkdayAlertsService, type WorkdayCalculator } from "./services/workday
 import { RetentionService } from "./services/retention.service";
 import { StpsExportService } from "./services/stps-export.service";
 import { RemotePunchService } from "./services/remote-punch.service";
+import { DeviceBindingService } from "./services/device-binding.service";
 import { TeleworkService } from "./services/telework.service";
 import { WeeklyOvertimeService } from "./services/weekly-overtime.service";
 import { HolidayService } from "./services/holiday.service";
@@ -26,6 +27,7 @@ export { WorkdayAlertsService } from "./services/workday-alerts.service";
 export { RetentionService, retentionCutoff } from "./services/retention.service";
 export { StpsExportService } from "./services/stps-export.service";
 export { RemotePunchService } from "./services/remote-punch.service";
+export { DeviceBindingService } from "./services/device-binding.service";
 export { TeleworkService } from "./services/telework.service";
 export { WeeklyOvertimeService } from "./services/weekly-overtime.service";
 export { HolidayService, legalHolidays } from "./services/holiday.service";
@@ -60,7 +62,8 @@ export const createNomModule = (deps: NomModuleDeps) => {
     deps.audit
   );
   const retention = new RetentionService(prismaClient, settings, deps.audit);
-  const remotePunches = new RemotePunchService(prismaClient, settings, deps.audit);
+  const devices = new DeviceBindingService(prismaClient, deps.audit);
+  const remotePunches = new RemotePunchService(prismaClient, settings, devices, deps.audit);
   const telework = new TeleworkService(prismaClient, settings, deps.notifications, deps.audit);
   const holidays = new HolidayService(prismaClient, deps.audit);
   const record = new WorkRecordService(prismaClient, deps.audit);
@@ -91,7 +94,8 @@ export const createNomModule = (deps: NomModuleDeps) => {
     teleworkCompliance,
     leave,
     distribution,
-    privacy
+    privacy,
+    devices
   );
   return {
     router: createNomRouter(controller),
@@ -101,6 +105,7 @@ export const createNomModule = (deps: NomModuleDeps) => {
     retention,
     exporter,
     remotePunches,
+    devices,
     telework,
     weeklyOvertime,
     holidays,

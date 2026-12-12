@@ -29,6 +29,8 @@ import type {
   TeleworkRegistration,
   TeleworkStatus,
   MyWeeks,
+  UserDevice,
+  UserDevices,
 } from "../model/types";
 
 const base = "/nom";
@@ -59,6 +61,11 @@ export interface NomConfigDto {
 }
 
 export const nomApi = {
+  userDevices: (userId: string) => api.get<UserDevices>(`${base}/devices/users/${userId}`),
+  setDeviceRequired: (userId: string, required: boolean) =>
+    api.put<UserDevices>(`${base}/devices/users/${userId}/requirement`, { required }),
+  approveDevice: (id: string) => api.post<UserDevice>(`${base}/devices/${id}/approve`),
+  revokeDevice: (id: string) => api.post<UserDevice>(`${base}/devices/${id}/revoke`),
   getConfig: () => api.get<NomConfigDto>(`${base}/config`),
   updateConfig: (input: {
     weekStartDay?: number;
@@ -94,6 +101,7 @@ export const nomApi = {
     effectiveFrom: string;
     effectiveTo?: string | null;
     evidenceText: string;
+    mealCountsAsWorked?: boolean;
   }) => api.post<DistributionAgreement>(`${base}/distribution-agreements`, input),
   myDistributionAgreements: () => api.get<MyDistributionAgreement[]>(`${base}/me/distribution-agreements`),
   acceptDistributionAgreement: (id: string) =>

@@ -193,6 +193,24 @@ test("turno nocturno: el retardo se mide contra la entrada del turno y cruza med
   assert.equal(computeWorkday(LATE_DAY, late, nocturno, TZ).restDay, false);
 });
 
+test("convenio con comida trabajada (art. 64): la comida no se descuenta y la pausa checada cuenta", () => {
+  const tz = "America/Mexico_City";
+  const span = [{ entryAt: "2026-11-05T14:00:00.000Z", exitAt: "2026-11-05T23:00:00.000Z", workedMinutes: 9 * 60 }];
+  const normal = computeWorkday("2026-11-05", span, schedule, tz, true);
+  const worked = computeWorkday("2026-11-05", span, schedule, tz, true, true);
+  assert.equal(normal.scheduledMin, 8 * 60, "sin la marca se descuenta la comida");
+  assert.equal(worked.scheduledMin, 9 * 60, "con la marca la comida es jornada");
+  assert.equal(worked.workedMin, 9 * 60, "sin checada de comida el tramo ya la trae");
+  assert.equal(worked.missingMin, 0);
+
+  const withLunch = [
+    { entryAt: "2026-11-05T14:00:00.000Z", exitAt: "2026-11-05T18:00:00.000Z", workedMinutes: 4 * 60 },
+    { entryAt: "2026-11-05T19:30:00.000Z", exitAt: "2026-11-05T23:00:00.000Z", workedMinutes: 3 * 60 + 30 },
+  ];
+  assert.equal(computeWorkday("2026-11-05", withLunch, schedule, tz, true, true).workedMin, 8 * 60 + 30, "la pausa suma hasta la comida del horario (60), no los 90 min");
+  assert.equal(computeWorkday("2026-11-05", withLunch, schedule, tz, true).workedMin, 7 * 60 + 30, "sin la marca la pausa no cuenta");
+});
+
 test("la comida del día se descuenta en vez de la del horario", async () => {
   const { mealMinutesOf, validateScheduleLegality } = await import("./workday-rules");
   assert.equal(mealMinutesOf({}, 60), 60, "sin ventana usa los minutos del horario");

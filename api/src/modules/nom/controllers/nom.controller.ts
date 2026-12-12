@@ -16,6 +16,8 @@ import {
   OutOfHoursContactDto,
   PunchQueryDto,
   RemotePunchDto,
+  DeviceRegisterDto,
+  DeviceRequirementDto,
   TeleworkAcceptDto,
   TeleworkChecklistDto,
   TeleworkPolicyDto,
@@ -25,6 +27,7 @@ import {
 import type { NomSettingsService } from "../services/nom-settings.service";
 import type { PunchAdjustmentsService } from "../services/punch-adjustments.service";
 import type { PrivacyNoticeService } from "../services/privacy-notice.service";
+import type { DeviceBindingService } from "../services/device-binding.service";
 import type { WorkdayAlertsService } from "../services/workday-alerts.service";
 import type { RetentionService } from "../services/retention.service";
 import type { StpsExportService } from "../services/stps-export.service";
@@ -74,8 +77,33 @@ export class NomController {
     private readonly teleworkCompliance: TeleworkComplianceService,
     private readonly leave: LeaveService,
     private readonly distribution: DistributionAgreementService,
-    private readonly privacy: PrivacyNoticeService
+    private readonly privacy: PrivacyNoticeService,
+    private readonly devices: DeviceBindingService
   ) {}
+
+  // ── Teléfono registrado (checada firmada con huella o Face ID) ────────────
+
+  registerMyDevice = async (req: Request, res: Response) => {
+    const input = DeviceRegisterDto.parse(req.body);
+    res.json(await this.devices.register(req.user!.id, input, actorOf(req)));
+  };
+
+  userDevices = async (req: Request, res: Response) => {
+    res.json(await this.devices.list(req.params.userId));
+  };
+
+  setDeviceRequirement = async (req: Request, res: Response) => {
+    const { required } = DeviceRequirementDto.parse(req.body);
+    res.json(await this.devices.setRequired(req.params.userId, required, actorOf(req)));
+  };
+
+  approveDevice = async (req: Request, res: Response) => {
+    res.json(await this.devices.approve(req.params.id, actorOf(req)));
+  };
+
+  revokeDevice = async (req: Request, res: Response) => {
+    res.json(await this.devices.revoke(req.params.id, actorOf(req)));
+  };
 
   // ── Aviso de privacidad del cliente (todo el personal) ────────────────────
 

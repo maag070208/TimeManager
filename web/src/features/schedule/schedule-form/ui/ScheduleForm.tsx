@@ -13,6 +13,7 @@ import { FaRegClock, FaSave } from "react-icons/fa";
 import { LuCalendarDays, LuCopyCheck, LuPlus, LuX } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { scheduleApi, type ScheduleDayInput, type ScheduleInput } from "@entities/schedule";
+import { nomApi } from "@entities/nom";
 import { dyn } from "@shared/i18n/dyn";
 import { PanelCard } from "@shared/ui/panel-card";
 import { formatMinutesAsHhMm } from "@shared/utils/dates";
@@ -95,7 +96,22 @@ export default function ScheduleForm({ id }: { id?: string }) {
   // Días donde se abrió el segundo turno (jornada partida).
   const [splitOpen, setSplitOpen] = useState<number[]>([]);
 
-  const view = form;
+  // Sin checada de comida, la empresa descuenta una comida fija (Configuración
+  // general) y el horario no lleva horas de comida; el API aplica lo mismo.
+  const [companyMeal, setCompanyMeal] = useState<number | null>(null);
+  useEffect(() => {
+    nomApi
+      .getConfig()
+      .then((config) => setCompanyMeal(config.lunchPunchEnabled === false ? config.attendanceDefaults?.mealBreakMin ?? 0 : null))
+      .catch(() => setCompanyMeal(null));
+  }, []);
+  const withMeal = companyMeal === null;
+  const dayColumns = withMeal ? "md:grid-cols-[110px_1fr_1fr_1fr_1fr_auto]" : "md:grid-cols-[110px_1fr_1fr_auto]";
+
+  const view = useMemo<ScheduleInput>(
+    () => (withMeal ? form : { ...form, mealBreakMin: companyMeal, days: form.days.map((day) => ({ ...day, mealStartTime: null, mealEndTime: null })) }),
+    [form, withMeal, companyMeal],
+  );
   const viewSummary = useMemo(
     () => ({
       days: daysWorked(view.days),
@@ -213,7 +229,7 @@ export default function ScheduleForm({ id }: { id?: string }) {
       setError(t("nameRequired"));
       return;
     }
-    if (form.days.some((day) => !day.restDay && Boolean(day.mealStartTime) !== Boolean(day.mealEndTime))) {
+    if (view.days.some((day) => !day.restDay && Boolean(day.mealStartTime) !== Boolean(day.mealEndTime))) {
       setError(t("form.mealIncomplete"));
       return;
     }
@@ -225,8 +241,8 @@ export default function ScheduleForm({ id }: { id?: string }) {
     setSaving(true);
     setError(null);
     try {
-      if (isEdit) await scheduleApi.update(id!, form);
-      else await scheduleApi.create(form);
+      if (isEdit) await scheduleApi.update(id!, view);
+      else await scheduleApi.create(view);
       setToast(t("save"));
       setTimeout(() => goBack("/schedules"), 500);
     } catch (e) {
@@ -237,16 +253,8 @@ export default function ScheduleForm({ id }: { id?: string }) {
   };
 
   // Lo que el API rechazaría al guardar: se avisa antes, en el resumen.
-  const longDays = form.days.filter((day) => dayMinutes(day, form.mealBreakMin ?? 0) > 12 * 60).map((day) => day.weekday);
-
-  const summary = useMemo(
-    () => ({
-      days: daysWorked(form.days),
-      rest: restDays(form.days),
-      weekly: weeklyMinutes(form.days, form.mealBreakMin ?? 0),
-    }),
-    [form.days, form.mealBreakMin]
-  );
+  const longDays = view.days.filter((day) => dayMinutes(day, view.mealBreakMin ?? 0) > 12 * 60).map((day) => day.weekday);
+  const summary = viewSummary;
 
   if (loading) {
     return (
@@ -292,9 +300,14 @@ export default function ScheduleForm({ id }: { id?: string }) {
               <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
                 <ITInput name="entryToleranceMin" type="number" label={t("tolEntry")} value={String(form.entryToleranceMin)} onChange={(event) => setForm((current) => ({ ...current, entryToleranceMin: Number(event.target.value) }))} />
                 <ITInput name="exitToleranceMin" type="number" label={t("tolExit")} value={String(form.exitToleranceMin)} onChange={(event) => setForm((current) => ({ ...current, exitToleranceMin: Number(event.target.value) }))} />
-                <ITInput name="mealBreakMin" type="number" label={t("mealFallback")} value={String(form.mealBreakMin)} onChange={(event) => setForm((current) => ({ ...current, mealBreakMin: Number(event.target.value) }))} />
+                {withMeal && <ITInput name="mealBreakMin" type="number" label={t("mealFallback")} value={String(form.mealBreakMin)} onChange={(event) => setForm((current) => ({ ...current, mealBreakMin: Number(event.target.value) }))} />}
                 <ITInput name="minOvertimeMin" type="number" label={t("minExtra")} value={String(form.minOvertimeMin)} onChange={(event) => setForm((current) => ({ ...current, minOvertimeMin: Number(event.target.value) }))} />
               </div>
+              {!withMeal && (
+                <ITText muted className="block rounded-xl bg-slate-50 px-3 py-2 !text-[12px]">
+                  {companyMeal ? t("form.companyMeal", { min: companyMeal }) : t("form.companyNoMeal")}
+                </ITText>
+              )}
             </ITFlex>
           </PanelCard>
 
@@ -319,11 +332,15 @@ export default function ScheduleForm({ id }: { id?: string }) {
                   ))}
                 </div>
               </div>
-              <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+              <div className={`grid items-end gap-3 sm:grid-cols-2 ${withMeal ? "lg:grid-cols-[1fr_1fr_1fr_1fr_auto]" : "lg:grid-cols-[1fr_1fr_auto]"}`}>
                 <ITTimePicker name="baseStart" label={t("entry")} value={base.start} onChange={(event) => setBase((current) => ({ ...current, start: event.target.value }))} />
                 <ITTimePicker name="baseEnd" label={t("exit")} value={base.end} onChange={(event) => setBase((current) => ({ ...current, end: event.target.value }))} />
-                <ITTimePicker name="baseMealStart" label={t("form.mealFrom")} value={base.mealStart} onChange={(event) => setBase((current) => ({ ...current, mealStart: event.target.value }))} />
-                <ITTimePicker name="baseMealEnd" label={t("form.mealTo")} value={base.mealEnd} onChange={(event) => setBase((current) => ({ ...current, mealEnd: event.target.value }))} />
+                {withMeal && (
+                  <>
+                    <ITTimePicker name="baseMealStart" label={t("form.mealFrom")} value={base.mealStart} onChange={(event) => setBase((current) => ({ ...current, mealStart: event.target.value }))} />
+                    <ITTimePicker name="baseMealEnd" label={t("form.mealTo")} value={base.mealEnd} onChange={(event) => setBase((current) => ({ ...current, mealEnd: event.target.value }))} />
+                  </>
+                )}
                 <ITButton variant="filled" color="primary" onClick={applyBase}>
                   <span className="inline-flex items-center gap-1.5">
                     <LuCopyCheck size={14} /> {t("form.applyAll")}
@@ -333,8 +350,8 @@ export default function ScheduleForm({ id }: { id?: string }) {
               <ITText muted className="block !text-[11.5px]">{t("form.baseHint")}</ITText>
             </div>
 
-            <div className="hidden px-3 pb-1 md:grid md:grid-cols-[110px_1fr_1fr_1fr_1fr_auto] md:gap-3">
-              {["", t("entry"), t("exit"), t("form.mealFrom"), t("form.mealTo"), ""].map((label, index) => (
+            <div className={`hidden px-3 pb-1 md:grid md:gap-3 ${dayColumns}`}>
+              {(withMeal ? ["", t("entry"), t("exit"), t("form.mealFrom"), t("form.mealTo"), ""] : ["", t("entry"), t("exit"), ""]).map((label, index) => (
                 <ITText key={index} muted className="!text-[11px] font-semibold uppercase tracking-[0.06em]">{label}</ITText>
               ))}
             </div>
@@ -343,16 +360,20 @@ export default function ScheduleForm({ id }: { id?: string }) {
                 const hasSplit = splitOpen.includes(day.weekday) || Boolean(day.splitStartTime || day.splitEndTime);
                 return (
                   <div key={day.weekday} className={`rounded-xl p-3 ${day.restDay ? "bg-slate-50/40" : "bg-slate-50/70"}`}>
-                    <div className="grid items-center gap-3 md:grid-cols-[110px_1fr_1fr_1fr_1fr_auto]">
+                    <div className={`grid items-center gap-3 ${dayColumns}`}>
                       <ITText className={`!text-[12.5px] font-bold ${day.restDay ? "!text-slate-400" : "!text-slate-700"}`}>{dyn(t)(`day${day.weekday}`)}</ITText>
                       {day.restDay ? (
-                        <ITText muted className="!text-[12px] md:col-span-4">{t("rest")}</ITText>
+                        <ITText muted className={`!text-[12px] ${withMeal ? "md:col-span-4" : "md:col-span-2"}`}>{t("rest")}</ITText>
                       ) : (
                         <>
                           <ITTimePicker name={`start-${day.weekday}`} size="sm" value={day.startTime ?? ""} onChange={(event) => updateDay(day.weekday, { startTime: event.target.value })} />
                           <ITTimePicker name={`end-${day.weekday}`} size="sm" value={day.endTime ?? ""} onChange={(event) => updateDay(day.weekday, { endTime: event.target.value })} />
-                          <ITTimePicker name={`mealStart-${day.weekday}`} size="sm" placeholder={t("form.noMeal")} value={day.mealStartTime ?? ""} onChange={(event) => updateDay(day.weekday, { mealStartTime: event.target.value || null })} />
-                          <ITTimePicker name={`mealEnd-${day.weekday}`} size="sm" placeholder={t("form.noMeal")} value={day.mealEndTime ?? ""} onChange={(event) => updateDay(day.weekday, { mealEndTime: event.target.value || null })} />
+                          {withMeal && (
+                            <>
+                              <ITTimePicker name={`mealStart-${day.weekday}`} size="sm" placeholder={t("form.noMeal")} value={day.mealStartTime ?? ""} onChange={(event) => updateDay(day.weekday, { mealStartTime: event.target.value || null })} />
+                              <ITTimePicker name={`mealEnd-${day.weekday}`} size="sm" placeholder={t("form.noMeal")} value={day.mealEndTime ?? ""} onChange={(event) => updateDay(day.weekday, { mealEndTime: event.target.value || null })} />
+                            </>
+                          )}
                         </>
                       )}
                       <ITCheckbox
@@ -382,7 +403,7 @@ export default function ScheduleForm({ id }: { id?: string }) {
                         </button>
                       )
                     )}
-                    {!day.restDay && Boolean(day.mealStartTime) !== Boolean(day.mealEndTime) && (
+                    {withMeal && !day.restDay && Boolean(day.mealStartTime) !== Boolean(day.mealEndTime) && (
                       <ITText className="mt-2 block !text-[11.5px] font-semibold text-amber-700">{t("form.mealIncomplete")}</ITText>
                     )}
                     {!day.restDay && day.startTime && day.endTime && day.endTime < day.startTime && (
@@ -434,7 +455,7 @@ export default function ScheduleForm({ id }: { id?: string }) {
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-[11px] text-slate-600">
                 <li className="flex justify-between gap-2"><ITText as="span">{t("tolEntry")}</ITText><ITText as="b">{view.entryToleranceMin}</ITText></li>
                 <li className="flex justify-between gap-2"><ITText as="span">{t("tolExit")}</ITText><ITText as="b">{view.exitToleranceMin}</ITText></li>
-                <li className="flex justify-between gap-2"><ITText as="span">{t("mealFallback")}</ITText><ITText as="b">{view.mealBreakMin}</ITText></li>
+                <li className="flex justify-between gap-2"><ITText as="span">{withMeal ? t("mealFallback") : t("form.companyMealShort")}</ITText><ITText as="b">{view.mealBreakMin}</ITText></li>
                 <li className="flex justify-between gap-2"><ITText as="span">{t("minExtra")}</ITText><ITText as="b">{view.minOvertimeMin}</ITText></li>
                 {view.crossesMidnight && <li className="font-semibold text-slate-700">{t("crossesMidnight")}</li>}
               </ul>

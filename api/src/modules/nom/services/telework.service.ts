@@ -378,7 +378,7 @@ export class TeleworkService {
   async me(userId: string): Promise<MyTelework> {
     const user = await this.db.user.findUnique({
       where: { id: userId },
-      select: { tenantId: true, tenant: { select: { punchChannels: true } } },
+      select: { tenantId: true, requireRegisteredDevice: true, tenant: { select: { punchChannels: true } } },
     });
     if (!user?.tenantId) throw new HttpError(400, "TENANT_REQUIRED");
 
@@ -410,9 +410,10 @@ export class TeleworkService {
       policy: config.policy,
       remotePunchEnabled: config.remotePunchEnabled,
       punchChannels: channels,
-      canPunchWeb: remoteEnabled && channels.includes("WEB"),
+      canPunchWeb: remoteEnabled && channels.includes("WEB") && !user.requireRegisteredDevice,
       canPunchApp: remoteEnabled && channels.includes("APP"),
       canPunchRemote: remoteEnabled,
+      deviceRequired: user.requireRegisteredDevice,
       remoteGeolocationEnabled: config.remoteGeolocationEnabled,
       lunchPunchEnabled: config.lunchPunchEnabled,
       remoteAgreementRequired: config.blockRemoteWithoutAgreement,

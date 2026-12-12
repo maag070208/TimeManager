@@ -84,6 +84,7 @@ export const PendingAgreements = ({ tr, wc, hideMethod }: Props) => (
         <ITFlex direction="column" gap={2}>
           <ITText className="font-bold">{tr("agreements.scheduleTitle")}</ITText>
           <ITText className="!text-[13px]">{row.evidenceText}</ITText>
+          {row.mealCountsAsWorked && <ITText className="!text-[12.5px] font-semibold !text-amber-800">{tr("agreements.mealWorked")}</ITText>}
           <ITText muted className="!text-[12px]">
             {row.effectiveTo
               ? tr("agreements.range", { from: dayOf(row.effectiveFrom), to: dayOf(row.effectiveTo) })

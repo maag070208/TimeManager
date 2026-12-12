@@ -42,6 +42,8 @@
     "channelHintNoClock": "Punch from the web or the app: all your punches show here.",
     "remoteOffTitle": "Remote punch off",
     "remoteOffHint": "Your company turned off remote punches. Ask HR to enable it if you need to punch from here.",
+    "deviceOnlyTitle": "You punch from your phone",
+    "deviceOnlyHint": "You can only punch from the app on your registered phone, using your fingerprint or Face ID. Here you can see your punches and report anything that doesn't match.",
     "appOnlyTitle": "You punch in the app",
     "appOnlyHint": "Your company records punches from the mobile app. Here you can see your punches and report anything that's off.",
     "entryStatus": {
@@ -270,6 +272,7 @@
   "agreements": {
     "methodTitle": "Before you start: how your workday is recorded",
     "methodAccept": "Got it, I accept",
+    "mealWorked": "Your meal counts as worked time: you can't leave the workplace to eat, so it isn't deducted from your workday.",
     "scheduleTitle": "Your company proposes a workday agreement",
     "scheduleHint": "If you accept, the longer days in this agreement count as regular hours, not overtime. If you disagree, do not accept it and talk to Human Resources.",
     "scheduleAccept": "Accept agreement",

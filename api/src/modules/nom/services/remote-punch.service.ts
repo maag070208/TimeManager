@@ -12,6 +12,7 @@ import type { RemotePunchSource } from "@prisma/client";
 import { assertPunchSequence } from "./punch-sequence";
 import type { NomSettingsService } from "./nom-settings.service";
 import { hasCurrentPrivacyConsent } from "./privacy-notice.service";
+import type { DeviceBindingService } from "./device-binding.service";
 
 type Row = Prisma.RemotePunchGetPayload<Record<string, never>>;
 
@@ -36,6 +37,7 @@ export class RemotePunchService {
   constructor(
     private readonly db: PrismaClient = prismaClient,
     private readonly settings: NomSettingsService,
+    private readonly devices: DeviceBindingService,
     private readonly audit?: AuditLogger
   ) {}
 
@@ -51,6 +53,7 @@ export class RemotePunchService {
       latitude: location?.latitude ?? null,
       longitude: location?.longitude ?? null,
       note: row.note,
+      deviceVerified: row.deviceId !== null,
       createdAt: row.createdAt.toISOString(),
     };
   }
@@ -63,7 +66,7 @@ export class RemotePunchService {
   ): Promise<{ punch: RemotePunchDto; created: boolean }> {
     const user = await this.db.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, tenantId: true, tenant: { select: { timezone: true } } },
+      select: { id: true, name: true, tenantId: true, requireRegisteredDevice: true, tenant: { select: { timezone: true } } },
     });
     if (!user) throw new HttpError(404, "USER_NOT_FOUND");
     if (!user.tenantId) throw new HttpError(400, "TENANT_REQUIRED");
@@ -123,13 +126,22 @@ export class RemotePunchService {
     const hasLng = input.longitude !== undefined;
     if (hasLat !== hasLng) throw new HttpError(400, "INVALID_GEO_POINT");
 
+    const deviceId = await this.devices.verifyPunch({
+      userId: user.id,
+      required: user.requireRegisteredDevice,
+      source,
+      clientEventId: input.clientEventId,
+      type: input.type,
+      device: input.device,
+    });
+
     const clientReportedAt = input.clientReportedAt ? new Date(input.clientReportedAt) : null;
     if (clientReportedAt && Number.isNaN(clientReportedAt.getTime())) {
       throw new HttpError(400, "INVALID_ADJUSTMENT_DATE");
     }
 
     const timezone = user.tenant?.timezone ?? "America/Mexico_City";
-    const { row, created } = await this.insertSerialized(userId, input, timezone, clientReportedAt, config.lunchPunchEnabled, source);
+    const { row, created } = await this.insertSerialized(userId, input, timezone, clientReportedAt, config.lunchPunchEnabled, source, deviceId);
 
     if (created) {
       await this.audit?.({
@@ -143,6 +155,7 @@ export class RemotePunchService {
           workMode: row.workMode,
           occurredAt: row.occurredAt.toISOString(),
           hasGeolocation: row.location !== null,
+          deviceVerified: row.deviceId !== null,
         },
         metadata: {
           employeeId: userId,
@@ -192,7 +205,8 @@ export class RemotePunchService {
     timezone: string,
     clientReportedAt: Date | null,
     lunchEnabled: boolean,
-    source: RemotePunchSource
+    source: RemotePunchSource,
+    deviceId: string | null
   ): Promise<{ row: Row; created: boolean }> {
     try {
       return await tenantTransaction(this.db, async (tx) => {
@@ -240,6 +254,7 @@ export class RemotePunchService {
             location: sealLocation(input),
             note: input.note ?? null,
             clientEventId: input.clientEventId,
+            deviceId,
           },
         });
         return { row, created: true };

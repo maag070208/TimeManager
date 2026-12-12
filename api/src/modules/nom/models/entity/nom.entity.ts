@@ -307,6 +307,16 @@ export interface RemotePunchInput {
   longitude?: number;
   gpsAccuracyMeters?: number;
   note?: string;
+  /** Firma del teléfono registrado (ver `DeviceBindingService`). */
+  device?: { id: string; signature: string };
+}
+
+export interface DeviceRegisterInput {
+  hardwareId: string;
+  publicKey: string;
+  platform: "ANDROID" | "IOS";
+  model?: string;
+  biometric: boolean;
 }
 
 export interface RemotePunchDto {
@@ -320,6 +330,8 @@ export interface RemotePunchDto {
   latitude: number | null;
   longitude: number | null;
   note: string | null;
+  /** Checada firmada por el teléfono registrado de la persona. */
+  deviceVerified: boolean;
   createdAt: string;
 }
 
@@ -423,6 +435,8 @@ export interface MyTelework {
   /** ¿La persona puede checar desde la app? (canal APP + política del cliente). */
   canPunchApp: boolean;
   /** ¿Puede checar por algún canal remoto? (compatibilidad con la app anterior). */
+  /** Solo checa desde su teléfono registrado (huella o Face ID); la web queda bloqueada. */
+  deviceRequired: boolean;
   canPunchRemote: boolean;
   remoteGeolocationEnabled: boolean;
   lunchPunchEnabled: boolean;

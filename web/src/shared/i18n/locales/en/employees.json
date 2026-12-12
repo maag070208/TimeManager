@@ -37,7 +37,8 @@
       "activity": "Activity",
       "documents": "Documents",
       "clock": "Time clock",
-      "info": "Employee data"
+      "info": "Employee data",
+      "device": "Phone"
     },
     "activity": {
       "loading": "Loading activity…",
@@ -457,5 +458,30 @@
     "code": "Code:",
     "copy": "Copy",
     "copied": "Copied"
+  },
+  "device": {
+    "require": "Require a registered phone to punch",
+    "requireHint": "This person can only punch from the app on their registered phone, using fingerprint or Face ID. Web punches are blocked. A phone can't be registered to two people.",
+    "noActive": "No phone registered yet: they can't punch until they sign in to the app on their phone.",
+    "pendingHint": "They asked to register a new phone (new phone or new fingerprint). Approve it only after confirming with them; the previous one is deactivated.",
+    "empty": "They haven't signed in to the app on any phone yet.",
+    "biometric": "Fingerprint or Face ID",
+    "registered": "Registered {{date}}",
+    "lastUsed": "last punch {{date}}",
+    "approve": "Approve",
+    "revoke": "Deactivate",
+    "status": {
+      "ACTIVE": "Active",
+      "PENDING": "Awaiting approval",
+      "REVOKED": "Deactivated"
+    },
+    "platform": {
+      "ANDROID": "Android",
+      "IOS": "iPhone"
+    },
+    "errors": {
+      "load": "Couldn't load the phones.",
+      "save": "Couldn't save the change."
+    }
   }
 }

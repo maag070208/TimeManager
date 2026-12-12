@@ -6,7 +6,7 @@ import {
   ITText,
 } from "@axzydev/axzy_ui_system";
 import { ITPage } from "@shared/ui/page";
-import { LuActivity, LuClock, LuFileText, LuIdCard, LuPencil, LuUserCog, LuUserRound, LuUserX } from "react-icons/lu";
+import { LuActivity, LuClock, LuFileText, LuIdCard, LuPencil, LuSmartphone, LuUserCog, LuUserRound, LuUserX } from "react-icons/lu";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -20,10 +20,11 @@ import { DeactivateDialog } from "@features/user/account-actions";
 import { EmployeeCredentialDialog } from "@widgets/employee-credential";
 import { useCan, useHasPunchChannel } from "@entities/user";
 import { EmployeeClockSection } from "@widgets/employee-clock";
+import { EmployeeDeviceCard } from "@features/hr/employee-device";
 import { useGoBack } from "@shared/lib/useGoBack";
 import { TabBar, type TabBarItem } from "@shared/ui/tab-bar";
 
-type Section = "activity" | "documents" | "clock" | "info";
+type Section = "activity" | "documents" | "clock" | "device" | "info";
 
 export default function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +41,9 @@ export default function EmployeeDetailPage() {
   const canManageClock = canManageClockDevices || canWriteClock;
   // Sin canal CLOCK la ficha no muestra nada del reloj checador.
   const hasClock = useHasPunchChannel("CLOCK") ?? true;
+  // El teléfono registrado solo aplica si el cliente checa desde la app.
+  const hasApp = useHasPunchChannel("APP") ?? false;
+  const canSeeDevices = useCan("time_clock.view") || canWriteClock;
 
   const detail = useEmployeeDetail(id);
 
@@ -72,6 +76,7 @@ export default function EmployeeDetailPage() {
     { id: "activity", label: tt("detail.sections.activity"), icon: <LuActivity size={13} /> },
     { id: "documents", label: tt("detail.sections.documents"), icon: <LuFileText size={13} /> },
     ...(canManageClock && hasClock ? [{ id: "clock" as Section, label: tt("detail.sections.clock"), icon: <LuClock size={13} /> }] : []),
+    ...(canSeeDevices && hasApp ? [{ id: "device" as Section, label: tt("detail.sections.device"), icon: <LuSmartphone size={13} /> }] : []),
     { id: "info", label: tt("detail.sections.info"), icon: <LuIdCard size={13} /> },
   ];
 
@@ -145,7 +150,7 @@ export default function EmployeeDetailPage() {
 
         <TabBar items={sections} value={section} onChange={setSection} />
 
-        <div className={`tm-hero-card tm-hero-card--${{ activity: "sky", documents: "amber", clock: "lavender", info: "mint" }[section]} flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3`}>
+        <div className={`tm-hero-card tm-hero-card--${{ activity: "sky", documents: "amber", clock: "lavender", device: "rose", info: "mint" }[section]} flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3`}>
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
             {sections.find((item) => item.id === section)?.icon}
           </span>
@@ -165,6 +170,7 @@ export default function EmployeeDetailPage() {
           />
         )}
         {section === "clock" && canManageClock && hasClock && <EmployeeClockSection userName={profile.name} userId={profile.id} />}
+        {section === "device" && canSeeDevices && hasApp && <EmployeeDeviceCard userId={profile.id} />}
         {section === "info" && <EmployeeInfoCards profile={profile} />}
         <div className="h-10 shrink-0" aria-hidden />
       </ITFlex>

@@ -23,6 +23,7 @@ export const createNomRouter = (controller: NomController): Router => {
   router.get("/me/punches", asyncHandler(controller.myPunches));
   router.get("/me/today", asyncHandler(controller.myToday));
   router.post("/me/punch", asyncHandler(controller.remotePunch));
+  router.post("/me/device", asyncHandler(controller.registerMyDevice));
   router.get("/me/discrepancies", asyncHandler(controller.myDiscrepancies));
   router.post("/me/discrepancies", asyncHandler(controller.reportDiscrepancy));
   router.post("/me/missing-punches", asyncHandler(controller.reportMissingPunch));
@@ -46,6 +47,12 @@ export const createNomRouter = (controller: NomController): Router => {
   router.get("/telework/checklists", canRead, asyncHandler(controller.listTeleworkChecklists));
   router.get("/telework/out-of-hours-contacts", canRead, asyncHandler(controller.listOutOfHoursContacts));
   router.post("/telework/out-of-hours-contacts", canWrite, asyncHandler(controller.registerOutOfHoursContact));
+
+  // Teléfono registrado de cada persona: RH exige, aprueba y da de baja.
+  router.get("/devices/users/:userId", canRead, asyncHandler(controller.userDevices));
+  router.put("/devices/users/:userId/requirement", canWrite, asyncHandler(controller.setDeviceRequirement));
+  router.post("/devices/:id/approve", canWrite, asyncHandler(controller.approveDevice));
+  router.post("/devices/:id/revoke", canWrite, asyncHandler(controller.revokeDevice));
 
   // Aviso de privacidad del cliente: quién lo aceptó y plantilla base.
   router.get("/privacy/consents", canRead, asyncHandler(controller.privacySummary));

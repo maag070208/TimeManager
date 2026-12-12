@@ -396,14 +396,14 @@ export default function ClientSetupWizard({ onFinish }: { onFinish: () => void }
                 <div className="w-40">
                   <ITSearchSelect
                     name="setupMeal"
-                    label="Comida"
+                    label={fx.lunchPunch ? "Comida" : "Comida fija (toda la empresa)"}
                     options={[
                       { value: "0", label: "Sin comida" },
                       { value: "30", label: "30 min" },
                       { value: "60", label: "1 hora" },
                     ]}
-                    value={String(mealMin)}
-                    onChange={(e) => setMealMin(Number(e.target.value) || 0)}
+                    value={String(fx.lunchPunch ? mealMin : fx.companyMeal)}
+                    onChange={(e) => (fx.lunchPunch ? setMealMin(Number(e.target.value) || 0) : void fx.saveCompanyMeal(Number(e.target.value) || 0))}
                   />
                 </div>
                 <ITButton type="submit" variant="outlined" color="secondary" disabled={scheduleInvalid || fx.busy}>
