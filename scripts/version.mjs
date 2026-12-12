@@ -53,8 +53,6 @@ const PARTS = [
   { name: "app build Android", kind: "build", ...keyValue("checklab/gradle.properties", "checklab.versionCode", "=") },
   { name: "app iOS (MARKETING_VERSION)", kind: "version", ...keyValue("checklab/iosApp/Configuration/Config.xcconfig", "MARKETING_VERSION", "=") },
   { name: "app build iOS", kind: "build", ...keyValue("checklab/iosApp/Configuration/Config.xcconfig", "CURRENT_PROJECT_VERSION", "=") },
-  { name: "app iOS admin (MARKETING_VERSION)", kind: "version", ...keyValue("checklab/iosApp/Configuration/ConfigAdmin.xcconfig", "MARKETING_VERSION", "=") },
-  { name: "app build iOS admin", kind: "build", ...keyValue("checklab/iosApp/Configuration/ConfigAdmin.xcconfig", "CURRENT_PROJECT_VERSION", "=") },
 ];
 
 const [command = "show", arg] = process.argv.slice(2);
