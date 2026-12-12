@@ -1,5 +1,6 @@
 package com.axzydev.checklab.nom
 
+import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.auth.Me
 import com.axzydev.checklab.auth.TenantInfo
 import com.axzydev.checklab.core.device.NoDeviceKey
@@ -14,6 +15,7 @@ import com.axzydev.checklab.testing.route
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -90,6 +92,8 @@ class WorkdayOfflineTest {
         awaitTrue { reopened.state.value.pending.size == 1 && !reopened.state.value.busy }
         assertEquals(emptyList(), reopened.state.value.next)
         assertTrue(offlineMessage(1, true).startsWith("Sin conexión. 1 checada sin enviar"))
+        // Sigue sin red: el reintento seguiría vivo y runTest no terminaría.
+        listOf(first, reopened).forEach { it.viewModelScope.cancel() }
     }
 
     @Test

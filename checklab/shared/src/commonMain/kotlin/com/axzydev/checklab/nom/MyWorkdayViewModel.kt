@@ -10,6 +10,7 @@ import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.storage.SecureStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -152,7 +153,6 @@ class MyWorkdayViewModel(
             _state.update { it.copy(punchChannels = tenantChannels, canPunch = it.canPunch && tenantCanPunch) }
         }
         refresh()
-        keepRetrying()
     }
 
     /**
@@ -169,40 +169,43 @@ class MyWorkdayViewModel(
             _state.update { it.copy(loading = it.history.isEmpty() && !it.offline, pending = q.pending()) }
             val rejected = q.flush()
             try {
-                val todayKey = Clock.System.todayIn(timezone)
-                val from = todayKey.minus(DatePeriod(days = 13))
-                val historyCall = async { api.myPunches(from = from.toString(), to = todayKey.toString(), limit = 300) }
-                val settingsCall = async { runCatching { api.punchSettings() }.getOrNull() }
-                val privacyCall = async { runCatching { worker.myPrivacy() }.getOrNull() }
-                val todayCall = async { runCatching { api.today() }.getOrNull() }
-                val correctionsCall = async { runCatching { api.myCorrections() }.getOrNull() }
-                val deviceCall = async { userId?.let { id -> runCatching { devices.register(id) }.getOrNull() } }
-                val history = historyCall.await().sortedByDescending { it.occurredAt }
-                val settings = settingsCall.await()
-                val privacy = privacyCall.await()
-                val agreementPending = settings?.remoteAgreementPending == true
-                val proposal = if (agreementPending) runCatching { worker.recordProposal() }.getOrNull() else null
-                _state.update {
-                    it.copy(
-                        loading = false,
-                        offline = false,
-                        today = todayOf(history),
-                        history = history,
-                        geoEnabled = settings?.remoteGeolocationEnabled ?: it.geoEnabled,
-                        lunchEnabled = settings?.lunchPunchEnabled ?: it.lunchEnabled,
-                        canPunch = settings?.canPunchFromApp ?: it.canPunch,
-                        agreementPending = settings?.remoteAgreementPending ?: it.agreementPending,
-                        agreementProposal = proposal ?: it.agreementProposal,
-                        privacy = privacy ?: it.privacy,
-                        punchChannels = settings?.punchChannels?.takeIf { channels -> channels.isNotEmpty() } ?: it.punchChannels,
-                        dayStatus = todayCall.await() ?: it.dayStatus,
-                        corrections = correctionsCall.await() ?: it.corrections,
-                        device = deviceCall.await() ?: it.device,
-                        pending = q.pending(),
-                        error = rejected.firstOrNull()?.let { e -> "Una checada guardada sin red no se aceptó: ${e.message}" },
-                    )
+                // Las lecturas van en su propio ámbito: sin red, la falla llega al catch y no tumba la recarga.
+                coroutineScope {
+                    val todayKey = Clock.System.todayIn(timezone)
+                    val from = todayKey.minus(DatePeriod(days = 13))
+                    val historyCall = async { api.myPunches(from = from.toString(), to = todayKey.toString(), limit = 300) }
+                    val settingsCall = async { runCatching { api.punchSettings() }.getOrNull() }
+                    val privacyCall = async { runCatching { worker.myPrivacy() }.getOrNull() }
+                    val todayCall = async { runCatching { api.today() }.getOrNull() }
+                    val correctionsCall = async { runCatching { api.myCorrections() }.getOrNull() }
+                    val deviceCall = async { userId?.let { id -> runCatching { devices.register(id) }.getOrNull() } }
+                    val history = historyCall.await().sortedByDescending { it.occurredAt }
+                    val settings = settingsCall.await()
+                    val privacy = privacyCall.await()
+                    val agreementPending = settings?.remoteAgreementPending == true
+                    val proposal = if (agreementPending) runCatching { worker.recordProposal() }.getOrNull() else null
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            offline = false,
+                            today = todayOf(history),
+                            history = history,
+                            geoEnabled = settings?.remoteGeolocationEnabled ?: it.geoEnabled,
+                            lunchEnabled = settings?.lunchPunchEnabled ?: it.lunchEnabled,
+                            canPunch = settings?.canPunchFromApp ?: it.canPunch,
+                            agreementPending = settings?.remoteAgreementPending ?: it.agreementPending,
+                            agreementProposal = proposal ?: it.agreementProposal,
+                            privacy = privacy ?: it.privacy,
+                            punchChannels = settings?.punchChannels?.takeIf { channels -> channels.isNotEmpty() } ?: it.punchChannels,
+                            dayStatus = todayCall.await() ?: it.dayStatus,
+                            corrections = correctionsCall.await() ?: it.corrections,
+                            device = deviceCall.await() ?: it.device,
+                            pending = q.pending(),
+                            error = rejected.firstOrNull()?.let { e -> "Una checada guardada sin red no se aceptó: ${e.message}" },
+                        )
+                    }
+                    saveSnapshot()
                 }
-                saveSnapshot()
             } catch (e: ApiException) {
                 _state.update {
                     it.copy(
@@ -214,6 +217,7 @@ class MyWorkdayViewModel(
                     )
                 }
             }
+            if (needsRetry()) keepRetrying()
         }
     }
 
@@ -241,13 +245,15 @@ class MyWorkdayViewModel(
         snapshot?.save(WorkdaySnapshot(s.history, s.geoEnabled, s.lunchEnabled, s.canPunch, s.punchChannels, s.corrections))
     }
 
-    /** Mientras haya checadas sin enviar se reintenta solo, sin esperar a que la persona toque nada. */
+    private fun needsRetry() = _state.value.pending.isNotEmpty() || _state.value.offline
+
+    /** Mientras haya checadas sin enviar o no haya red se reintenta solo; con todo enviado el ciclo termina. */
     private fun keepRetrying() {
         if (retrying?.isActive == true) return
         retrying = viewModelScope.launch {
-            while (true) {
+            while (needsRetry()) {
                 delay(RETRY_MS)
-                if (_state.value.pending.isNotEmpty() || _state.value.offline) refresh()
+                if (needsRetry()) refresh()
             }
         }
     }

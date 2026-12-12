@@ -147,7 +147,29 @@ data class DistributionAgreement(
     val effectiveFrom: String,
     val effectiveTo: String? = null,
     val evidenceText: String,
+    val mealCountsAsWorked: Boolean = false,
     val acceptedAt: String? = null,
+)
+
+@Serializable
+data class ScheduleRef(val id: String, val name: String)
+
+/** Reglamento interior, contrato colectivo o convenio sindical de los horarios de la persona: no se acepta, se consulta. */
+@Serializable
+data class GroupAgreement(
+    val id: String,
+    val kind: String,
+    val title: String,
+    val summary: String,
+    val reference: String? = null,
+    val distributesHours: Boolean = false,
+    val mealCountsAsWorked: Boolean = false,
+    val effectiveFrom: String,
+    val effectiveTo: String? = null,
+    val documentName: String? = null,
+    val documentType: String? = null,
+    val hasDocument: Boolean = false,
+    val schedules: List<ScheduleRef> = emptyList(),
 )
 
 // ── Vacaciones y permisos ─────────────────────────────────────────────────
@@ -207,6 +229,8 @@ class WorkerApi(private val client: HttpClient) {
     suspend fun distributionAgreements(): List<DistributionAgreement> = apiCall { client.get("nom/me/distribution-agreements") }
     suspend fun acceptDistributionAgreement(id: String): JsonObject =
         apiCall { client.post("nom/me/distribution-agreements/$id/accept") { setBody(JsonObject(emptyMap())) } }
+    suspend fun groupAgreements(): List<GroupAgreement> = apiCall { client.get("nom/me/group-agreements") }
+    suspend fun groupAgreementDocument(id: String): ByteArray = apiCall { client.get("nom/me/group-agreements/$id/document") }
     suspend fun overtimeRequests(): List<OvertimeRequestRow> = apiCall { client.get("nom/me/overtime-requests") }
     suspend fun decideOvertime(id: String, accept: Boolean): OvertimeRequestRow =
         apiCall { client.post("nom/me/overtime-requests/$id/decision") { setBody(OvertimeDecision(accept)) } }

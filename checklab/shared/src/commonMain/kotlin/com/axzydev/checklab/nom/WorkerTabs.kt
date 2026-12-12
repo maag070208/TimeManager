@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.axzydev.checklab.auth.Me
+import com.axzydev.checklab.core.share.rememberFileSharer
 import com.axzydev.checklab.core.time.formatMinutes
 import com.axzydev.checklab.design.BentoCard
 import com.axzydev.checklab.design.Brand
@@ -205,6 +206,8 @@ private fun ComplianceTab(c: Compliance, busy: Boolean, vm: WorkerPortalViewMode
         }
     }
 
+    if (c.groupAgreements.isNotEmpty()) GroupAgreementsCard(c.groupAgreements, vm)
+
     WeekCard(c, busy, vm)
 
     BentoCard(Modifier.fillMaxWidth()) {
@@ -285,6 +288,45 @@ private fun shortDay(key: String): String = runCatching {
 
 private fun rangeOf(w: MyWeek) = "${shortDay(w.periodStart)} al ${shortDay(w.periodEnd)}"
 
+private const val MEAL_WORKED = "No puedes salir a comer: tu hora de comida cuenta como trabajada (art. 64 LFT)."
+
+private val GROUP_KIND = mapOf(
+    "REGLAMENTO_INTERIOR" to "Reglamento interior de trabajo",
+    "CONTRATO_COLECTIVO" to "Contrato colectivo",
+    "CONVENIO_SINDICAL" to "Convenio con el sindicato",
+)
+
+/** Reglas de la empresa para tu horario: no se aceptan una por una, aquí se consultan con su acta. */
+@Composable
+private fun GroupAgreementsCard(rows: List<GroupAgreement>, vm: WorkerPortalViewModel) {
+    val sharer = rememberFileSharer()
+    val state by vm.state.collectAsState()
+    LaunchedEffect(state.document) { state.document?.let { vm.documentShown(!sharer.share(it)) } }
+    BentoCard(Modifier.fillMaxWidth(), tint = Color(0x140284C7)) {
+        Eyebrow("Reglas de tu horario", color = Color(0xFF0284C7))
+        Text(
+            "Tu empresa las registró con su acta para todos los de tu horario. No tienes que aceptarlas; si tienes un acuerdo propio, se te aplica lo que más te conviene.",
+            color = Brand.Muted,
+            fontSize = 12.sp,
+        )
+        rows.forEach { row ->
+            Text(GROUP_KIND[row.kind] ?: row.kind, color = Brand.Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(row.title, color = Brand.Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            Text(row.summary, fontSize = 13.sp)
+            if (row.mealCountsAsWorked) Text(MEAL_WORKED, color = Brand.AmberInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                listOfNotNull(
+                    row.schedules.joinToString(", ") { it.name }.takeIf { it.isNotEmpty() },
+                    row.effectiveTo?.let { "Del ${day(row.effectiveFrom)} al ${day(it)}" } ?: "Desde el ${day(row.effectiveFrom)}",
+                ).joinToString(" · "),
+                color = Brand.Muted,
+                fontSize = 12.sp,
+            )
+            if (row.hasDocument) LinkButton("Ver acta", { vm.openGroupDocument(row) })
+        }
+    }
+}
+
 /** Acuerdos de jornada por aceptar: van arriba de las pestañas, como en la web. */
 @Composable
 private fun PendingScheduleAgreements(rows: List<DistributionAgreement>, busy: Boolean, vm: WorkerPortalViewModel) {
@@ -292,6 +334,7 @@ private fun PendingScheduleAgreements(rows: List<DistributionAgreement>, busy: B
         BentoCard(Modifier.fillMaxWidth(), tint = Color(0x142F6FDB)) {
             Eyebrow("Tu empresa te propone un acuerdo de jornada", color = Color(0xFF2F6FDB))
             Text(row.evidenceText, fontSize = 14.sp)
+            if (row.mealCountsAsWorked) Text(MEAL_WORKED, color = Brand.AmberInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 row.effectiveTo?.let { "Del ${day(row.effectiveFrom)} al ${day(it)}" } ?: "Desde el ${day(row.effectiveFrom)}",
                 color = Brand.Muted,

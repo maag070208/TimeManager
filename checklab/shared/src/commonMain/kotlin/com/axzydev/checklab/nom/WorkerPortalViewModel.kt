@@ -3,6 +3,7 @@ package com.axzydev.checklab.nom
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.core.network.ApiException
+import com.axzydev.checklab.core.share.FileSharePayload
 import com.axzydev.checklab.home.Slot
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +20,7 @@ data class Compliance(
     val acknowledgments: List<RecordAcknowledgment>,
     val overtime: List<OvertimeRequestRow>,
     val weeks: MyWeeks?,
+    val groupAgreements: List<GroupAgreement> = emptyList(),
 ) {
     /** Se confirma la última semana cerrada: una semana a medias no se da por buena. */
     val closedAck: RecordAcknowledgment? get() = weeks?.let { w -> acknowledgments.firstOrNull { it.periodStart.take(10) == w.previous.periodStart } }
@@ -33,6 +35,8 @@ data class WorkerPortalState(
     /** Acuerdos de jornada que RH propuso y la persona aún no acepta. */
     val agreements: List<DistributionAgreement> = emptyList(),
     val busy: Boolean = false,
+    /** Acta de un acuerdo de grupo lista para abrirse con el menú del sistema. */
+    val document: FileSharePayload? = null,
     val notice: String? = null,
     val error: String? = null,
 )
@@ -51,7 +55,8 @@ class WorkerPortalViewModel(private val api: WorkerApi, private val today: () ->
                 val acks = async { api.acknowledgments() }
                 val overtime = async { api.overtimeRequests() }
                 val weeks = async { runCatching { api.weeks() }.getOrNull() }
-                Compliance(agreement.await(), proposal.await(), acks.await(), overtime.await(), weeks.await())
+                val groups = async { runCatching { api.groupAgreements() }.getOrDefault(emptyList()) }
+                Compliance(agreement.await(), proposal.await(), acks.await(), overtime.await(), weeks.await(), groups.await())
             }
         }) { s, v -> s.copy(compliance = v) }
         viewModelScope.launch {
@@ -108,6 +113,25 @@ class WorkerPortalViewModel(private val api: WorkerApi, private val today: () ->
         }
 
     fun acceptDistributionAgreement(id: String) = act("Aceptaste el acuerdo de jornada.") { api.acceptDistributionAgreement(id) }
+
+    fun openGroupDocument(row: GroupAgreement) {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val bytes = api.groupAgreementDocument(row.id)
+                val name = row.documentName ?: "acta-${row.id.take(8)}.pdf"
+                _state.update { it.copy(document = FileSharePayload(name, bytes, row.documentType ?: "application/pdf", row.title)) }
+            } catch (e: ApiException) {
+                _state.update { it.copy(error = e.message) }
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    fun documentShown(failed: Boolean) =
+        _state.update { it.copy(document = null, error = if (failed) "No se pudo abrir el acta en este equipo." else it.error) }
 
     fun decideOvertime(id: String, accept: Boolean) =
         act(if (accept) "Aceptaste el tiempo extra." else "Rechazaste el tiempo extra.") { api.decideOvertime(id, accept) }
