@@ -15,12 +15,6 @@ private fun me(vararg permissions: String) = Me(
     permissions = permissions.associateWith { PermissionScope.ALL },
 )
 
-private fun platformMe(vararg permissions: String) = Me(
-    id = "p", username = "p", name = "Equipo CheckLab", role = "ADMIN",
-    tenant = null,
-    permissions = permissions.associateWith { PermissionScope.ALL },
-)
-
 private fun ids(me: Me) = visibleMenu(me).flatMap { s -> s.items.map { it.id } }
 
 class MenuTest {
@@ -65,7 +59,6 @@ class MenuTest {
         val rh = me("hr.records", "time_clock.view", "overtime.view", "payroll.view")
         assertEquals(listOf(HOME, "myWorkday", "notifications", "profile"), ids(rh))
         assertTrue(employeeView(rh), "RH y admin entran directo a checar")
-        assertTrue(!employeeView(platformMe("tenants.view")), "la app interna no cambia")
     }
 
     @Test
@@ -78,32 +71,7 @@ class MenuTest {
     @Test
     fun laConsolaDePlataformaNoSeLeOfreceALosClientes() {
         val clientMenu = MENU.flatMap { s -> s.items.map { it.id } }
-        assertTrue(PLATFORM_CLIENTS !in clientMenu && PLATFORM_PLANS !in clientMenu && PLATFORM_OPERATE !in clientMenu)
-        assertTrue("tenants" !in clientMenu)
-    }
-
-    @Test
-    fun laAppInternaTieneSuMenuDePlataforma() {
-        val platform = ids(platformMe("tenants.view", "plans.view"))
-        assertTrue(PLATFORM_CLIENTS in platform && PLATFORM_PLANS in platform && PLATFORM_OPERATE in platform)
-        assertTrue(MY_WORKDAY !in platform, "la plataforma no tiene jornada propia")
-        assertTrue("employees" !in platform, "sin cliente elegido no se ven secciones del cliente")
-        assertEquals(listOf(HOME, "profile"), bottomTabs(platformMe("tenants.view")).map { it.id })
-    }
-
-    @Test
-    fun operarUnClienteSumaElMenuCompletoDelCliente() {
-        val platform = platformMe("tenants.view", "plans.view", "hr.records", "attendance.view", "time_clock.view")
-        val withClient = visibleMenu(platform, operatingClient = true).flatMap { s -> s.items.map { it.id } }
-        assertTrue(PLATFORM_CLIENTS in withClient && "employees" in withClient && "attendance" in withClient)
-        assertEquals(1, withClient.count { it == HOME }, "el inicio no se duplica")
-        assertTrue("myWorkday" !in withClient, "la plataforma no checa")
-    }
-
-    @Test
-    fun laPlataformaNoEscondeSeccionesPorSusPropiosPermisos() {
-        val sinPermisos = ids(platformMe())
-        assertEquals(listOf(HOME, "notifications", "profile"), sinPermisos)
+        assertTrue("tenants" !in clientMenu && "clients" !in clientMenu && "plans" !in clientMenu)
     }
 
     @Test

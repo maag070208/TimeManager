@@ -128,6 +128,28 @@ data class OvertimeRequestRow(
 @Serializable
 data class OvertimeDecision(val accept: Boolean, val note: String? = null)
 
+/** `GET /nom/me/weeks`: semana en curso (informativa) y la última cerrada, que es la que se confirma. */
+@Serializable
+data class WorkedDay(val date: String, val workedMin: Int = 0)
+
+@Serializable
+data class MyWeek(val periodStart: String, val periodEnd: String, val workedMin: Int = 0, val extraMin: Int = 0, val days: List<WorkedDay> = emptyList()) {
+    val workedDays: List<WorkedDay> get() = days.filter { it.workedMin > 0 }
+}
+
+@Serializable
+data class MyWeeks(val current: MyWeek, val previous: MyWeek)
+
+/** Acuerdo de distribución de jornada que RH propone a la persona. */
+@Serializable
+data class DistributionAgreement(
+    val id: String,
+    val effectiveFrom: String,
+    val effectiveTo: String? = null,
+    val evidenceText: String,
+    val acceptedAt: String? = null,
+)
+
 // ── Vacaciones y permisos ─────────────────────────────────────────────────
 
 @Serializable
@@ -181,6 +203,10 @@ class WorkerApi(private val client: HttpClient) {
     suspend fun acknowledgments(): List<RecordAcknowledgment> = apiCall { client.get("nom/me/record-acknowledgments") }
     suspend fun acknowledge(request: AcknowledgeRequest): JsonObject =
         apiCall { client.post("nom/me/record-acknowledgments") { setBody(request) } }
+    suspend fun weeks(): MyWeeks = apiCall { client.get("nom/me/weeks") }
+    suspend fun distributionAgreements(): List<DistributionAgreement> = apiCall { client.get("nom/me/distribution-agreements") }
+    suspend fun acceptDistributionAgreement(id: String): JsonObject =
+        apiCall { client.post("nom/me/distribution-agreements/$id/accept") { setBody(JsonObject(emptyMap())) } }
     suspend fun overtimeRequests(): List<OvertimeRequestRow> = apiCall { client.get("nom/me/overtime-requests") }
     suspend fun decideOvertime(id: String, accept: Boolean): OvertimeRequestRow =
         apiCall { client.post("nom/me/overtime-requests/$id/decision") { setBody(OvertimeDecision(accept)) } }

@@ -1,4 +1,4 @@
-package com.axzydev.checklab.design.blobatar
+package com.axzydev.blobatar
 
 import kotlin.math.PI
 import kotlin.math.abs

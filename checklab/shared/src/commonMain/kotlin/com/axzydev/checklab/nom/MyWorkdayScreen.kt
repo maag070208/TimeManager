@@ -55,11 +55,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.axzydev.checklab.auth.Me
 import com.axzydev.checklab.core.location.rememberLocationProvider
 import com.axzydev.checklab.design.BentoCard
 import com.axzydev.checklab.design.Brand
 import com.axzydev.checklab.design.CardSkeleton
+import com.axzydev.checklab.design.DateField
 import com.axzydev.checklab.design.Eyebrow
 import com.axzydev.checklab.design.Field
 import com.axzydev.checklab.design.Icon
@@ -110,6 +112,10 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
     val state by viewModel.state.collectAsState()
     val location = rememberLocationProvider()
     val clock = liveClock(me.tenant?.timezone ?: "America/Mexico_City")
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
 
     if (state.loading) {
         CardSkeleton(Modifier.fillMaxWidth())
@@ -134,6 +140,9 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
             Column(Modifier.weight(1f)) {
                 Eyebrow("Hoy", color = Brand.Muted)
                 Text(viewModel.todayLong(), color = Brand.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                state.dayStatus?.entryStatus()?.let { (caption, warn) ->
+                    Text(caption, color = if (warn) Brand.AmberInk else Brand.MintInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
             Pill(status.first, status.second, if (status.second == Brand.Muted) Brand.Paper else status.second.copy(alpha = 0.12f))
         }
@@ -161,6 +170,22 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
                 Column(Modifier.weight(1f)) {
                     Text(readOnly.title, color = Brand.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     Text(readOnly.detail, color = Brand.Muted, fontSize = 13.sp)
+                }
+            }
+        } else if (state.deviceBlock != null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Brand.AmberSoft)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Lucide.Fingerprint, Brand.AmberInk, size = 22.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Checas desde tu teléfono registrado", color = Brand.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(state.deviceBlock!!.message, color = Brand.Muted, fontSize = 13.sp)
                 }
             }
         } else if (state.agreementPending) {
@@ -268,7 +293,7 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
             }
         }
 
-        if (state.canPunch && !state.agreementPending) state.next.drop(1).forEach { other ->
+        if (state.canPunch && !state.agreementPending && state.deviceBlock == null) state.next.drop(1).forEach { other ->
             Text(
                 if (primary == PunchType.LUNCH_START) "¿No sales a comer? ${other.action}" else other.action,
                 modifier = Modifier
@@ -314,7 +339,7 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
 
         state.notice?.let { Notice(it, error = false) }
         state.error?.let { Notice(it) }
-        if (state.pending.isNotEmpty()) {
+        if (state.pending.isNotEmpty() || state.offline) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.AmberSoft).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -322,7 +347,7 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
                 Icon(Lucide.CloudOff, Brand.AmberInk, size = 16.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "${state.pending.size} checada${if (state.pending.size > 1) "s" else ""} sin enviar. Se mandan solas al volver la conexión.",
+                    offlineMessage(state.pending.size, state.offline),
                     color = Brand.AmberInk,
                     fontSize = 13.sp,
                     modifier = Modifier.weight(1f),
@@ -336,6 +361,16 @@ fun ColumnScope.CheckPanel(me: Me, viewModel: MyWorkdayViewModel, compact: Boole
             Spacer(Modifier.width(6.dp))
             Text("Tu empresa guarda tu ubicación solo al momento de checar; no hay rastreo continuo.", color = Brand.Muted, fontSize = 12.sp)
         }
+    }
+}
+
+/** Qué decir sin red: cuántas checadas esperan y que se mandan solas. */
+fun offlineMessage(pending: Int, offline: Boolean): String {
+    val queued = if (pending > 0) "$pending checada${if (pending > 1) "s" else ""} sin enviar. Se mandan solas al volver la conexión." else null
+    return when {
+        offline && queued != null -> "Sin conexión. $queued"
+        offline -> "Sin conexión: ves tus checadas de la última vez. Si checas, se guarda y se manda sola."
+        else -> queued.orEmpty()
     }
 }
 
@@ -438,8 +473,22 @@ private fun LastLocationCard(punch: MyPunch, viewModel: MyWorkdayViewModel) {
 @Composable
 private fun History(state: MyWorkdayState, viewModel: MyWorkdayViewModel) {
     var reporting by remember { mutableStateOf<MyPunch?>(null) }
+    var missing by remember { mutableStateOf(false) }
     BentoCard(Modifier.fillMaxWidth()) {
-        Eyebrow("Mis marcajes · 14 días")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Eyebrow("Mis marcajes · 14 días") }
+            Text(
+                "Me faltó checar",
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Brand.AmberSoft)
+                    .clickable(role = Role.Button, enabled = !state.offline) { missing = true }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                color = if (state.offline) Brand.Muted else Brand.AmberInk,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
         if (state.history.isEmpty()) {
             Text("Aún no tienes marcajes en estos días.", color = Brand.Muted)
         }
@@ -449,7 +498,101 @@ private fun History(state: MyWorkdayState, viewModel: MyWorkdayViewModel) {
         }
         CorrectionHint()
     }
+    if (state.corrections.isNotEmpty()) CorrectionsCard(state.corrections, viewModel)
     reporting?.let { punch -> DiscrepancyDialog(punch, viewModel) { reporting = null } }
+    if (missing) MissingPunchDialog(state.lunchEnabled, viewModel) { missing = false }
+}
+
+/** Las correcciones que la persona pidió y qué decidió RH. */
+@Composable
+private fun CorrectionsCard(rows: List<MyCorrection>, viewModel: MyWorkdayViewModel) {
+    BentoCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Mis correcciones")
+        rows.take(5).forEach { row ->
+            val (label, ink, tint) = when (row.status) {
+                "APPROVED" -> Triple("Aprobada", Brand.MintInk, Brand.MintSoft)
+                "REJECTED" -> Triple("Rechazada", Brand.Rose, Brand.RoseSoft)
+                else -> Triple("RH la está revisando", Brand.AmberInk, Brand.AmberSoft)
+            }
+            val after = row.after
+            val title = row.missingType?.let { type ->
+                "Faltó: ${type.label} ${after?.let { "${viewModel.dayLabel(viewModel.dayOf(it))} · ${viewModel.timeOf(it)}" }.orEmpty()}"
+            } ?: run {
+                val before = row.before
+                val was = before?.let { "${viewModel.dayLabel(viewModel.dayOf(it))} · ${viewModel.timeOf(it)}" } ?: "—"
+                "$was · ${if (after != null && after != before) "propuse ${viewModel.timeOf(after)}" else "sin hora propuesta"}"
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, Brand.Line, RoundedCornerShape(14.dp)).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, modifier = Modifier.weight(1f), color = Brand.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Pill(label, ink, tint)
+                }
+                Text(row.reason, color = Brand.Muted, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                row.decisionNote?.let { Text("Nota de RH: $it", color = Brand.Ink, fontSize = 12.sp) }
+            }
+        }
+    }
+}
+
+/** Checada olvidada: qué paso faltó, qué día y a qué hora. RH la revisa antes de registrarla. */
+@Composable
+private fun MissingPunchDialog(lunchEnabled: Boolean, viewModel: MyWorkdayViewModel, onClose: () -> Unit) {
+    val types = PunchType.entries.filter { lunchEnabled || (it != PunchType.LUNCH_START && it != PunchType.LUNCH_END) }
+    var type by remember { mutableStateOf(PunchType.EXIT) }
+    var dateKey by remember { mutableStateOf(viewModel.todayKey()) }
+    var minutes by remember { mutableStateOf(18 * 60) }
+    var reason by remember { mutableStateOf("") }
+    val ready = dateKey.isNotBlank() && reason.trim().length >= 5
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Me faltó checar", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("RH la revisa; si la aprueba, se refleja en tus marcajes.", color = Brand.Muted, fontSize = 13.sp)
+                Text("¿Qué checada te faltó?", color = Brand.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                types.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { option ->
+                            val selected = option == type
+                            Text(
+                                option.label,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) Brand.MintSoft else Brand.Paper)
+                                    .border(1.dp, if (selected) Brand.MintInk else Color.Transparent, RoundedCornerShape(12.dp))
+                                    .clickable(role = Role.RadioButton) { type = option }
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                color = Brand.Ink,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+                DateField("Día", dateKey, { dateKey = it })
+                Text("¿A qué hora fue?", color = Brand.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TimeStep("-15") { minutes = shiftMinutes(minutes, -15) }
+                    TimeStep("-1") { minutes = shiftMinutes(minutes, -1) }
+                    Text(formatMinutes(minutes), modifier = Modifier.weight(1f), color = Brand.Ink, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    TimeStep("+1") { minutes = shiftMinutes(minutes, 1) }
+                    TimeStep("+15") { minutes = shiftMinutes(minutes, 15) }
+                }
+                Field(reason, { reason = it }, "Ej.: Salí a las 18:00 y se me olvidó checar la salida.")
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { viewModel.reportMissingPunch(type, dateKey, formatMinutes(minutes), reason, onClose) }, enabled = ready) {
+                Text("Enviar a RH", color = if (ready) Brand.MintInk else Brand.LineStrong, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar", color = Brand.Muted) } },
+        containerColor = Color.White,
+    )
 }
 
 /**

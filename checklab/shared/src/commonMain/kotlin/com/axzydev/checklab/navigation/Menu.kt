@@ -21,11 +21,6 @@ data class MenuSection(val title: String?, val items: List<MenuItem>)
 const val HOME = "start"
 const val MY_WORKDAY = "myWorkday"
 
-/** Consola de plataforma: solo existe en la app interna del equipo CheckLab. */
-const val PLATFORM_CLIENTS = "clients"
-const val PLATFORM_PLANS = "plans"
-const val PLATFORM_OPERATE = "operate"
-
 /**
  * Menú del cliente: espejo de `APP_SCREENS` (`web/src/entities/permission/model/screens.ts`):
  * mismas secciones, etiquetas y permisos. La autorización real la decide el API.
@@ -75,24 +70,6 @@ val MENU: List<MenuSection> = listOf(
     ),
 )
 
-/**
- * Menú de la app interna: consola de clientes y planes, más la cuenta. Cuando el
- * equipo opera un cliente, además aparece el menú completo del cliente.
- */
-val PLATFORM_MENU: List<MenuSection> = listOf(
-    MenuSection(
-        null,
-        listOf(
-            MenuItem(HOME, "Inicio", Lucide.House),
-            MenuItem(PLATFORM_CLIENTS, "Clientes", Lucide.Building, listOf("tenants.view")),
-            MenuItem(PLATFORM_PLANS, "Planes", Lucide.Wallet, listOf("plans.view")),
-            MenuItem(PLATFORM_OPERATE, "Operar cliente", Lucide.ArrowLeftRight, listOf("tenants.view")),
-            MenuItem("notifications", "Notificaciones", Lucide.Bell),
-            MenuItem("profile", "Mi perfil", Lucide.User),
-        ),
-    ),
-)
-
 private fun visibleSections(menu: List<MenuSection>, me: Me): List<MenuSection> =
     menu.map { section -> section.copy(items = section.items.filter { it.visibleFor(me) }) }
         .filter { it.items.isNotEmpty() }
@@ -110,18 +87,14 @@ fun employeeSections(): Set<String> = MENU.first().items.map { it.id }.toSet()
 
 /** ¿La sesión ve la app como empleado (inicio = checar, sin widgets ni menú de RH)? */
 fun employeeView(me: Me, employeeOnly: Boolean = CLIENT_APP_EMPLOYEE_ONLY): Boolean =
-    me.isWorker || (!me.isPlatform && employeeOnly)
+    me.isWorker || employeeOnly
 
 /** Secciones con al menos una entrada visible para la sesión, en el orden del menú. */
-fun visibleMenu(me: Me, operatingClient: Boolean = false, employeeOnly: Boolean = CLIENT_APP_EMPLOYEE_ONLY): List<MenuSection> = when {
-    !me.isPlatform && employeeOnly -> visibleSections(MENU.take(1), me)
-    !me.isPlatform -> visibleSections(MENU, me)
-    operatingClient -> visibleSections(PLATFORM_MENU, me) + visibleSections(MENU.drop(1), me)
-    else -> visibleSections(PLATFORM_MENU, me)
-}
+fun visibleMenu(me: Me, employeeOnly: Boolean = CLIENT_APP_EMPLOYEE_ONLY): List<MenuSection> =
+    visibleSections(if (employeeOnly) MENU.take(1) else MENU, me)
 
 fun menuItem(id: String): MenuItem? =
-    (PLATFORM_MENU + MENU).flatMap { it.items }.firstOrNull { it.id == id }
+    MENU.flatMap { it.items }.firstOrNull { it.id == id }
 
 /** Pestaña de la barra inferior: una sección base del menú con etiqueta corta. El resto vive en el drawer (☰ de la barra superior). */
 data class BottomTab(val id: String, val label: String, val icon: LucideIcon)

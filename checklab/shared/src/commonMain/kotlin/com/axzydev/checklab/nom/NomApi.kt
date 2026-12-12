@@ -8,6 +8,8 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 enum class PunchType { ENTRY, LUNCH_START, LUNCH_END, EXIT }
@@ -39,6 +41,8 @@ data class PunchRequest(
     val longitude: Double? = null,
     val gpsAccuracyMeters: Double? = null,
     val note: String? = null,
+    /** Firma del teléfono registrado; solo si RH exige checar desde él. */
+    val device: DeviceProof? = null,
 )
 
 @Serializable
@@ -52,6 +56,49 @@ data class DiscrepancyRequest(val punchId: String, val reason: String, val expec
 
 @Serializable
 data class IdResult(val id: String)
+
+@Serializable
+data class MissingPunchRequest(val type: PunchType, val occurredAt: String, val reason: String)
+
+/** `GET /nom/me/today`: horario de hoy y si la entrada fue a tiempo. */
+@Serializable
+data class DaySchedule(val name: String, val shift: String? = null, val entryToleranceMin: Int = 0)
+
+@Serializable
+data class MyToday(
+    val date: String,
+    val schedule: DaySchedule? = null,
+    val restDay: Boolean = false,
+    val entryAt: String? = null,
+    val lateMinutes: Int = 0,
+)
+
+/** Corrección que la persona pidió (`MISSING`: una checada olvidada). */
+@Serializable
+data class MyCorrection(
+    val id: String,
+    val targetType: String,
+    val status: String,
+    val reason: String,
+    val previousState: JsonObject = JsonObject(emptyMap()),
+    val newState: JsonObject = JsonObject(emptyMap()),
+    val createdAt: String,
+    val decisionNote: String? = null,
+) {
+    private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    val before: String? get() = previousState.text("occurredAt")
+    val after: String? get() = newState.text("occurredAt")
+    val missingType: PunchType? get() = if (targetType == "MISSING") newState.text("type")?.let { t -> PunchType.entries.firstOrNull { it.name == t } } else null
+}
+
+/** Estado del día para la persona, con el mismo orden de prioridad que la web. */
+fun MyToday.entryStatus(): Pair<String, Boolean>? = when {
+    schedule == null -> "Sin horario asignado" to true
+    restDay -> "Hoy es tu descanso" to false
+    entryAt == null -> null
+    lateMinutes > 0 -> "Retardo · $lateMinutes min" to true
+    else -> "A tiempo" to false
+}
 
 /**
  * Lo que la checada necesita de `GET /nom/me/telework`: los canales de checada
@@ -103,6 +150,16 @@ class NomApi(private val client: HttpClient) {
             setBody(request)
         }
     }
+
+    suspend fun today(): MyToday = apiCall { client.get("nom/me/today") }
+
+    suspend fun registerDevice(request: DeviceRegisterRequest): DeviceRegistration =
+        apiCall { client.post("nom/me/device") { setBody(request) } }
+
+    suspend fun myCorrections(): List<MyCorrection> = apiCall { client.get("nom/me/discrepancies") }
+
+    suspend fun reportMissingPunch(type: PunchType, occurredAt: String, reason: String): JsonObject =
+        apiCall { client.post("nom/me/missing-punches") { setBody(MissingPunchRequest(type, occurredAt, reason)) } }
 
     suspend fun punchSettings(): PunchSettings = apiCall { client.get("nom/me/telework") }
 

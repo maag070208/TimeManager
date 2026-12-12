@@ -66,4 +66,8 @@ class KeystoreSecureStore(context: Context) : SecureStore {
 
 fun androidPlatformModule(context: Context) = module {
     single<SecureStore> { KeystoreSecureStore(context.applicationContext) }
+    // Al arrancar: necesita ver abrir la primera pantalla para mostrar la huella encima.
+    single<com.axzydev.checklab.core.device.DeviceKey>(createdAtStart = true) {
+        com.axzydev.checklab.core.device.KeystoreDeviceKey(context.applicationContext as android.app.Application)
+    }
 }

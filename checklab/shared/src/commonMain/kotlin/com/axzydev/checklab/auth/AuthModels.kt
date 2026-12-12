@@ -44,32 +44,6 @@ internal fun LoginAttempt.toLoginResult(): LoginResult = when {
 }
 
 @Serializable
-data class TotpEnrollRequest(val enrollmentToken: String)
-
-/** `POST /auth/totp/enroll`: la clave para la app de códigos y su URI `otpauth://` para el QR. */
-@Serializable
-data class TotpEnrollResponse(val secret: String, val otpauthUri: String)
-
-@Serializable
-data class TotpConfirmRequest(val enrollmentToken: String, val code: String)
-
-/** `POST /auth/totp/enroll/confirm`: sesión ya confirmada + códigos de respaldo (una sola vez). */
-@Serializable
-data class TotpConfirmResponse(val token: String, val refreshToken: String, val backupCodes: List<String> = emptyList())
-
-@Serializable
-data class TotpVerifyRequest(val challengeToken: String, val code: String)
-
-@Serializable
-data class TotpDisableRequest(val password: String, val code: String)
-
-@Serializable
-data class TotpBackupCodesRequest(val password: String, val code: String)
-
-@Serializable
-data class TotpBackupCodesResponse(val backupCodes: List<String> = emptyList())
-
-@Serializable
 data class RefreshRequest(val refreshToken: String)
 
 @Serializable
@@ -119,8 +93,6 @@ data class Me(
     val photoUrl: String? = null,
     val permissions: Map<String, PermissionScope> = emptyMap(),
     val language: String = "es",
-    /** `null` si el API no informa el estado del 2FA (cuentas de cliente). */
-    val totpEnabled: Boolean? = null,
 ) {
     val isPlatform: Boolean get() = tenant == null
     val firstName: String get() = name.substringBefore(' ')

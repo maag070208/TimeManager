@@ -6,21 +6,17 @@
 	<true/>
 	<key>CHECKLAB_API_URL</key>
 	<string>$(CHECKLAB_API_URL)</string>
-	<key>CHECKLAB_APP_VARIANT</key>
-	<string>$(CHECKLAB_APP_VARIANT)</string>
-	<key>UILaunchScreen</key>
-	<dict>
-		<key>UIColorName</key>
-		<string>LaunchBackground</string>
-	</dict>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>CheckLab guarda tu ubicación solo en el momento de checar, nunca en segundo plano.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>CheckLab se conecta al servidor de tu empresa en la red local.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Confirmas con Face ID que eres tú cuando checas desde tu teléfono registrado.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
 	</dict>
 </dict>
 </plist>

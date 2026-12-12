@@ -46,16 +46,12 @@ interface TokenProvider {
 
 /**
  * Cliente HTTP del API: base URL, JSON, token Bearer y un reintento tras
- * refrescar el token cuando el servidor responde 401.
- *
- * [tenantId] es el cliente que opera el equipo de CheckLab (`X-Tenant-Id`); en
- * la app de clientes siempre es `null` porque el cliente viene en el token.
+ * refrescar el token cuando el servidor responde 401. El cliente viene en el token.
  */
 fun createHttpClient(
     baseUrl: String,
     tokens: TokenProvider,
     engine: HttpClientEngine? = null,
-    tenantId: () -> String? = { null },
 ): HttpClient {
     val config: io.ktor.client.HttpClientConfig<*>.() -> Unit = {
         expectSuccess = false
@@ -65,7 +61,6 @@ fun createHttpClient(
             contentType(ContentType.Application.Json)
             // Soporte ve en el log qué versión de la app hizo la petición.
             header("X-Client-Version", "app/${AppVersion.VERSION} (${AppVersion.BUILD})")
-            tenantId()?.takeIf { it.isNotBlank() }?.let { header("X-Tenant-Id", it) }
         }
     }
     val client = if (engine != null) HttpClient(engine, config) else HttpClient(config)

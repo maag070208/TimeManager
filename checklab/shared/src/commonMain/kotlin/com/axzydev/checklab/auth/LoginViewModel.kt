@@ -2,7 +2,6 @@ package com.axzydev.checklab.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.axzydev.checklab.core.AppVariant
 import com.axzydev.checklab.core.network.ApiException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class LoginStep { Company, Credentials, TotpEnroll, TotpBackupCodes, TotpVerify }
+enum class LoginStep { Company, Credentials }
 
 data class LoginState(
     val step: LoginStep = LoginStep.Company,
@@ -21,51 +20,21 @@ data class LoginState(
     val password: String = "",
     val busy: Boolean = false,
     val error: String? = null,
-    val variant: AppVariant = AppVariant.CLIENT,
-    /** Reto 2FA en curso (solo app interna): alta del segundo factor o verificación. */
-    val totpKind: TotpKind? = null,
-    val totpSecret: String? = null,
-    val totpUri: String? = null,
-    val totpCode: String = "",
-    val useBackupCode: Boolean = false,
-    /** Códigos de respaldo recién generados: se muestran una sola vez. */
-    val backupCodes: List<String>? = null,
-) {
-    val platform: Boolean get() = variant == AppVariant.PLATFORM
-}
-
-/** Código de respaldo con el formato del API (`xxxx-xxxx`). */
-private val BACKUP_CODE = Regex("^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$")
-
-/** Validación local del código 2FA antes de mandarlo; el API sigue siendo la autoridad. */
-fun totpCodeProblem(code: String, backup: Boolean = false): String? {
-    val clean = code.trim()
-    return when {
-        clean.isEmpty() && backup -> "Escribe uno de tus códigos de respaldo."
-        clean.isEmpty() -> "Escribe el código de 6 dígitos de tu app."
-        backup && !BACKUP_CODE.matches(clean) -> "El código de respaldo tiene el formato xxxx-xxxx."
-        !backup && (clean.length != 6 || clean.any { !it.isDigit() }) -> "El código son 6 dígitos."
-        else -> null
-    }
-}
+)
 
 /**
  * Login de la app de clientes en dos pasos: el código de empresa y luego
  * usuario y contraseña. Si ya se entró antes, recuerda la empresa y abre
  * directo en usuario y contraseña ("Cambiar de empresa" vuelve al código); la
  * marca se refresca en segundo plano.
- *
- * La app interna del equipo CheckLab no pide empresa: entra sin ella y el API
- * solo acepta así a ADMIN/SUPPORT. Si la cuenta tiene 2FA, el login se detiene
- * en alta (QR + códigos de respaldo) o en verificación antes de abrir sesión.
  */
 class LoginViewModel(private val session: SessionRepository) : ViewModel() {
-    private val _state = MutableStateFlow(initialLoginState(session.lastTenant, session.lastTenantName, session.variant))
+    private val _state = MutableStateFlow(initialLoginState(session.lastTenant, session.lastTenantName))
     val state: StateFlow<LoginState> = _state.asStateFlow()
 
     init {
         val slug = session.lastTenant
-        if (session.variant == AppVariant.CLIENT && slug != null && _state.value.step == LoginStep.Credentials) {
+        if (slug != null && _state.value.step == LoginStep.Credentials) {
             viewModelScope.launch {
                 try {
                     val branding = session.branding(slug)
@@ -86,10 +55,8 @@ class LoginViewModel(private val session: SessionRepository) : ViewModel() {
     fun onCompany(value: String) = _state.update { it.copy(company = value.trim().lowercase(), error = null) }
     fun onUsername(value: String) = _state.update { it.copy(username = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
-    fun onTotpCode(value: String) = _state.update { it.copy(totpCode = value, error = null) }
 
     fun continueWithCompany() {
-        if (_state.value.variant == AppVariant.PLATFORM) return
         val slug = _state.value.company
         if (slug.isEmpty()) {
             _state.update { it.copy(error = "Escribe el código de tu empresa.") }
@@ -117,84 +84,8 @@ class LoginViewModel(private val session: SessionRepository) : ViewModel() {
             return
         }
         launchBusy {
-            val challenge = session.login(s.company.takeIf { s.variant == AppVariant.CLIENT }, s.username, s.password)
+            session.login(s.company, s.username, s.password)
             _state.update { it.copy(password = "") }
-            if (challenge != null) startChallenge(challenge)
-        }
-    }
-
-    /** Paso de alta: pide la clave y el QR del segundo factor al API. */
-    private suspend fun startChallenge(challenge: TotpChallenge) {
-        when (challenge.kind) {
-            TotpKind.Enroll -> {
-                val enrollment = session.enrollTotp()
-                _state.update {
-                    it.copy(
-                        step = LoginStep.TotpEnroll,
-                        totpKind = TotpKind.Enroll,
-                        totpSecret = enrollment.secret,
-                        totpUri = enrollment.otpauthUri,
-                        totpCode = "",
-                        useBackupCode = false,
-                        error = null,
-                    )
-                }
-            }
-            TotpKind.Verify -> _state.update {
-                it.copy(step = LoginStep.TotpVerify, totpKind = TotpKind.Verify, totpCode = "", useBackupCode = false, error = null)
-            }
-        }
-    }
-
-    /** Confirma el alta con el primer código de la app; luego se muestran los de respaldo. */
-    fun confirmEnrollment() {
-        val code = _state.value.totpCode
-        totpCodeProblem(code)?.let { problem ->
-            _state.update { it.copy(error = problem) }
-            return
-        }
-        launchBusy {
-            val backupCodes = session.confirmTotp(code)
-            _state.update {
-                it.copy(step = LoginStep.TotpBackupCodes, backupCodes = backupCodes, totpCode = "", error = null)
-            }
-        }
-    }
-
-    /** Ya guardó los códigos: recién aquí se guardan los tokens y se abre la sesión. */
-    fun acknowledgeBackupCodes() = launchBusy {
-        session.finishTotpLogin()
-        _state.update { it.copy(backupCodes = null) }
-    }
-
-    /** Verificación al entrar: código de 6 dígitos o uno de respaldo. */
-    fun verifyTotp() {
-        val s = _state.value
-        totpCodeProblem(s.totpCode, backup = s.useBackupCode)?.let { problem ->
-            _state.update { it.copy(error = problem) }
-            return
-        }
-        launchBusy { session.verifyTotp(s.totpCode.trim()) }
-    }
-
-    fun toggleBackupCode() = _state.update {
-        it.copy(useBackupCode = !it.useBackupCode, totpCode = "", error = null)
-    }
-
-    /** Abandona el 2FA y vuelve a usuario y contraseña (no abre sesión). */
-    fun cancelTotp() {
-        session.cancelTotp()
-        _state.update {
-            it.copy(
-                step = LoginStep.Credentials,
-                totpKind = null,
-                totpSecret = null,
-                totpUri = null,
-                totpCode = "",
-                useBackupCode = false,
-                backupCodes = null,
-                error = null,
-            )
         }
     }
 
@@ -213,17 +104,13 @@ class LoginViewModel(private val session: SessionRepository) : ViewModel() {
     }
 }
 
-/** Con una empresa recordada se abre directo en usuario y contraseña (solo la app de clientes). */
-fun initialLoginState(lastTenant: String?, lastTenantName: String?, variant: AppVariant = AppVariant.CLIENT): LoginState = when {
-    variant == AppVariant.PLATFORM -> LoginState(step = LoginStep.Credentials, variant = variant)
-    lastTenant.isNullOrBlank() -> LoginState(variant = variant)
-    else -> LoginState(
-        step = LoginStep.Credentials,
-        company = lastTenant,
-        companyName = lastTenantName ?: lastTenant,
-        variant = variant,
-    )
-}
+/** Con una empresa recordada se abre directo en usuario y contraseña. */
+fun initialLoginState(lastTenant: String?, lastTenantName: String?): LoginState =
+    if (lastTenant.isNullOrBlank()) {
+        LoginState()
+    } else {
+        LoginState(step = LoginStep.Credentials, company = lastTenant, companyName = lastTenantName ?: lastTenant)
+    }
 
 data class ChangePasswordState(
     val current: String = "",

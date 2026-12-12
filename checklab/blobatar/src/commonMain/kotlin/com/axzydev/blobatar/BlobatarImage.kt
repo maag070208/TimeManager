@@ -1,4 +1,4 @@
-package com.axzydev.checklab.design.blobatar
+package com.axzydev.blobatar
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size

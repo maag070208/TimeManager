@@ -22,9 +22,6 @@ import com.axzydev.checklab.people.ActasContent
 import com.axzydev.checklab.people.DepartmentsContent
 import com.axzydev.checklab.people.PeopleContent
 import com.axzydev.checklab.people.RecordsContent
-import com.axzydev.checklab.platform.ClientsContent
-import com.axzydev.checklab.platform.OperateClientContent
-import com.axzydev.checklab.platform.PlansContent
 import com.axzydev.checklab.schedules.AssignContent
 import com.axzydev.checklab.schedules.SchedulesContent
 
@@ -52,9 +49,6 @@ fun ColumnScope.SectionContent(id: String, me: Me) {
         "telework" -> TeleworkAdminContent()
         "roles" -> RolesContent()
         "audit" -> AuditContent(me)
-        PLATFORM_CLIENTS -> ClientsContent()
-        PLATFORM_PLANS -> PlansContent()
-        PLATFORM_OPERATE -> OperateClientContent()
         "catalogs" -> CatalogsContent(me)
         else -> Unit
     }

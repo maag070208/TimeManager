@@ -1,0 +1,46 @@
+appId: com.axzydev.checklab
+# Teléfono registrado (cliente con «exigir teléfono»). En un teléfono real la
+# huella o Face ID la pone una persona: el flujo espera hasta 60 s en ese paso.
+# Variables: QA_SLUG, QA_USER, QA_PASS, QA_NAME (primer nombre), QA_EXPECT
+# ("Entrada registrada.*" para la dueña del teléfono, ".*registrado a otra persona.*" para alguien más).
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Código de tu empresa"
+    timeout: 20000
+- tapOn:
+    point: "50%,63%"
+- inputText: ${QA_SLUG}
+- hideKeyboard
+- tapOn: "Continuar"
+- extendedWaitUntil:
+    visible: "Usuario o número de empleado"
+    timeout: 15000
+- tapOn:
+    point: "50%,50%"
+- inputText: ${QA_USER}
+- hideKeyboard
+- tapOn:
+    point: "50%,62%"
+- inputText: ${QA_PASS}
+- hideKeyboard
+- tapOn:
+    text: "Entrar a .*"
+- extendedWaitUntil:
+    visible: "Hola, ${QA_NAME}"
+    timeout: 25000
+- extendedWaitUntil:
+    visible: "Viernes.*|Lunes.*|Martes.*|Miércoles.*|Jueves.*|Sábado.*|Domingo.*"
+    timeout: 15000
+- takeScreenshot: 30-telefono-inicio
+- runFlow:
+    when:
+      visible: "Registrar entrada"
+    commands:
+      - tapOn: "Registrar entrada"
+      - takeScreenshot: 31-telefono-pide-biometria
+- extendedWaitUntil:
+    visible: ${QA_EXPECT}
+    timeout: 60000
+- takeScreenshot: 32-telefono-resultado

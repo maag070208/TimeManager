@@ -37,23 +37,6 @@ android {
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
 
-    // Dos apps desde el mismo código (ver `core/AppVariant.kt`): clientes y el
-    // equipo de CheckLab. La interna no ofrece el login de clientes y viceversa.
-    flavorDimensions += "app"
-    productFlavors {
-        create("client") {
-            dimension = "app"
-            buildConfigField("String", "APP_VARIANT", "\"client\"")
-            resValue("string", "app_name", "CheckLab")
-        }
-        create("platform") {
-            dimension = "app"
-            applicationIdSuffix = ".admin"
-            buildConfigField("String", "APP_VARIANT", "\"platform\"")
-            resValue("string", "app_name", "CheckLab Admin")
-        }
-    }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

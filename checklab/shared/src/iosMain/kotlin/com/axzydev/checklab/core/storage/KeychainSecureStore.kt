@@ -89,4 +89,5 @@ class KeychainSecureStore(private val service: String = "com.axzydev.checklab.se
 
 val iosPlatformModule = module {
     single<SecureStore> { KeychainSecureStore() }
+    single<com.axzydev.checklab.core.device.DeviceKey> { com.axzydev.checklab.core.device.SecureEnclaveDeviceKey(get()) }
 }

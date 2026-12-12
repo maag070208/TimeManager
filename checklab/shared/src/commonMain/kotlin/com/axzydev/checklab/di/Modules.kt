@@ -28,7 +28,6 @@ import com.axzydev.checklab.nom.MyWorkdayViewModel
 import com.axzydev.checklab.nom.NomApi
 import com.axzydev.checklab.nom.WorkerApi
 import com.axzydev.checklab.nom.WorkerPortalViewModel
-import com.axzydev.checklab.core.AppVariant
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -36,21 +35,15 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
 /** Módulos comunes. `platform` aporta el [com.axzydev.checklab.core.storage.SecureStore] nativo. */
-fun appModules(apiUrl: String, platform: Module, variant: AppVariant = AppVariant.CLIENT): List<Module> =
+fun appModules(apiUrl: String, platform: Module): List<Module> =
     listOf(
         platform,
         module {
-        single { variant }
-        single { com.axzydev.checklab.core.tenancy.TenantContext(get()) }
-        single {
-            val tenants = get<com.axzydev.checklab.core.tenancy.TenantContext>()
-            SessionRepository(get(), apiUrl, variant) { tokens ->
-                createHttpClient(apiUrl, tokens, tenantId = { tenants.selected.value?.id })
-            }
-        }
+        single { SessionRepository(get(), apiUrl) { tokens -> createHttpClient(apiUrl, tokens) } }
         single { get<SessionRepository>().client }
         single { DashboardApi(get()) }
         single { NomApi(get()) }
+        single { com.axzydev.checklab.nom.DeviceBinding(get(), get(), get()) }
         single { WorkerApi(get()) }
         single { ApprovalsApi(get()) }
         single { com.axzydev.checklab.approvals.UnreadCounter(get()) }
@@ -62,7 +55,7 @@ fun appModules(apiUrl: String, platform: Module, variant: AppVariant = AppVarian
         viewModel { LoginViewModel(get()) }
         viewModel { ChangePasswordViewModel(get()) }
         viewModel { HomeViewModel(get()) }
-        viewModel { MyWorkdayViewModel(get(), get(), get()) }
+        viewModel { MyWorkdayViewModel(get(), get(), get(), get()) }
         viewModel { WorkerPortalViewModel(get(), get<SessionRepository>()::today) }
         viewModel { NotificationsViewModel(get(), get()) }
         viewModel { OvertimeApprovalViewModel(get(), get<SessionRepository>()::today) }
@@ -92,16 +85,11 @@ fun appModules(apiUrl: String, platform: Module, variant: AppVariant = AppVarian
     com.axzydev.checklab.people.peopleOrgModule,
     com.axzydev.checklab.catalogs.catalogsModule,
     com.axzydev.checklab.payroll.nominaAdminModule,
-) + if (variant == AppVariant.PLATFORM) {
-    // La consola de clientes y planes solo existe en la app interna.
-    listOf(com.axzydev.checklab.platform.platformModule)
-} else {
-    emptyList()
-}
+)
 
-fun initKoin(apiUrl: String, platform: Module, variant: AppVariant = AppVariant.CLIENT, extra: KoinAppDeclaration = {}) {
+fun initKoin(apiUrl: String, platform: Module, extra: KoinAppDeclaration = {}) {
     startKoin {
         extra()
-        modules(appModules(apiUrl, platform, variant))
+        modules(appModules(apiUrl, platform))
     }
 }

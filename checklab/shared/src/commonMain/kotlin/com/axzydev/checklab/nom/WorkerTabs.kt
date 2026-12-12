@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,11 +40,13 @@ import com.axzydev.checklab.design.Eyebrow
 import com.axzydev.checklab.design.Field
 import com.axzydev.checklab.design.InfoRow
 import com.axzydev.checklab.design.Kpi
+import com.axzydev.checklab.design.LinkButton
 import com.axzydev.checklab.design.ListRow
 import com.axzydev.checklab.design.Notice
 import com.axzydev.checklab.design.PillTabs
 import com.axzydev.checklab.design.PrimaryButton
 import com.axzydev.checklab.home.Slot
+import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
 private val TABS = listOf("Mi checada", "Teletrabajo", "Registro y horas extra", "Vacaciones y permisos")
@@ -55,6 +58,7 @@ fun ColumnScope.MyWorkdayTabs(me: Me, portal: WorkerPortalViewModel = koinViewMo
     val state by portal.state.collectAsState()
     LaunchedEffect(me.id) { portal.load() }
 
+    PendingScheduleAgreements(state.agreements, state.busy, portal)
     PillTabs(TABS, tab, { tab = it; portal.dismiss() })
     if (tab != 0) {
         state.notice?.let { Notice(it, error = false) }
@@ -223,27 +227,82 @@ private fun ComplianceTab(c: Compliance, busy: Boolean, vm: WorkerPortalViewMode
 
 @Composable
 private fun WeekCard(c: Compliance, busy: Boolean, vm: WorkerPortalViewModel) {
-    val (start, end) = vm.currentWeek()
     var note by remember { mutableStateOf("") }
-    val done = c.acknowledgments.firstOrNull { day(it.periodStart) == start }
-    BentoCard(Modifier.fillMaxWidth()) {
-        Eyebrow("Constancia semanal")
-        if (done != null) {
-            Text("Semana del $start al $end: ${if (done.status == "ACCEPTED") "confirmada" else "con discrepancia"} el ${day(done.acceptedAt)}.", fontSize = 14.sp)
-        } else {
-            Text("Revisa tu semana del $start al $end y confírmala, o reporta qué no coincide.", fontSize = 14.sp)
-            Field(note, { note = it }, "Nota (si algo no coincide)")
-            ButtonPair("Confirmar mi semana", { vm.acknowledgeWeek(start, end, true, note) }, "Reportar", { vm.acknowledgeWeek(start, end, false, note) }, busy)
+    var reporting by remember { mutableStateOf(false) }
+    val closed = c.weeks?.previous
+    val done = c.closedAck
+    BentoCard(Modifier.fillMaxWidth(), tint = if (done?.status == "ACCEPTED") Brand.MintSoft else if (done != null) Brand.AmberSoft else Brand.Surface) {
+        Eyebrow("Confirma tus horas")
+        Text("Mi registro de jornada", color = Brand.Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        if (closed != null && closed.workedDays.isNotEmpty()) {
+            Text("Tu semana pasada · ${rangeOf(closed)}", color = Brand.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            val n = closed.workedDays.size
+            Text("Trabajaste ${formatMinutes(closed.workedMin)} en $n día${if (n == 1) "" else "s"}.", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            closed.workedDays.forEach { d -> InfoRow(shortDay(d.date), formatMinutes(d.workedMin)) }
         }
-        c.acknowledgments.take(4).forEach { a ->
-            val t = a.summary.totals
-            ListRow(
-                title = "${day(a.periodStart)} al ${day(a.periodEnd)}",
-                detail = "Ordinarias ${formatMinutes(t.ordinaryMin)} · dobles ${formatMinutes(t.otDoubleMin)} · triples ${formatMinutes(t.otTripleMin)}",
-                status = if (a.status == "ACCEPTED") "Confirmada" else "Discrepancia",
-                statusColor = if (a.status == "ACCEPTED") Brand.MintInk else Brand.AmberInk,
-                statusTint = if (a.status == "ACCEPTED") Brand.MintSoft else Brand.AmberSoft,
+        when {
+            done != null -> Text(
+                "${if (done.status == "ACCEPTED") "Semana confirmada" else "Discrepancia enviada"}. Ya respondiste esta semana.",
+                color = if (done.status == "ACCEPTED") Brand.MintInk else Brand.AmberInk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
             )
+            closed == null -> Text("No se pudo cargar tu semana. Vuelve a intentarlo con conexión.", color = Brand.Muted, fontSize = 13.sp)
+            closed.workedDays.isEmpty() -> Text(
+                "Tu semana pasada (${rangeOf(closed)}) no tiene horas registradas, así que no hay nada que confirmar. Al cerrar cada semana te pediremos revisar tus horas aquí.",
+                color = Brand.Muted,
+                fontSize = 13.sp,
+            )
+            reporting -> {
+                Field(note, { note = it }, "Describe la discrepancia")
+                ButtonPair("Enviar discrepancia", { vm.acknowledgeWeek(closed, false, note); reporting = false; note = "" }, "Cancelar", { reporting = false }, busy)
+            }
+            else -> {
+                Text("¿Estas horas están bien?", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("Si coinciden con lo que trabajaste, confírmalo: queda como constancia de tus horas.", color = Brand.Muted, fontSize = 13.sp)
+                PrimaryButton("Sí, todo correcto", { vm.acknowledgeWeek(closed, true, null) }, busy = busy)
+                LinkButton("Algo no coincide", { reporting = true })
+            }
+        }
+        c.weeks?.current?.let { w ->
+            Text(
+                if (w.workedMin > 0) "Esta semana (${rangeOf(w)}) llevas ${formatMinutes(w.workedMin)}. La confirmas cuando termine."
+                else "Esta semana (${rangeOf(w)}) aún no tienes horas registradas.",
+                color = Brand.Muted,
+                fontSize = 12.5.sp,
+            )
+        }
+    }
+}
+
+private val SHORT_WEEKDAYS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+private val SHORT_MONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+private fun shortDay(key: String): String = runCatching {
+    val d = LocalDate.parse(key.take(10))
+    "${SHORT_WEEKDAYS[d.dayOfWeek.ordinal]} ${d.day} ${SHORT_MONTHS[d.month.ordinal]}"
+}.getOrDefault(key)
+
+private fun rangeOf(w: MyWeek) = "${shortDay(w.periodStart)} al ${shortDay(w.periodEnd)}"
+
+/** Acuerdos de jornada por aceptar: van arriba de las pestañas, como en la web. */
+@Composable
+private fun PendingScheduleAgreements(rows: List<DistributionAgreement>, busy: Boolean, vm: WorkerPortalViewModel) {
+    rows.forEach { row ->
+        BentoCard(Modifier.fillMaxWidth(), tint = Color(0x142F6FDB)) {
+            Eyebrow("Tu empresa te propone un acuerdo de jornada", color = Color(0xFF2F6FDB))
+            Text(row.evidenceText, fontSize = 14.sp)
+            Text(
+                row.effectiveTo?.let { "Del ${day(row.effectiveFrom)} al ${day(it)}" } ?: "Desde el ${day(row.effectiveFrom)}",
+                color = Brand.Muted,
+                fontSize = 12.sp,
+            )
+            Text(
+                "Si lo aceptas, los días más largos de este acuerdo cuentan como jornada normal y no como tiempo extra. Si no estás de acuerdo, no lo aceptes y habla con Recursos Humanos.",
+                color = Brand.Muted,
+                fontSize = 12.sp,
+            )
+            PrimaryButton("Aceptar acuerdo", { vm.acceptDistributionAgreement(row.id) }, busy = busy)
         }
     }
 }

@@ -1,6 +1,16 @@
 package com.axzydev.checklab.auth
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.axzydev.blobatar.BlobatarImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,13 +77,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.axzydev.checklab.core.AppVariant
 import com.axzydev.checklab.design.Brand
 import com.axzydev.checklab.design.Icon
 import com.axzydev.checklab.design.Lucide
 import com.axzydev.checklab.design.LucideIcon
 import com.axzydev.checklab.design.Notice
-import com.axzydev.checklab.design.blobatar.hexColor
 import com.axzydev.checklab.resources.Res
 import com.axzydev.checklab.resources.logo_dark_bg
 import io.github.alexzhirkevich.qrose.options.QrBrush
@@ -105,9 +113,36 @@ private fun initials(name: String) =
 
 private fun shortTenant(name: String) = name.replace(Regex("^Cliente\\s+(E2E\\s+)?", RegexOption.IGNORE_CASE), "")
 
-/** Panel navy con halo ámbar y anillos: solo la marca de la empresa (o de CheckLab). */
+/** Figuras del panel de marca: las mismas semillas que la web (`LoginBrandPanel.tsx`). */
+private val AVATAR_SEEDS = listOf("entrada", "comida", "turno-noche", "salida")
+
+private val FEATURES = listOf(
+    Lucide.Fingerprint to "Checadas y biometría",
+    Lucide.CalendarClock to "Horarios y turnos",
+    Lucide.Timer to "Horas extra",
+    Lucide.FileChart to "Reportes de asistencia",
+)
+
+/** Color de marca de la empresa (`#RRGGBB`); cualquier otra cosa usa el menta de CheckLab. */
+private fun brandAccent(hex: String?): Color =
+    hex?.removePrefix("#")?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { Color(0xFF000000 or it) } ?: Brand.Mint
+
+/** Punto ámbar con un halo que crece y se desvanece, como `.login-pulse` de la web. */
 @Composable
-private fun BrandHero(companyName: String?) {
+private fun Pulse() {
+    val halo by rememberInfiniteTransition(label = "pulse").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "halo",
+    )
+    Canvas(Modifier.size(16.dp)) {
+        val r = 4.dp.toPx()
+        drawCircle(Brand.Amber.copy(alpha = 0.6f * (1 - halo)), radius = r + 4.dp.toPx() * halo)
+        drawCircle(Brand.Amber, radius = r)
+    }
+}
+
+/** Panel navy de la web: marca de la empresa, titular, el equipo en blobatars y lo que incluye. */
+@Composable
+private fun BrandHero(companyName: String?, companyColor: String?) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -125,7 +160,7 @@ private fun BrandHero(companyName: String?) {
                 drawCircle(Brand.Amber.copy(alpha = 0.18f), radius = 144.dp.toPx(), center = ring, style = Stroke(2.dp.toPx()))
             }
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 60.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 52.dp),
     ) {
         Column {
             if (companyName != null) {
@@ -145,13 +180,88 @@ private fun BrandHero(companyName: String?) {
             } else {
                 Image(painterResource(Res.drawable.logo_dark_bg), contentDescription = "Logotipo de CheckLab", modifier = Modifier.height(46.dp))
             }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "ASISTENCIA · RECURSOS HUMANOS",
+                color = LoginColors.OnBrandMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.8.sp,
+            )
+
+            Spacer(Modifier.height(28.dp))
+            Text(
+                buildAnnotatedString {
+                    append("Cada checada, ")
+                    withStyle(SpanStyle(color = brandAccent(companyColor))) { append("en su lugar.") }
+                },
+                color = LoginColors.OnBrand,
+                fontSize = 28.sp,
+                lineHeight = 31.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.6).sp,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Checadas, horarios y horas extra de todo tu equipo en un solo registro, listo para revisar.",
+                color = LoginColors.OnBrandMuted,
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+            )
+
+            Spacer(Modifier.height(20.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Brand.Paper.copy(alpha = 0.06f))
+                    .border(1.dp, Brand.Paper.copy(alpha = 0.09f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                    AVATAR_SEEDS.forEach { seed ->
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(Brand.Navy).padding(3.dp).clip(CircleShape).background(Brand.Paper),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            BlobatarImage(seed, size = 30.dp)
+                        }
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Tu equipo en tiempo real", color = LoginColors.OnBrand, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Entradas y salidas al momento", color = LoginColors.OnBrandMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            FEATURES.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    row.forEach { (icon, label) ->
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, Brand.Mint, size = 15.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, color = LoginColors.OnBrand, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pulse()
+                Spacer(Modifier.width(6.dp))
+                Text("Registro en tiempo real", color = LoginColors.OnBrandMuted, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+            }
         }
     }
 }
 
 /** Hoja blanca que se monta sobre el panel de marca, como la tarjeta del login web. */
 @Composable
-fun LoginScaffold(companyName: String?, content: @Composable ColumnScope.() -> Unit) {
+fun LoginScaffold(companyName: String?, companyColor: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     // Con el teclado abierto, el formulario sube al final para que el campo, el
@@ -170,7 +280,7 @@ fun LoginScaffold(companyName: String?, content: @Composable ColumnScope.() -> U
                 .verticalScroll(scroll)
                 .imePadding(),
         ) {
-            BrandHero(companyName)
+            BrandHero(companyName, companyColor)
             Column(
                 Modifier
                     .offset(y = (-28).dp)
@@ -228,6 +338,7 @@ private fun PillField(
     imeAction: ImeAction = ImeAction.Next,
     onDone: () -> Unit = {},
     password: Boolean = false,
+    help: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
@@ -284,6 +395,10 @@ private fun PillField(
             )
         }
     }
+    if (help != null) {
+        Spacer(Modifier.height(6.dp))
+        Text(help, color = LoginColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+    }
     Spacer(Modifier.height(18.dp))
 }
 
@@ -327,11 +442,11 @@ private fun TextLink(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Footer(platform: Boolean = false) {
+private fun Footer() {
     Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth()) {
         Text(
-            if (platform) "CheckLab Admin · Consola del equipo" else "CheckLab · Control de asistencia",
+            "CheckLab · Control de asistencia",
             color = LoginColors.Muted,
             fontSize = 12.5.sp,
             modifier = Modifier.weight(1f),
@@ -343,14 +458,11 @@ private fun Footer(platform: Boolean = false) {
 @Composable
 fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
-    val platform = state.variant == AppVariant.PLATFORM
-    LoginScaffold(companyName = if (platform) null else state.companyName) {
-        Badge(if (platform) "Equipo CheckLab" else "Acceso seguro")
-        // La app interna no tiene paso de empresa: entra sin cliente y solo se detiene por el 2FA.
-        val step = if (platform && state.step == LoginStep.Company) LoginStep.Credentials else state.step
-        when (step) {
+    LoginScaffold(companyName = state.companyName, companyColor = state.companyColor) {
+        Badge("Acceso seguro")
+        when (state.step) {
             LoginStep.Company -> {
-                Heading("Bienvenido de nuevo", "Entra para checar y ver tu jornada.")
+                Heading("Bienvenido de nuevo", "Escribe el código de tu empresa para entrar.")
                 Spacer(Modifier.height(22.dp))
                 if (notice != null) {
                     Notice(notice, error = false)
@@ -365,65 +477,34 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Done,
                     onDone = viewModel::continueWithCompany,
+                    help = "El código te lo da Recursos Humanos; no es tu usuario.",
                 )
                 state.error?.let {
                     Notice(it)
                     Spacer(Modifier.height(14.dp))
                 }
-                SubmitButton("Continuar", Lucide.ArrowRight, state.busy, viewModel::continueWithCompany)
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    "¿No sabes tu código? Pídelo a Recursos Humanos de tu empresa.",
-                    color = LoginColors.Muted,
-                    fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
+                SubmitButton(if (state.busy) "Buscando…" else "Continuar", Lucide.ArrowRight, state.busy, viewModel::continueWithCompany)
             }
 
             LoginStep.Credentials -> {
-                if (platform) {
-                    Heading("Consola del equipo", "Entra con tu cuenta de CheckLab para administrar a los clientes.")
-                } else {
-                    Heading("Bienvenido de nuevo", "Entra para checar y ver tu jornada.")
-                }
-                Spacer(Modifier.height(if (platform) 4.dp else 16.dp))
-                // La empresa recordada, con el cambio a la mano (la app interna no tiene empresa).
-                if (!platform) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(LoginColors.TenantChipBg)
-                            .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Lucide.Building, LoginColors.TenantChipText, size = 18.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Empresa", color = LoginColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text(state.companyName.orEmpty(), color = LoginColors.TenantChipText, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text(
-                            "Cambiar",
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color.White)
-                                .clickable(role = Role.Button, onClickLabel = "Cambiar de empresa", onClick = viewModel::back)
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            color = LoginColors.TenantChipText,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Spacer(Modifier.height(22.dp))
-                }
+                Heading("Bienvenido de nuevo", "Inicia sesión para registrar y consultar la asistencia.")
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Acceso para ${shortTenant(state.companyName.orEmpty())}",
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(LoginColors.TenantChipBg).padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = LoginColors.TenantChipText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(22.dp))
                 if (notice != null) {
                     Notice(notice, error = false)
                     Spacer(Modifier.height(14.dp))
                 }
                 PillField(
-                    label = if (platform) "Usuario" else "Usuario o número de empleado",
+                    label = "Usuario o número de empleado",
                     value = state.username,
                     onChange = viewModel::onUsername,
                     placeholder = "admin",
@@ -444,7 +525,7 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
                     Notice(it)
                     Spacer(Modifier.height(14.dp))
                 }
-                val name = if (platform) null else state.companyName
+                val name = state.companyName
                 SubmitButton(
                     when {
                         state.busy -> "Entrando…"
@@ -455,147 +536,16 @@ fun LoginScreen(notice: String?, viewModel: LoginViewModel = koinViewModel()) {
                     state.busy,
                     viewModel::submit,
                 )
+                Spacer(Modifier.height(6.dp))
+                TextLink("¿No es tu empresa? Cambiar", viewModel::back)
             }
 
-            LoginStep.TotpEnroll -> TotpEnrollStep(state, viewModel)
-            LoginStep.TotpBackupCodes -> TotpBackupCodesStep(state, viewModel)
-            LoginStep.TotpVerify -> TotpVerifyStep(state, viewModel)
         }
-        Footer(platform)
+        Footer()
     }
 }
 
 /** QR del `otpauthUri` con la misma librería de la credencial de Mi perfil. */
-@Composable
-private fun TotpQr(uri: String) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .border(1.dp, LoginColors.CardBorder, RoundedCornerShape(20.dp))
-            .padding(14.dp),
-    ) {
-        Image(
-            rememberQrCodePainter(uri) { colors { dark = QrBrush.solid(Brand.Navy) } },
-            contentDescription = "Código QR para tu app de verificación",
-            modifier = Modifier.size(190.dp),
-        )
-    }
-}
-
-@Composable
-private fun BackupCodeList(codes: List<String>) {
-    SelectionContainer {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            codes.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { code ->
-                        Text(
-                            code,
-                            modifier = Modifier.weight(1f),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Brand.Ink,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Alta del segundo factor: QR, clave manual y el primer código de la app. */
-@Composable
-private fun TotpEnrollStep(state: LoginState, viewModel: LoginViewModel) {
-    Badge("Segundo factor")
-    Heading(
-        "Activa la verificación en dos pasos",
-        "Escanea el código con Google Authenticator, 1Password o Authy y escribe el de 6 dígitos para confirmar.",
-    )
-    Spacer(Modifier.height(18.dp))
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val uri = state.totpUri
-        if (uri != null) TotpQr(uri)
-    }
-    Spacer(Modifier.height(16.dp))
-    Text("Si no puedes escanearlo, escribe esta clave en tu app:", color = LoginColors.Muted, fontSize = 13.sp)
-    Spacer(Modifier.height(6.dp))
-    SelectionContainer {
-        Text(
-            state.totpSecret.orEmpty(),
-            fontFamily = FontFamily.Monospace,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = Brand.Ink,
-        )
-    }
-    Spacer(Modifier.height(18.dp))
-    PillField(
-        label = "Código de 6 dígitos",
-        value = state.totpCode,
-        onChange = viewModel::onTotpCode,
-        placeholder = "123456",
-        icon = Lucide.ShieldCheck,
-        keyboardType = KeyboardType.Number,
-        imeAction = ImeAction.Done,
-        onDone = viewModel::confirmEnrollment,
-    )
-    state.error?.let {
-        Notice(it)
-        Spacer(Modifier.height(14.dp))
-    }
-    SubmitButton(if (state.busy) "Verificando…" else "Activar y continuar", Lucide.ShieldCheck, state.busy, viewModel::confirmEnrollment)
-    TextLink("Cancelar y volver", viewModel::cancelTotp)
-}
-
-/** Los 8 códigos de respaldo se muestran una sola vez, antes de abrir la sesión. */
-@Composable
-private fun TotpBackupCodesStep(state: LoginState, viewModel: LoginViewModel) {
-    Badge("Códigos de respaldo")
-    Heading("Guarda tus códigos de respaldo", "Cada código sirve una sola vez si pierdes el teléfono. No volverás a verlos.")
-    Spacer(Modifier.height(16.dp))
-    Notice("Escríbelos en un lugar seguro o guárdalos en tu gestor de contraseñas antes de continuar.", error = false)
-    Spacer(Modifier.height(16.dp))
-    val codes = state.backupCodes.orEmpty()
-    BackupCodeList(codes)
-    Spacer(Modifier.height(20.dp))
-    state.error?.let {
-        Notice(it)
-        Spacer(Modifier.height(14.dp))
-    }
-    SubmitButton(if (state.busy) "Entrando…" else "Ya los guardé", Lucide.ArrowRight, state.busy, viewModel::acknowledgeBackupCodes)
-}
-
-/** Verificación al entrar, con código de la app o de respaldo. */
-@Composable
-private fun TotpVerifyStep(state: LoginState, viewModel: LoginViewModel) {
-    Badge("Verificación en dos pasos")
-    Heading(
-        "Confirma que eres tú",
-        if (state.useBackupCode) "Escribe uno de tus códigos de respaldo." else "Escribe el código de 6 dígitos de tu app.",
-    )
-    Spacer(Modifier.height(22.dp))
-    PillField(
-        label = if (state.useBackupCode) "Código de respaldo" else "Código de 6 dígitos",
-        value = state.totpCode,
-        onChange = viewModel::onTotpCode,
-        placeholder = if (state.useBackupCode) "abcd-efgh" else "123456",
-        icon = Lucide.ShieldCheck,
-        keyboardType = if (state.useBackupCode) KeyboardType.Text else KeyboardType.Number,
-        imeAction = ImeAction.Done,
-        onDone = viewModel::verifyTotp,
-    )
-    state.error?.let {
-        Notice(it)
-        Spacer(Modifier.height(14.dp))
-    }
-    SubmitButton(if (state.busy) "Verificando…" else "Entrar", Lucide.LogIn, state.busy, viewModel::verifyTotp)
-    TextLink(if (state.useBackupCode) "Usar el código de la app" else "Usar un código de respaldo", viewModel::toggleBackupCode)
-    TextLink("Volver a iniciar sesión", viewModel::cancelTotp)
-}
-
 @Composable
 fun ChangePasswordScreen(viewModel: ChangePasswordViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()

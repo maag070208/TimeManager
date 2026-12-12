@@ -93,6 +93,7 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.composeViewmodel)
             implementation(libs.qrose)
+            implementation(project(":blobatar"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

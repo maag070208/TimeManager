@@ -1,0 +1,14 @@
+appId: com.axzydev.checklab
+# Checada con el teléfono ya registrado y aprobado (sin borrar datos). La huella
+# o Face ID la pone una persona: espera hasta 60 s. QA_EXPECT: texto esperado.
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Registrar entrada|Registrar salida|Salida a comer|Regreso de comer"
+    timeout: 20000
+- tapOn: "Registrar entrada|Registrar salida|Salida a comer|Regreso de comer"
+- takeScreenshot: 33-telefono-pide-biometria
+- extendedWaitUntil:
+    visible: ${QA_EXPECT}
+    timeout: 60000
+- takeScreenshot: 34-telefono-checada-firmada

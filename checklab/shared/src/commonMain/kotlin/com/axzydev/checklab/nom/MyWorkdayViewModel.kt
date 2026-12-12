@@ -3,11 +3,14 @@ package com.axzydev.checklab.nom
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.auth.Me
+import com.axzydev.checklab.core.device.DeviceKeyException
 import com.axzydev.checklab.core.location.LocationProvider
 import com.axzydev.checklab.core.location.LocationResult
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.core.storage.SecureStore
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +50,14 @@ data class MyWorkdayState(
     val agreementProposal: RecordProposal? = null,
     /** Aviso de privacidad del cliente; `null` mientras no llega o si el API no lo trae. */
     val privacy: MyPrivacyNotice? = null,
+    /** Horario de hoy y si la entrada fue a tiempo; `null` sin red o si el API no lo trae. */
+    val dayStatus: MyToday? = null,
+    /** Correcciones que la persona pidió, de la más reciente a la más vieja. */
+    val corrections: List<MyCorrection> = emptyList(),
+    /** Teléfono registrado de la persona; `null` si aún no se sabe. */
+    val device: DeviceRegistration? = null,
+    /** Lo que se ve viene de la última vez que hubo red. */
+    val offline: Boolean = false,
     val busy: Boolean = false,
     /** Checadas que la persona ya reportó en esta sesión: muestran "Enviada" en lugar de "Corregir". */
     val reported: Set<String> = emptySet(),
@@ -63,6 +74,9 @@ data class MyWorkdayState(
 
     /** Falta aceptar el aviso vigente: la checada sigue, pero sin ubicación. */
     val privacyPending: Boolean get() = privacy?.pending == true
+
+    /** RH exige checar desde el teléfono registrado y algo lo impide aquí. */
+    val deviceBlock: DeviceBlock? get() = blockOfDevice(device)
 
     /** Solo se pide la ubicación si el cliente la usa, la persona la comparte y ya aceptó el aviso. */
     val asksLocation: Boolean get() = geoEnabled && shareLocation && !privacyPending
@@ -112,16 +126,24 @@ class MyWorkdayViewModel(
     private val api: NomApi,
     private val store: SecureStore,
     private val worker: WorkerApi,
+    private val devices: DeviceBinding,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MyWorkdayState())
     val state: StateFlow<MyWorkdayState> = _state.asStateFlow()
 
     private var queue: PunchQueue? = null
+    private var snapshot: WorkdayCache? = null
+    private var refreshing: Job? = null
+    private var retrying: Job? = null
     private var timezone = TimeZone.of("America/Mexico_City")
+    private var userId: String? = null
 
     fun start(me: Me) {
         timezone = me.tenant?.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: timezone
+        userId = me.id
+        _state.update { it.copy(device = devices.cached(me.id)) }
         queue = PunchQueue(store, api, me.id)
+        snapshot = WorkdayCache(store, me.id)
         // La sesión ya trae los canales del cliente: si no hay APP, se oculta la
         // checada desde el inicio, sin esperar a `/nom/me/telework`.
         val tenantChannels = me.tenant?.punchChannels.orEmpty()
@@ -130,21 +152,32 @@ class MyWorkdayViewModel(
             _state.update { it.copy(punchChannels = tenantChannels, canPunch = it.canPunch && tenantCanPunch) }
         }
         refresh()
+        keepRetrying()
     }
 
+    /**
+     * Manda la cola y vuelve a leer el día. Sin red se queda con lo último que
+     * se leyó (guardado cifrado), para que el siguiente paso no se repita al
+     * abrir la app sin señal. Una lectura a la vez: el regreso a la app y el
+     * reintento no se encimen.
+     */
     fun refresh() {
         val q = queue ?: return
-        viewModelScope.launch {
-            _state.update { it.copy(loading = it.history.isEmpty(), pending = q.pending()) }
+        if (refreshing?.isActive == true) return
+        refreshing = viewModelScope.launch {
+            if (_state.value.history.isEmpty()) snapshot?.load()?.let { cached -> applySnapshot(cached) }
+            _state.update { it.copy(loading = it.history.isEmpty() && !it.offline, pending = q.pending()) }
             val rejected = q.flush()
             try {
                 val todayKey = Clock.System.todayIn(timezone)
                 val from = todayKey.minus(DatePeriod(days = 13))
-                val history = api.myPunches(from = from.toString(), to = todayKey.toString(), limit = 300)
-                    .sortedByDescending { it.occurredAt }
-                val today = history.filter { dayOf(it.occurredAt) == todayKey.toString() }.sortedBy { it.occurredAt }
+                val historyCall = async { api.myPunches(from = from.toString(), to = todayKey.toString(), limit = 300) }
                 val settingsCall = async { runCatching { api.punchSettings() }.getOrNull() }
                 val privacyCall = async { runCatching { worker.myPrivacy() }.getOrNull() }
+                val todayCall = async { runCatching { api.today() }.getOrNull() }
+                val correctionsCall = async { runCatching { api.myCorrections() }.getOrNull() }
+                val deviceCall = async { userId?.let { id -> runCatching { devices.register(id) }.getOrNull() } }
+                val history = historyCall.await().sortedByDescending { it.occurredAt }
                 val settings = settingsCall.await()
                 val privacy = privacyCall.await()
                 val agreementPending = settings?.remoteAgreementPending == true
@@ -152,7 +185,8 @@ class MyWorkdayViewModel(
                 _state.update {
                     it.copy(
                         loading = false,
-                        today = today,
+                        offline = false,
+                        today = todayOf(history),
                         history = history,
                         geoEnabled = settings?.remoteGeolocationEnabled ?: it.geoEnabled,
                         lunchEnabled = settings?.lunchPunchEnabled ?: it.lunchEnabled,
@@ -161,12 +195,59 @@ class MyWorkdayViewModel(
                         agreementProposal = proposal ?: it.agreementProposal,
                         privacy = privacy ?: it.privacy,
                         punchChannels = settings?.punchChannels?.takeIf { channels -> channels.isNotEmpty() } ?: it.punchChannels,
+                        dayStatus = todayCall.await() ?: it.dayStatus,
+                        corrections = correctionsCall.await() ?: it.corrections,
+                        device = deviceCall.await() ?: it.device,
                         pending = q.pending(),
                         error = rejected.firstOrNull()?.let { e -> "Una checada guardada sin red no se aceptó: ${e.message}" },
                     )
                 }
+                saveSnapshot()
             } catch (e: ApiException) {
-                _state.update { it.copy(loading = false, pending = q.pending(), error = if (e.isNetwork) null else e.message) }
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        offline = e.isNetwork,
+                        today = todayOf(it.history),
+                        pending = q.pending(),
+                        error = rejected.firstOrNull()?.let { r -> "Una checada guardada sin red no se aceptó: ${r.message}" } ?: if (e.isNetwork) null else e.message,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun todayOf(history: List<MyPunch>): List<MyPunch> {
+        val key = Clock.System.todayIn(timezone).toString()
+        return history.filter { dayOf(it.occurredAt) == key }.sortedBy { it.occurredAt }
+    }
+
+    private fun applySnapshot(cached: WorkdaySnapshot) = _state.update {
+        it.copy(
+            offline = true,
+            loading = false,
+            history = cached.history,
+            today = todayOf(cached.history),
+            geoEnabled = cached.geoEnabled,
+            lunchEnabled = cached.lunchEnabled,
+            canPunch = it.canPunch && cached.canPunch,
+            punchChannels = cached.punchChannels.ifEmpty { it.punchChannels },
+            corrections = cached.corrections,
+        )
+    }
+
+    private fun saveSnapshot() {
+        val s = _state.value
+        snapshot?.save(WorkdaySnapshot(s.history, s.geoEnabled, s.lunchEnabled, s.canPunch, s.punchChannels, s.corrections))
+    }
+
+    /** Mientras haya checadas sin enviar se reintenta solo, sin esperar a que la persona toque nada. */
+    private fun keepRetrying() {
+        if (retrying?.isActive == true) return
+        retrying = viewModelScope.launch {
+            while (true) {
+                delay(RETRY_MS)
+                if (_state.value.pending.isNotEmpty() || _state.value.offline) refresh()
             }
         }
     }
@@ -222,6 +303,10 @@ class MyWorkdayViewModel(
             _state.update { it.copy(error = "Antes de checar, acepta el acuerdo de método de registro.") }
             return
         }
+        s.deviceBlock?.let { block ->
+            _state.update { it.copy(error = block.message) }
+            return
+        }
         _state.update { it.copy(busy = true, notice = null, error = null) }
         viewModelScope.launch {
             try {
@@ -238,25 +323,90 @@ class MyWorkdayViewModel(
                 } else {
                     null
                 }
-                val request = PunchRequest(
+                val unsigned = PunchRequest(
                     type = type,
+                    clientEventId = newEventId(),
                     latitude = fix?.latitude,
                     longitude = fix?.longitude,
                     gpsAccuracyMeters = fix?.accuracyMeters,
                 )
+                // Lo guardado puede ser viejo (RH acaba de exigir el teléfono): se pregunta
+                // al API justo antes de checar; sin red se usa lo último que dijo.
+                val id = userId
+                val device = id?.let { runCatching { devices.register(it) }.getOrNull() } ?: s.device
+                _state.update { it.copy(device = device) }
+                blockOfDevice(device)?.let { block ->
+                    _state.update { it.copy(error = block.message) }
+                    return@launch
+                }
+                // RH exige el teléfono registrado: la checada se firma con huella o Face ID
+                // antes de mandarla o guardarla sin red.
+                val request = if (device?.required == true && id != null) devices.sign(id, device, unsigned) else unsigned
                 val notice = when (val outcome = q.punch(request)) {
-                    is PunchOutcome.Sent -> "${type.label} registrada a las ${timeOf(outcome.punch.occurredAt)}"
+                    is PunchOutcome.Sent -> {
+                        keepSent(outcome.punch)
+                        "${type.label} registrada a las ${timeOf(outcome.punch.occurredAt)}"
+                    }
                     is PunchOutcome.Queued -> "${type.label} guardada sin conexión; se enviará sola (${outcome.pending} pendiente${if (outcome.pending > 1) "s" else ""})"
                 }
                 _state.update { it.copy(notice = listOfNotNull(notice, locationNote).joinToString(" · ")) }
                 refresh()
             } catch (e: ApiException) {
                 _state.update { it.copy(error = e.message) }
+                if (e.code.startsWith("DEVICE_")) refreshDevice()
+            } catch (e: DeviceKeyException) {
+                val message = if (e is DeviceKeyException.Invalidated) "${e.message} RH debe aprobar de nuevo tu teléfono para checar." else e.message
+                _state.update { it.copy(error = message) }
+                if (e is DeviceKeyException.Invalidated) refreshDevice()
             } finally {
                 _state.update { it.copy(busy = false) }
             }
         }
     }
+
+    /** Relee solo el teléfono registrado: recargar todo el día borraría el aviso del error. */
+    private suspend fun refreshDevice() {
+        val id = userId ?: return
+        runCatching { devices.register(id) }.getOrNull()?.let { device -> _state.update { it.copy(device = device) } }
+    }
+
+    /** La checada aceptada se pinta ya y se guarda: si la red cae antes de releer, el siguiente paso no se repite. */
+    private fun keepSent(punch: RemotePunch) {
+        _state.update { s ->
+            if (s.history.any { it.id == punch.id }) return@update s
+            val history = (listOf(MyPunch(punch.id, "REMOTE", punch.type, punch.occurredAt)) + s.history).sortedByDescending { it.occurredAt }
+            s.copy(history = history, today = todayOf(history))
+        }
+        saveSnapshot()
+    }
+
+    /** Checada olvidada: la persona dice qué paso, qué día y a qué hora; RH la revisa. */
+    fun reportMissingPunch(type: PunchType, dateKey: String, time: String, reason: String, onDone: () -> Unit) {
+        if (reason.trim().length < 5) {
+            _state.update { it.copy(error = "Explica el motivo con al menos 5 caracteres.") }
+            return
+        }
+        val at = runCatching {
+            val (h, m) = time.split(":").map { it.toInt() }
+            LocalDateTime(LocalDate.parse(dateKey), LocalTime(h, m)).toInstant(timezone)
+        }.getOrNull()
+        if (at == null || at > Clock.System.now()) {
+            _state.update { it.copy(error = "Elige un día y una hora que ya hayan pasado.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                api.reportMissingPunch(type, at.toString(), reason.trim())
+                _state.update { it.copy(notice = "Listo: RH revisará tu corrección.", error = null) }
+                onDone()
+                refresh()
+            } catch (e: ApiException) {
+                _state.update { it.copy(error = e.message) }
+            }
+        }
+    }
+
+    fun todayKey(): String = Clock.System.todayIn(timezone).toString()
 
     /** `HH:mm` propuesto por la persona → instante ISO del mismo día del marcaje, en la zona del cliente. */
     fun expectedInstant(punchIso: String, time: String): String? {
@@ -280,6 +430,7 @@ class MyWorkdayViewModel(
                 api.reportDiscrepancy(punchId, reason.trim(), expectedOccurredAt)
                 _state.update { it.copy(notice = "Listo: RH revisará tu corrección.", error = null, reported = it.reported + punchId) }
                 onDone()
+                refresh()
             } catch (e: ApiException) {
                 _state.update { it.copy(error = e.message) }
             }
@@ -317,6 +468,7 @@ class MyWorkdayViewModel(
     }
 
     private companion object {
+        const val RETRY_MS = 30_000L
         val LONG_WEEKDAYS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
         val LONG_MONTHS = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
         val WEEKDAYS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")

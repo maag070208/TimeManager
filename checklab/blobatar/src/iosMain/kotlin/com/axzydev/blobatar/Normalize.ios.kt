@@ -1,4 +1,4 @@
-package com.axzydev.checklab.design.blobatar
+package com.axzydev.blobatar
 
 import platform.Foundation.NSString
 import platform.Foundation.precomposedStringWithCanonicalMapping

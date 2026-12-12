@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,7 +55,7 @@ import com.axzydev.checklab.design.Brand
 import com.axzydev.checklab.design.Eyebrow
 import com.axzydev.checklab.design.Icon
 import com.axzydev.checklab.design.Lucide
-import com.axzydev.checklab.design.blobatar.BlobatarImage
+import com.axzydev.blobatar.BlobatarImage
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -91,9 +93,6 @@ fun AppShell(
     title: String,
     subtitle: String,
     unread: Int = 0,
-    /** Cliente que opera el equipo de CheckLab; `null` = barra normal. */
-    operatingName: String? = null,
-    onLeaveOperating: (() -> Unit)? = null,
     /** Contenido de la hoja del botón Checar; `null` = sin botón central. */
     checkSheet: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -117,7 +116,6 @@ fun AppShell(
                 DrawerContent(
                     me = me,
                     current = current,
-                    operatingClient = operatingName != null,
                     onSelect = { id ->
                         close()
                         if (id != current) onNavigate(id)
@@ -154,42 +152,55 @@ fun AppShell(
                         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                // Avisos junto al avatar, con su contador de no leídos.
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(if (current == "notifications") Brand.MintSoft else Brand.Paper)
-                        .clickable(role = Role.Button, onClickLabel = "Abrir avisos") { if (current != "notifications") onNavigate("notifications") },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Lucide.Bell,
-                        if (current == "notifications") Brand.MintInk else Brand.Navy,
-                        size = 21.dp,
-                        description = if (unread > 0) "Avisos: $unread sin leer" else "Avisos",
-                    )
-                    if (unread > 0) {
-                        Text(
-                            if (unread > 99) "99+" else "$unread",
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Brand.Rose)
-                                .padding(horizontal = 5.dp),
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                // Avisos junto al avatar. El contador va fuera del círculo recortado:
+                // dentro, el recorte lo dejaba como gota cortada en la orilla.
+                Box(Modifier.size(44.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(if (current == "notifications") Brand.MintSoft else Brand.Paper)
+                            .clickable(role = Role.Button, onClickLabel = "Abrir avisos") { if (current != "notifications") onNavigate("notifications") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Lucide.Bell,
+                            if (current == "notifications") Brand.MintInk else Brand.Navy,
+                            size = 21.dp,
+                            description = if (unread > 0) "Avisos: $unread sin leer" else "Avisos",
                         )
+                    }
+                    if (unread > 0) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 3.dp, y = (-1).dp)
+                                .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .padding(2.dp)
+                                .clip(CircleShape)
+                                .background(Brand.Rose)
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (unread > 99) "99+" else "$unread",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                lineHeight = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Abrir mi perfil") { if (current != "profile") onNavigate("profile") }) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Abrir mi perfil") { if (current != "profile") onNavigate("profile") },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Avatar(me.name, 40)
                 }
-            }
-            if (operatingName != null && onLeaveOperating != null) {
-                OperatingBar(operatingName, onLeaveOperating)
             }
             Column(
                 Modifier
@@ -217,40 +228,6 @@ fun AppShell(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun OperatingBar(name: String, onLeave: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Brand.MintSoft)
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Lucide.Building, Brand.MintInk, size = 16.dp)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            "Operando $name",
-            modifier = Modifier.weight(1f),
-            color = Brand.MintInk,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            "Salir",
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color.White)
-                .clickable(role = Role.Button, onClickLabel = "Dejar de operar el cliente", onClick = onLeave)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            color = Brand.MintInk,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-        )
     }
 }
 
@@ -323,7 +300,6 @@ private fun RowScope.TabItem(tab: BottomTab, on: Boolean, onSelect: (String) -> 
 private fun DrawerContent(
     me: Me,
     current: String,
-    operatingClient: Boolean,
     onSelect: (String) -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -343,7 +319,7 @@ private fun DrawerContent(
             if (role.isNotEmpty()) Text(role, color = Brand.Paper.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(12.dp))
             Text(
-                me.tenant?.name ?: "Equipo CheckLab",
+                me.tenant?.name.orEmpty(),
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(Brand.Paper.copy(alpha = 0.1f))
@@ -362,7 +338,7 @@ private fun DrawerContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
-            visibleMenu(me, operatingClient).forEachIndexed { index, section ->
+            visibleMenu(me).forEachIndexed { index, section ->
                 if (section.title != null) {
                     Spacer(Modifier.height(if (index == 0) 4.dp else 14.dp))
                     Text(

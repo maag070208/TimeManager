@@ -4,20 +4,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.axzydev.checklab.core.network.ApiException
 import com.axzydev.checklab.home.Slot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import com.axzydev.checklab.core.time.mondayToSunday
 
 data class Compliance(
     val agreement: RecordAgreement?,
     val proposal: RecordProposal,
     val acknowledgments: List<RecordAcknowledgment>,
     val overtime: List<OvertimeRequestRow>,
-)
+    val weeks: MyWeeks?,
+) {
+    /** Se confirma la última semana cerrada: una semana a medias no se da por buena. */
+    val closedAck: RecordAcknowledgment? get() = weeks?.let { w -> acknowledgments.firstOrNull { it.periodStart.take(10) == w.previous.periodStart } }
+}
 
 data class LeaveData(val balance: LeaveBalance, val types: List<LeaveType>, val requests: List<LeaveRequestRow>)
 
@@ -25,6 +30,8 @@ data class WorkerPortalState(
     val telework: Slot<MeTelework> = Slot.Loading,
     val compliance: Slot<Compliance> = Slot.Loading,
     val leave: Slot<LeaveData> = Slot.Loading,
+    /** Acuerdos de jornada que RH propuso y la persona aún no acepta. */
+    val agreements: List<DistributionAgreement> = emptyList(),
     val busy: Boolean = false,
     val notice: String? = null,
     val error: String? = null,
@@ -37,7 +44,20 @@ class WorkerPortalViewModel(private val api: WorkerApi, private val today: () ->
 
     fun load() {
         fetch({ api.telework() }) { s, v -> s.copy(telework = v) }
-        fetch({ Compliance(api.recordAgreement(), api.recordProposal(), api.acknowledgments(), api.overtimeRequests()) }) { s, v -> s.copy(compliance = v) }
+        fetch({
+            coroutineScope {
+                val agreement = async { api.recordAgreement() }
+                val proposal = async { api.recordProposal() }
+                val acks = async { api.acknowledgments() }
+                val overtime = async { api.overtimeRequests() }
+                val weeks = async { runCatching { api.weeks() }.getOrNull() }
+                Compliance(agreement.await(), proposal.await(), acks.await(), overtime.await(), weeks.await())
+            }
+        }) { s, v -> s.copy(compliance = v) }
+        viewModelScope.launch {
+            val pending = runCatching { api.distributionAgreements() }.getOrNull()?.filter { it.acceptedAt == null } ?: return@launch
+            _state.update { it.copy(agreements = pending) }
+        }
         fetch({
             val year = today().year
             LeaveData(api.leaveBalance(year), api.leaveTypes().filter { it.active }, api.myLeave())
@@ -81,11 +101,13 @@ class WorkerPortalViewModel(private val api: WorkerApi, private val today: () ->
 
     fun acceptAgreement(proposal: RecordProposal) = act("Firmaste el acuerdo del método de registro.") { api.acceptRecordAgreement(proposal) }
 
-    /** Constancia semanal: la persona confirma su semana o reporta una discrepancia. */
-    fun acknowledgeWeek(start: String, end: String, accept: Boolean, note: String?) =
+    /** Constancia de la última semana cerrada: la persona la confirma o reporta qué no coincide. */
+    fun acknowledgeWeek(week: MyWeek, accept: Boolean, note: String?) =
         act(if (accept) "Confirmaste tu semana." else "Enviaste tu discrepancia de la semana.") {
-            api.acknowledge(AcknowledgeRequest(start, end, accept, note?.takeIf { it.isNotBlank() }))
+            api.acknowledge(AcknowledgeRequest(week.periodStart, week.periodEnd, accept, note?.takeIf { it.isNotBlank() }))
         }
+
+    fun acceptDistributionAgreement(id: String) = act("Aceptaste el acuerdo de jornada.") { api.acceptDistributionAgreement(id) }
 
     fun decideOvertime(id: String, accept: Boolean) =
         act(if (accept) "Aceptaste el tiempo extra." else "Rechazaste el tiempo extra.") { api.decideOvertime(id, accept) }
@@ -94,7 +116,4 @@ class WorkerPortalViewModel(private val api: WorkerApi, private val today: () ->
         act("Solicitud enviada; te avisamos cuando RH la decida.") { api.requestLeave(CreateLeave(typeId, start, end, reason.trim().takeIf { it.isNotEmpty() })) }
 
     fun cancelLeave(id: String) = act("Solicitud cancelada.") { api.cancelLeave(id) }
-
-    /** Semana en curso de lunes a domingo en la zona de la empresa, la misma que propone confirmar la web. */
-    fun currentWeek(): Pair<String, String> = mondayToSunday(today())
 }
