@@ -55,6 +55,8 @@ export const TENANT_MODELS: ReadonlySet<string> = new Set([
   // F2-07/F2-08: marcaje remoto y NOM-037 teletrabajo.
   "RemotePunch",
   "UserDevice",
+  "GroupWorkAgreement",
+  "GroupWorkAgreementSchedule",
   "TeleworkRegistration",
   "TeleworkChecklist",
   "TeleworkEquipmentDelivery",

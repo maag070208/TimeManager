@@ -6,6 +6,7 @@ export { MyPunchesCard } from "./ui/MyPunchesCard";
 export { TeleworkCard } from "./ui/TeleworkCard";
 export { OvertimeRequestsCard } from "./ui/OvertimeRequestsCard";
 export { RecordCard } from "./ui/RecordCard";
+export { GroupAgreementsCard } from "./ui/GroupAgreementsCard";
 export { LeaveCard } from "./ui/LeaveCard";
 export { PendingAgreements } from "./ui/PendingAgreements";
 export { ErrorNote } from "./ui/shared";

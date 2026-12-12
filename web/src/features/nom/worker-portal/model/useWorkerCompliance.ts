@@ -6,8 +6,7 @@ import type {
   MyWeeks,
   OvertimeRequestRow,
   RecordAgreement,
-  WorkRecordAcknowledgment,
-} from "@entities/nom";
+  WorkRecordAcknowledgment, GroupAgreement } from "@entities/nom";
 import { usePortalToast } from "./usePortalToast";
 import { errorMessage } from "@shared/api/errors";
 
@@ -21,6 +20,7 @@ export const useWorkerCompliance = () => {
   const [proposal, setProposal] = useState<{ methods: string[]; text: string; roundingPolicy: string | null; correctionRules: string | null } | null>(null);
   const [acknowledgments, setAcknowledgments] = useState<WorkRecordAcknowledgment[]>([]);
   const [scheduleAgreements, setScheduleAgreements] = useState<MyDistributionAgreement[]>([]);
+  const [groupAgreements, setGroupAgreements] = useState<GroupAgreement[]>([]);
   const [requests, setRequests] = useState<OvertimeRequestRow[]>([]);
   const [privacy, setPrivacy] = useState<MyPrivacyNotice | null>(null);
   const [weeks, setWeeks] = useState<MyWeeks | null>(null);
@@ -33,7 +33,7 @@ export const useWorkerCompliance = () => {
     setLoading(true);
     setError(null);
     try {
-      const [nextProposal, nextAgreement, nextAcknowledgments, nextRequests, nextScheduleAgreements, nextPrivacy, nextWeeks] = await Promise.all([
+      const [nextProposal, nextAgreement, nextAcknowledgments, nextRequests, nextScheduleAgreements, nextPrivacy, nextWeeks, nextGroups] = await Promise.all([
         nomApi.recordProposal(),
         nomApi.myRecordAgreement(),
         nomApi.myRecordAcknowledgments(),
@@ -41,7 +41,9 @@ export const useWorkerCompliance = () => {
         nomApi.myDistributionAgreements(),
         nomApi.myPrivacy(),
         nomApi.myWeeks(),
+        nomApi.myGroupAgreements(),
       ]);
+      setGroupAgreements(nextGroups);
       setWeeks(nextWeeks);
       setPrivacy(nextPrivacy);
       setProposal(nextProposal);
@@ -147,6 +149,7 @@ export const useWorkerCompliance = () => {
     acknowledgments,
     requests,
     scheduleAgreements,
+    groupAgreements,
     privacy,
     loading,
     busy,

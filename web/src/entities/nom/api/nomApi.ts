@@ -1,5 +1,7 @@
 import { api } from "@shared/api/client";
 import type {
+  GroupAgreement,
+  GroupAgreementInput,
   MyPrivacyNotice,
   PrivacyConsentSummary,
   MeTelework,
@@ -103,6 +105,17 @@ export const nomApi = {
     evidenceText: string;
     mealCountsAsWorked?: boolean;
   }) => api.post<DistributionAgreement>(`${base}/distribution-agreements`, input),
+  groupAgreements: () => api.get<GroupAgreement[]>(`${base}/group-agreements`),
+  createGroupAgreement: (input: GroupAgreementInput) => api.post<GroupAgreement>(`${base}/group-agreements`, input),
+  endGroupAgreement: (id: string, effectiveTo: string) => api.post<GroupAgreement>(`${base}/group-agreements/${id}/end`, { effectiveTo }),
+  attachGroupAgreementDocument: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.post<GroupAgreement>(`${base}/group-agreements/${id}/document`, form, { headers: { "Content-Type": "multipart/form-data" } });
+  },
+  groupAgreementDocument: (id: string) => api.get<Blob>(`${base}/group-agreements/${id}/document`, { responseType: "blob" }),
+  myGroupAgreements: () => api.get<GroupAgreement[]>(`${base}/me/group-agreements`),
+  myGroupAgreementDocument: (id: string) => api.get<Blob>(`${base}/me/group-agreements/${id}/document`, { responseType: "blob" }),
   myDistributionAgreements: () => api.get<MyDistributionAgreement[]>(`${base}/me/distribution-agreements`),
   acceptDistributionAgreement: (id: string) =>
     api.post<DistributionAgreement>(`${base}/me/distribution-agreements/${id}/accept`, {}),

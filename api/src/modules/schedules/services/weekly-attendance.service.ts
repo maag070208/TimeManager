@@ -211,7 +211,7 @@ export class WeeklyAttendanceService {
           daySessions,
           schedule,
           timezone,
-          agreements.has(person.id),
+          agreements.get(person.id)?.distributesHours ?? false,
           agreements.get(person.id)?.mealCountsAsWorked ?? false
         );
         const incomplete = daySessions.some((s) => s.incident !== null && INCOMPLETE_INCIDENTS.has(s.incident));

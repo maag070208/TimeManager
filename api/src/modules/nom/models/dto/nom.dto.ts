@@ -52,6 +52,22 @@ export const DistributionAgreementCreateDto = z
   })
   .strict();
 
+export const GroupAgreementCreateDto = z
+  .object({
+    kind: z.enum(["REGLAMENTO_INTERIOR", "CONTRATO_COLECTIVO", "CONVENIO_SINDICAL"]),
+    title: z.string().trim().min(3).max(160),
+    summary: z.string().trim().min(20).max(5000),
+    reference: z.string().trim().max(200).nullable().optional(),
+    distributesHours: z.boolean().optional(),
+    mealCountsAsWorked: z.boolean().optional(),
+    effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    scheduleIds: z.array(z.string().min(1)).min(1).max(200),
+  })
+  .strict();
+
+export const GroupAgreementEndDto = z.object({ effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict();
+
 export const AlertScanDto = z
   .object({
     date: z

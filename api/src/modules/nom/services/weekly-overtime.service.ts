@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { loadDistributionTerms } from "@modules/schedules/services/distribution-terms";
 import { prismaClient } from "@core/config/database";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { localDateKey, resolveTimezone } from "@core/utils/timezone";
@@ -117,16 +118,7 @@ export class WeeklyOvertimeService {
     if (userIds.length === 0) return weekStartKey;
     const [users, agreements, holidayDates, existingRows, approvals] = await Promise.all([
       this.usersById(userIds),
-      this.db.workdayDistributionAgreement.findMany({
-        where: {
-          tenantId,
-          userId: { in: userIds },
-          acceptedAt: { not: null },
-          effectiveFrom: { lte: range.end },
-          OR: [{ effectiveTo: null }, { effectiveTo: { gte: range.start } }],
-        },
-        select: { userId: true },
-      }),
+      loadDistributionTerms(this.db, userIds, range),
       this.holidays
         ? this.holidays.between(
             tenantId,
@@ -140,8 +132,6 @@ export class WeeklyOvertimeService {
       }),
       this.approvalsOf(userIds, range),
     ]);
-    const agreementUsers = new Set<string>();
-    for (const agreement of agreements) if (agreement.userId) agreementUsers.add(agreement.userId);
     const existingByUser = new Map(existingRows.map((row) => [row.userId, row]));
 
     const byUser = new Map<string, ScheduleOvertimeDay[]>();
@@ -173,7 +163,7 @@ export class WeeklyOvertimeService {
         days: input,
         ageAtWeekStart: ageAt(birthDate, weekStart),
         consecutiveWorkedDays: streakWithinWeek(personDays),
-        hasDistributionAgreement: agreementUsers.has(userId),
+        hasDistributionAgreement: agreements.get(userId)?.distributesHours ?? false,
       });
 
       const data = {

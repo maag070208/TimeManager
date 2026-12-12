@@ -366,6 +366,7 @@ model User {
   distributionCreated          WorkdayDistributionAgreement[] @relation("DistributionAgreementCreator")
   outOfHoursContacts           OutOfHoursContact[]            @relation("OutOfHoursContactUser")
   createdOutOfHoursContacts    OutOfHoursContact[]            @relation("OutOfHoursContactCreator")
+  groupAgreementsCreated       GroupWorkAgreement[]           @relation("GroupAgreementCreator")
 
   @@unique([tenantId, username])
   @@unique([tenantId, email])
@@ -674,8 +675,9 @@ model Schedule {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  days        ScheduleDay[]
-  assignments ScheduleAssignment[]
+  days            ScheduleDay[]
+  assignments     ScheduleAssignment[]
+  groupAgreements GroupWorkAgreementSchedule[]
 
   @@unique([tenantId, name])
   @@index([tenantId])
@@ -1654,6 +1656,57 @@ model WorkdayDistributionAgreement {
   @@index([tenantId, userId])
   @@index([tenantId, scheduleId])
   @@map("workday_distribution_agreements")
+}
+
+enum GroupAgreementKind {
+  REGLAMENTO_INTERIOR
+  CONTRATO_COLECTIVO
+  CONVENIO_SINDICAL
+}
+
+/// Acuerdo de grupo: documento de la empresa (reglamento interior, arts. 422-425
+/// LFT; contrato colectivo, art. 386; o convenio con el sindicato) ligado a uno o
+/// varios horarios. No lo acepta cada trabajador: RH lo registra con su acta y
+/// quienes tienen esos horarios lo ven en Mi jornada. Con un acuerdo individual,
+/// el cálculo aplica lo más favorable para la persona (arts. 394 y 396).
+model GroupWorkAgreement {
+  id                 String                       @id @default(uuid())
+  tenantId           String                       @default(dbgenerated("current_setting('app.tenant_id'::text, true)"))
+  kind               GroupAgreementKind
+  title              String
+  /// Lo acordado, en palabras que lee el personal.
+  summary            String
+  /// Folio, fecha de depósito o firma del acta.
+  reference          String?
+  /// Reparte las horas de la semana (art. 59): los días largos del horario son jornada, no extra.
+  distributesHours   Boolean                      @default(false)
+  /// Art. 64: el grupo no puede salir a comer, su comida cuenta como trabajada.
+  mealCountsAsWorked Boolean                      @default(false)
+  effectiveFrom      DateTime                     @db.Date
+  effectiveTo        DateTime?                    @db.Date
+  documentKey        String?
+  documentName       String?
+  documentType       String?
+  createdById        String?
+  createdBy          User?                        @relation("GroupAgreementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+  schedules          GroupWorkAgreementSchedule[]
+
+  @@index([tenantId, effectiveFrom])
+  @@map("group_work_agreements")
+}
+
+model GroupWorkAgreementSchedule {
+  tenantId    String             @default(dbgenerated("current_setting('app.tenant_id'::text, true)"))
+  agreementId String
+  agreement   GroupWorkAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  scheduleId  String
+  schedule    Schedule           @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@id([agreementId, scheduleId])
+  @@index([scheduleId])
+  @@map("group_work_agreement_schedules")
 }
 
 model PunchAdjustment {

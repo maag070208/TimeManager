@@ -558,7 +558,7 @@ export class ScheduleService {
           daySessions,
           schedule,
           range.timezone,
-          agreements.has(userId),
+          agreements.get(userId)?.distributesHours ?? false,
           agreements.get(userId)?.mealCountsAsWorked ?? false
         );
         // Última salida del día (ISO) para mostrarla contra el turno.

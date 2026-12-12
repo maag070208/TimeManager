@@ -17,7 +17,7 @@ Las pantallas que mejor demuestran el producto, en orden de impacto:
 | 7 | Teletrabajo NOM-037 | `/teletrabajo` | Política, desconexión, aviso de privacidad, checklists |
 | 8 | Expedientes | `/employees/records` | Avance por persona, obligatorios, aviso a pendientes |
 | 9 | Vacaciones y permisos | `/hr/leave` | Bandeja de aprobación con contexto |
-| 10 | Convenios y acuerdos | `/hr/jornada-acuerdos` | Convenio art. 58 y acuerdo del método de registro firmados |
+| 10 | Convenios y acuerdos | `/hr/jornada-acuerdos` | Convenio art. 59 y acuerdo del método de registro firmados |
 | 11 | Consola de plataforma | `/` (ADMIN) y `/tenants/:id` | Clientes, ingreso mensual, kardex de cobros, módulos por cliente |
 | 12 | Relojes | `/time-clocks` | Relojes por sucursal, checadas guardadas, agente local |
 

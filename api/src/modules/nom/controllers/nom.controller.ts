@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import type { GroupAgreementService } from "../services/group-agreement.service";
 import type { PunchAdjustmentStatus, WorkdayAlertScope } from "@prisma/client";
 import { HttpError } from "@core/middlewares/error.middleware";
 import { currentTenantId } from "@core/tenancy";
@@ -9,6 +10,8 @@ import {
   AlertScanDto,
   ArchiveDto,
   DistributionAgreementCreateDto,
+  GroupAgreementCreateDto,
+  GroupAgreementEndDto,
   DiscrepancyCreateDto,
   MissingPunchCreateDto,
   PrivacyAcceptDto,
@@ -78,8 +81,45 @@ export class NomController {
     private readonly leave: LeaveService,
     private readonly distribution: DistributionAgreementService,
     private readonly privacy: PrivacyNoticeService,
-    private readonly devices: DeviceBindingService
+    private readonly devices: DeviceBindingService,
+    private readonly groupAgreements: GroupAgreementService
   ) {}
+
+  // ── Acuerdos de grupo (reglamento interior, contrato colectivo, convenio sindical) ──
+
+  listGroupAgreements = async (_req: Request, res: Response) => {
+    res.json(await this.groupAgreements.list());
+  };
+
+  createGroupAgreement = async (req: Request, res: Response) => {
+    res.status(201).json(await this.groupAgreements.create(actorOf(req), GroupAgreementCreateDto.parse(req.body)));
+  };
+
+  endGroupAgreement = async (req: Request, res: Response) => {
+    res.json(await this.groupAgreements.end(req.params.id, actorOf(req), GroupAgreementEndDto.parse(req.body).effectiveTo));
+  };
+
+  attachGroupAgreementDocument = async (req: Request, res: Response) => {
+    res.json(await this.groupAgreements.attachDocument(req.params.id, actorOf(req), req.file));
+  };
+
+  groupAgreementDocument = async (req: Request, res: Response) => {
+    this.sendDocument(res, await this.groupAgreements.document(req.params.id));
+  };
+
+  myGroupAgreements = async (req: Request, res: Response) => {
+    res.json(await this.groupAgreements.mine(req.user!.id));
+  };
+
+  myGroupAgreementDocument = async (req: Request, res: Response) => {
+    this.sendDocument(res, await this.groupAgreements.document(req.params.id, req.user!.id));
+  };
+
+  private sendDocument(res: Response, file: { body: Buffer; name: string; type: string }) {
+    res.setHeader("Content-Type", file.type);
+    res.setHeader("Content-Disposition", `inline; filename="${file.name.replace(/[^\w.\- ]/g, "_")}"`);
+    res.send(file.body);
+  }
 
   // ── Teléfono registrado (checada firmada con huella o Face ID) ────────────
 

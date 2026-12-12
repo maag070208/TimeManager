@@ -106,7 +106,7 @@ const CHAPTERS: Chapter[] = [
     icon: LuFileLock2,
     label: "Prueba ante la autoridad",
     title: "Convenios, método de registro y nada que se borre",
-    text: "Convenios del art. 58, acuerdo del método de registro y constancia semanal. La checada original nunca cambia: cada corrección lleva motivo y aprobador.",
+    text: "Convenios del art. 59, acuerdo del método de registro y constancia semanal. La checada original nunca cambia: cada corrección lleva motivo y aprobador.",
     points: ["Convenios de distribución de jornada", "Acuerdo del método de registro", "Bitácora inmutable y export con hash"],
     shot: "agreements",
     path: "/hr/jornada-acuerdos",

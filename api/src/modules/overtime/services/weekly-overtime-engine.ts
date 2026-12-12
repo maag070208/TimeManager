@@ -55,7 +55,7 @@ export interface WeeklyOvertimeInput {
   ageAtWeekStart?: number | null;
   /** Días consecutivos trabajados al cierre de la semana (art. 69). */
   consecutiveWorkedDays?: number;
-  /** Convenio de distribución del art. 58: permite pasar del máximo diario. */
+  /** Convenio de distribución del art. 59: permite pasar del máximo diario. */
   hasDistributionAgreement?: boolean;
 }
 

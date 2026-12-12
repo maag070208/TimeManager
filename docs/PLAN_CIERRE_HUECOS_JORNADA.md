@@ -46,7 +46,7 @@ Trazabilidad de este plan con el resumen legal:
 
 | ID | Hueco | Prioridad | Talla | Depende de |
 |---|---|---|---|---|
-| RJ-01 | Sin convenio art. 58 (distribución/cambio a 46 h) | P0 | M | ✅ implementado (API + motor; UI RH básica pendiente) |
+| RJ-01 | Sin convenio art. 59 (distribución/cambio a 46 h) | P0 | M | ✅ implementado (API + motor; UI RH básica pendiente) |
 | RJ-02 | Marcaje remoto no suma jornada (subregistro) | P0 | L | ✅ implementado |
 | RJ-03 | Ajuste aprobado no incide en jornada ni export | P0 | M | ✅ implementado (falta cancelar un aprobado) |
 | RJ-04 | Marcaje remoto sin flujo de corrección | P0 | M | ✅ implementado |
@@ -76,13 +76,13 @@ si es multi-tenant. Nada de E2E salvo petición explícita.
 - **RJ-07 ✅** versiones append-only del acuerdo de método, firma del trabajador y del patrón con hash/IP, y UI que muestra el texto/métodos que se firman.
 - **RJ-09 ✅** todo exceso de un menor se clasifica ilegal (nunca doble/triple) y se marcan `ART_66_EXCEDE_DIA`/`ART_66_EXCEDE_DIAS`.
 - **Evidencia final:** unitarios **115/115**, integración **191/191** (56 suites), `tsc` limpio.
-- **UI administrativa ✅** `/hr/jornada-acuerdos`: alta de convenios art. 58, lista con aceptación y firma patronal de acuerdos de método. **Configuración del cliente** incluye bloqueo de checada web sin acuerdo, exigencia sindical en convenio colectivo y botón de archivado de retención.
+- **UI administrativa ✅** `/hr/jornada-acuerdos`: alta de convenios art. 59, lista con aceptación y firma patronal de acuerdos de método. **Configuración del cliente** incluye bloqueo de checada web sin acuerdo, exigencia sindical en convenio colectivo y botón de archivado de retención.
 - **STPS ✅** guía de adaptación en STPS_ADAPTACION.md; layout v2 versionado hasta publicación oficial.
 - **Revisión legal ✅** paquete en LEGAL_REVISION_ACUERDOS.md con textos, decisiones iniciales y preguntas al abogado.
 
 ## 3. P0 — Evidencia que se cae en inspección o juicio
 
-### RJ-01 · Convenio art. 58: distribución de jornada y cambio a 46 h
+### RJ-01 · Convenio art. 59: distribución de jornada y cambio a 46 h
 
 **Problema.** El motor tiene el flag `hasDistributionAgreement`
 (`api/src/modules/overtime/services/weekly-overtime-engine.ts:56-57`) pero **ningún servicio lo
@@ -350,9 +350,11 @@ RJ-03 (si no, exporta datos que el cálculo desmiente); RJ-04 reutiliza RJ-03.
 ## 7. Decisiones abiertas
 
 - **D-1 [DECISIÓN INICIAL]** `requireUnionForCollective` (default `true`): convenio colectivo exige parte sindical. Validar con abogado; ver LEGAL_REVISION_ACUERDOS.md.
-- **D-1 [ABIERTA] Convenio art. 58:** ¿por persona, por horario o ambos? ¿Basta aceptación
-  individual o se exige representación sindical en centros con contrato colectivo? Impacta el modelo
-  de RJ-01.
+- **D-1 [DECIDIDA 2026-12-11, por validar con abogado] Convenio art. 59:** ambos niveles. Por
+  persona: convenio individual con aceptación de la persona (hash/IP). Por grupo: acuerdo de grupo
+  (reglamento interior arts. 422-425, contrato colectivo art. 386 o convenio sindical) que RH registra
+  con su acta y liga a horarios, sin aceptación por clic de cada trabajador. Si hay ambos, aplica lo
+  más favorable (arts. 394 y 396). Ver `docs/modules/nom.md`.
 - **D-2 [ABIERTA] Remoto vs reloj el mismo día:** ¿el reloj manda y el remoto se registra como
   conflicto (recomendado), o se suman? Impacta RJ-02 y la prenómina.
 - **D-3 [DECISIÓN INICIAL]** Firma patrón = usuario RH + hash/IP + versión; falta validar si se exige e.firma/documento.

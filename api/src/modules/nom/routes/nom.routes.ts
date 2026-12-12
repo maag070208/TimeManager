@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 import { authenticate, requiresAnyPermission, requiresPermission } from "@core/middlewares/auth.middleware";
 import { asyncHandler } from "@core/utils/asyncHandler";
 import type { NomController } from "../controllers/nom.controller";
@@ -12,6 +13,8 @@ import type { NomController } from "../controllers/nom.controller";
  * - `/me/*` solo exige sesión: el trabajador consulta SUS marcajes y reporta
  *   discrepancias sin permisos administrativos.
  */
+const groupDocumentUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
+
 export const createNomRouter = (controller: NomController): Router => {
   const router = Router();
   const canRead = requiresAnyPermission(["time_clock.view", "payroll.view"]);
@@ -73,10 +76,17 @@ export const createNomRouter = (controller: NomController): Router => {
   router.get("/alerts", canRead, asyncHandler(controller.listAlerts));
   router.post("/alerts/scan", canWrite, asyncHandler(controller.scanAlerts));
 
-  // Convenio de distribución de jornada (art. 58).
+  // Convenio de distribución de jornada (art. 59).
   router.get("/distribution-agreements", canRead, asyncHandler(controller.listDistributionAgreements));
   router.post("/distribution-agreements", canWrite, asyncHandler(controller.createDistributionAgreement));
   router.get("/me/distribution-agreements", asyncHandler(controller.myDistributionAgreements));
+  router.get("/group-agreements", canRead, asyncHandler(controller.listGroupAgreements));
+  router.post("/group-agreements", canWrite, asyncHandler(controller.createGroupAgreement));
+  router.post("/group-agreements/:id/end", canWrite, asyncHandler(controller.endGroupAgreement));
+  router.post("/group-agreements/:id/document", canWrite, groupDocumentUpload.single("file"), asyncHandler(controller.attachGroupAgreementDocument));
+  router.get("/group-agreements/:id/document", canRead, asyncHandler(controller.groupAgreementDocument));
+  router.get("/me/group-agreements", asyncHandler(controller.myGroupAgreements));
+  router.get("/me/group-agreements/:id/document", asyncHandler(controller.myGroupAgreementDocument));
   router.post("/me/distribution-agreements/:id/accept", asyncHandler(controller.acceptDistributionAgreement));
 
   // Vacaciones y permisos configurables por cliente.

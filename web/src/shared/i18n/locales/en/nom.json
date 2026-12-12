@@ -269,6 +269,14 @@
     },
     "cancel": "Cancel request"
   },
+  "group": {
+    "eyebrow": "Your group's agreements",
+    "title": "Rules for your schedule",
+    "hint": "Your company agreed on these for everyone on your schedule (internal work rules or collective contract). You don't need to accept them here; if you have your own agreement, whichever is better for you applies.",
+    "document": "View document",
+    "openError": "Couldn't open the document.",
+    "mealWorked": "Meal counts as worked"
+  },
   "agreements": {
     "methodTitle": "Before you start: how your workday is recorded",
     "methodAccept": "Got it, I accept",

@@ -94,7 +94,7 @@ Implementado y probado (detalle en [PLAN_CIERRE_HUECOS_JORNADA.md](PLAN_CIERRE_H
 - Checadas web/app suman jornada (con flag por cliente) y conflicto reloj/web marcado.
 - Ajustes aprobados (reloj y remoto) cambian la jornada, prenómina y export; la checada original queda inmutable.
 - Export `stps-registro-jornada-v2` con primera entrada, última salida, origen, detalle de marcajes y SHA-256 sobre el texto final.
-- Convenio art. 58 con aceptación del trabajador; sin convenio la jornada diaria se topa a 8/7/7.5 h y el exceso es extra; días > 12 h se bloquean.
+- Convenio art. 59 con aceptación del trabajador; sin convenio la jornada diaria se topa a 8/7/7.5 h y el exceso es extra; días > 12 h se bloquean.
 - Retención robusta con ajustes archivados, bajas recientes respetadas, auditoría y tablas de archivo protegidas.
 - Acuerdo de método de registro con versiones y doble firma (trabajador + patrón) con hash/IP.
 - Menores: todo exceso es ilegal; infracciones art. 66 DÍA/DÍAS marcadas.

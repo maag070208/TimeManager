@@ -67,11 +67,11 @@ después de la salida programada, y el ledger semanal marca el exceso sobre 12 h
 minutos extra que sobrepasen ese tope.
 
 **Problema legal:** el art. 61 fija 8 h diurnas / 7 nocturnas / 7.5 mixtas; una jornada ordinaria
-de 13 h no es legal sin convenio del art. 58, y el art. 68 impide pasar de 12 h ordinaria + extra.
+de 13 h no es legal sin convenio del art. 59, y el art. 68 impide pasar de 12 h ordinaria + extra.
 Hoy no se separa automáticamente “8 h ordinarias + 5 h extra” en el día; se considera todo
 ordinario hasta la salida programada.
 
-**Lo que falta:** regla diaria de jornada máxima por tipo de turno (8/7/7.5), convenio art. 58 por
+**Lo que falta:** regla diaria de jornada máxima por tipo de turno (8/7/7.5), convenio art. 59 por
 persona/horario, y desglose diario ordinaria vs. extra antes de llegar a la semana. Es el punto que
 más impacta tanto la prenómina como el reporte de inspección.
 
@@ -250,7 +250,7 @@ Para que sea multi-industria sin volverlo inmanejable, separar **política** (co
 | Prioridad | Qué | Por qué |
 |---|---|---|
 | **P0** | Integrar checada web al cálculo de jornada y prenómina | Sin esto, la checada web no es registro formal |
-| **P0** | Regla diaria 8/7/7.5 + convenio art. 58 y desglose diario ordinaria/extra | Caso 9–22 y turnos nocturnos; riesgo de inspección |
+| **P0** | Regla diaria 8/7/7.5 + convenio art. 59 y desglose diario ordinaria/extra | Caso 9–22 y turnos nocturnos; riesgo de inspección |
 | **P0** | Registro exacto sin tolerancias (brecha 1.6) y autorización/consentimiento de extra (1.5) | Carga de la prueba y “hacerse wei” |
 | **P0** | Vacaciones/permisos con saldo y goce de sueldo | Bloquea cualquier nómina real |
 | **P1** | Motor de pago (doble/triple, domingo, festivo, descanso, vacaciones) y prenómina con percepciones | “Prenómina completita” |
@@ -267,7 +267,7 @@ que cerrar P0 y P1 del cuadro.
 
 ## 5. Decisiones que necesitamos del negocio/asesor
 
-1. ¿La jornada 9–22 se considera ordinaria pactada (convenio art. 58) o debe partirse en 8 h
+1. ¿La jornada 9–22 se considera ordinaria pactada (convenio art. 59) o debe partirse en 8 h
    ordinarias + extra desde la hora 9?
 2. ¿Los retardos descuentan nómina, generan acta o ambos? ¿Con qué regla (minutos, fracción,
    acumulación)?

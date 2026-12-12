@@ -76,7 +76,7 @@ romper alguna de las reglas de la sección 1.3.
 - **Semana de cálculo:** la semana de nómina del cliente (configurable: día de inicio). El tope se
   toma del año al que pertenece cada día. **[ABIERTA]** Una semana que cruza el 1 de enero (p. ej. 29-dic-2026 a 4-ene-2027): ¿tope prorrateado, el del año de inicio o el más favorable al trabajador? Recomendación: el más favorable al trabajador (el tope ordinario menor del nuevo año).
 - **Jornada pactada del día:** la del horario asignado (`ScheduleDay`), menos lactancia. Si existe un
-  **convenio de distribución** (art. 58) registrado, el día puede pasar de 8/7/7.5 h siempre que la
+  **convenio de distribución** (art. 59) registrado, el día puede pasar de 8/7/7.5 h siempre que la
   semana respete el art. 59. Sin convenio, lo que pase del máximo diario del art. 61 por tipo de turno es extra.
 - **Tiempo efectivo:** de la entrada a la salida, menos pausas en las que el trabajador sí pudo
   salir (art. 64). La comida descontada por el horario (`mealBreakMin`) solo se resta si hubo marcaje
@@ -95,7 +95,7 @@ romper alguna de las reglas de la sección 1.3.
 
 Entrada: días de la semana con tiempo efectivo, jornada pactada, tipo de turno, descanso/festivo, edad y año.
 
-1. **Por día:** `extraDia = max(0, efectivo − jornadaPactada)` (con convenio art. 58) o contra el máximo del art. 61.
+1. **Por día:** `extraDia = max(0, efectivo − jornadaPactada)` (con convenio art. 59) o contra el máximo del art. 61.
 2. **Reclasificación semanal (art. 59):** si `Σ ordinaria > maxOrdinariaAño`, mover el excedente a `extraDia` empezando por el último día trabajado.
 3. **Recorrer los minutos extra en orden cronológico** y asignar cada uno a una bolsa:
    - **DOBLE** (100 % adicional) mientras se cumpla todo: acumulado semanal doble < tope del año (9/10/11/12 h), extra de ese día ≤ 4 h y el día está entre los **primeros 4 días con extra** de la semana.
@@ -125,7 +125,7 @@ Entrada: días de la semana con tiempo efectivo, jornada pactada, tipo de turno,
 | 9 | 2027 | Jornada de 8 h + 5 h extra en un día (13 h) | 4 h DOBLE + 1 h EXCEDENTE_ILEGAL (pasa de 12 h diarias) + infracción |
 | 10 | 2027 | Trabajador de 17 años con 1 h extra | 1 h TRIPLE `MENOR` + infracción |
 | 11 | 2027 | Turno nocturno 22:00–06:00 (8 h) sin convenio | 1 h extra diaria (nocturna = 7 h) |
-| 12 | 2027 | Igual que el 11, con convenio art. 58 y semana ≤ 46 h | 0 extra |
+| 12 | 2027 | Igual que el 11, con convenio art. 59 y semana ≤ 46 h | 0 extra |
 | 13 | 2027 | Trabaja su día de descanso 8 h | 8 h DESCANSO_LABORADO (no consume el tope de extra) |
 | 14 | 2027 | Trabaja domingo | marca prima dominical 25 % |
 | 15 | 2027 | Semana 29-dic-2026 a 4-ene-2027 | tope según la decisión de la [ABIERTA] 1.2 |
@@ -185,9 +185,9 @@ Estado actual: cubierto en lo técnico (ver [NOM_CUMPLIMIENTO.md](NOM_CUMPLIMIEN
 | ID | Qué construir | Prioridad |
 |---|---|---|
 | H-01 | Tipo de turno calculado (diurna/nocturna/mixta) por art. 60 a partir de las horas de `ScheduleDay`; mostrarlo en el horario | P0 |
-| H-02 | Validación de horario: semana ordinaria ≤ máximo del año de vigencia, ≥ 1 día de descanso por cada 6, media hora de descanso en jornada continua. Si no cumple, no se guarda (o se guarda solo con convenio art. 58 cuando aplique) | P0 |
+| H-02 | Validación de horario: semana ordinaria ≤ máximo del año de vigencia, ≥ 1 día de descanso por cada 6, media hora de descanso en jornada continua. Si no cumple, no se guarda (o se guarda solo con convenio art. 59 cuando aplique) | P0 |
 | H-03 | **Asistente de transición 2027–2030:** reporte de horarios y asignaciones que dejan de ser legales el 1-ene de cada año, con propuesta de horario ajustado y aviso a RH 60 y 30 días antes. Recordatorio: sin reducir salario (transitorio 7.º) | P0 |
-| H-04 | Convenio de distribución de jornada (art. 58) por trabajador o por horario: documento versionado y aceptado por el trabajador | P1 |
+| H-04 | Convenio de distribución de jornada (art. 59) por trabajador o por horario: documento versionado y aceptado por el trabajador | P1 |
 | H-05 | Catálogo de festivos (art. 74) por cliente y año, sembrado con los obligatorios | P0 |
 | H-06 | Periodos de lactancia (art. 170): modalidad (2×30 min o −1 h), vigencia ≤ 6 meses | P1 |
 | H-07 | Alerta de 7 días seguidos trabajados (art. 69) | P0 |
@@ -252,7 +252,7 @@ Cada fase cierra con: `tsc`, lint, unitarios del motor (`pnpm test:unit`), integ
 4. Exceso sobre la jornada en un día de descanso: ¿también extra? (1.2).
 5. Extra trabajado sin orden y rechazado en aprobación (1.5).
 6. Tolerancias y mínimo de 60 min como política de pago (1.6).
-7. Jornada diaria del art. 61 por tipo de turno frente a la distribución libre del art. 58.
+7. Jornada diaria del art. 61 por tipo de turno frente a la distribución libre del art. 59.
 8. Redacción vigente del art. 178 (menores) y del art. 804 (retención).
 9. Contenido de la lista de verificación frente al Apéndice 3 de la NOM-037 y validez de la autoaplicación.
 10. Texto del acuerdo del método de registro y de la conformidad periódica para lograr la prueba plena del art. 132.

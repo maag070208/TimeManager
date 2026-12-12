@@ -902,7 +902,7 @@
       "permission": "time_clock.write",
       "steps": [
         {
-          "label": "Horarios con días largos",
+          "label": "Acuerdos individuales",
           "click": true,
           "title": "Abre el tema",
           "text": "Para cuando alguien trabaja más horas algunos días a cambio de descansar otros."

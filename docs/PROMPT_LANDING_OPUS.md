@@ -94,7 +94,7 @@ Lee `docs/DEMO_DATA.md` para las cuentas. Usa el navegador real, no maquetas.
 | `telework.webp` | `/teletrabajo` | Política NOM-037/checklists |
 | `employee-records.webp` | `/employees/records` | Expedientes y faltantes |
 | `leave.webp` | `/hr/leave` | Bandeja de permisos |
-| `agreements.webp` | `/hr/jornada-acuerdos` | Convenio art. 58 / método de registro |
+| `agreements.webp` | `/hr/jornada-acuerdos` | Convenio art. 59 / método de registro |
 | `clocks.webp` | `/time-clocks` | Relojes y agente |
 | `clock-dashboard.webp` | `/time-clocks/dashboard` | Estado, alertas, personas |
 | `payroll-settings.webp` | `/payroll/settings` | Puestos y salarios |

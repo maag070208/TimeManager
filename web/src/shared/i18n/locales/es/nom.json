@@ -269,6 +269,14 @@
     },
     "cancel": "Cancelar solicitud"
   },
+  "group": {
+    "eyebrow": "Acuerdos de tu grupo",
+    "title": "Reglas de tu horario",
+    "hint": "Tu empresa las acordó para todos los de tu horario (reglamento interior o contrato colectivo). No tienes que aceptarlas aquí; si tienes un acuerdo propio, se te aplica lo que más te conviene.",
+    "document": "Ver acta",
+    "openError": "No se pudo abrir el acta.",
+    "mealWorked": "Comida trabajada"
+  },
   "agreements": {
     "methodTitle": "Antes de empezar: así se registra tu jornada",
     "methodAccept": "Entendido, acepto",

@@ -7,7 +7,7 @@ import type { AuditLogger } from "@modules/users/services/user.service";
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 /**
- * Convenio de distribución de jornada (art. 58 LFT). Es la evidencia de que un
+ * Convenio individual de distribución de jornada (art. 59 LFT). Es la evidencia de que un
  * horario o una semana se acordó con la persona trabajadora o su representación
  * sindical; sin convenio el motor no reconoce días por encima del estándar del
  * turno como ordinarios (RJ-01/RJ-08).
@@ -71,9 +71,9 @@ export class DistributionAgreementService {
       mealCountsAsWorked?: boolean;
     }
   ) {
-    if (!input.userId && !input.scheduleId) throw new HttpError(400, "AGREEMENT_TARGET_REQUIRED");
-    // La comida trabajada (art. 64) es de una persona: no va en un convenio de horario.
-    if (input.mealCountsAsWorked && !input.userId) throw new HttpError(400, "AGREEMENT_MEAL_NEEDS_PERSON");
+    // El convenio individual (art. 59) lo firma una persona; lo de un grupo va en
+    // un acuerdo de grupo (`GroupAgreementService`), ligado a horarios.
+    if (!input.userId) throw new HttpError(400, "AGREEMENT_TARGET_REQUIRED");
     // D-1: el convenio colectivo se firma con la representación sindical.
     const settings = await this.db.nomSettings.findUnique({ where: { tenantId } });
     if (

@@ -35,14 +35,23 @@ Evidencia: hash SHA-256 del texto+métodos+versión+fecha, aceptación del traba
 3. ¿Se debe entregar copia al trabajador? ¿En qué medio queda constancia?
 4. ¿Los métodos `ACCESS` y `REMOTE` requieren consentimiento adicional (biometría, geolocalización)?
 
-### 2.2 Convenio de distribución de jornada (art. 58)
+### 2.2 Convenio de distribución de jornada (art. 59)
 
-Datos que captura el sistema: persona u horario, tipo (individual/colectivo), parte que acepta
-(trabajador/sindicato), vigencia, evidencia textual y aceptación con hash/IP.
+Datos que captura el sistema:
+
+- **Individual:** persona, vigencia, texto de lo acordado, «no puede salir a comer» (art. 64) y
+  aceptación de la persona con hash/IP.
+- **De grupo:** tipo (reglamento interior, contrato colectivo o convenio con el sindicato), horarios
+  a los que aplica, vigencia, folio o fecha de depósito, acta adjunta y si reparte horas (art. 59) o
+  la comida cuenta como trabajada (art. 64). No se acepta persona por persona: el personal de esos
+  horarios lo ve en Mi jornada.
+- Con acuerdo individual y de grupo a la vez, el cálculo aplica lo más favorable para la persona
+  (arts. 394 y 396).
 
 **Preguntas al abogado**
 
-1. ¿Basta la aceptación individual o se requiere sindicato cuando existe contrato colectivo?
+1. ¿Es correcto que el acuerdo de grupo no requiera aceptación individual y que baste registrar el
+   acta? ¿Qué constancia de que el personal lo conoció conviene guardar (art. 425)?
 2. ¿Qué debe contener la evidencia del convenio (acta, firmas, asamblea)?
 3. ¿La distribución puede incluir días de hasta 12 h sin rebasar el promedio semanal?
 4. ¿Cómo se documenta el cambio a 46 h de 2027 y su vigencia?
@@ -59,7 +68,7 @@ Datos que captura el sistema: persona u horario, tipo (individual/colectivo), pa
 ## 4. Entregables para el abogado
 
 - [ ] Texto del acuerdo de método (incluido arriba).
-- [ ] Plantilla de convenio art. 58 (evidencia y aceptación).
+- [ ] Plantilla de convenio art. 59 (evidencia y aceptación).
 - [ ] Ejemplo de export v2 con hash (`GET /nom/export/stps?...`).
 - [ ] Matriz de decisiones §1 y configuración por cliente.
 - [ ] Contrato de confidencialidad/encargo de tratamiento de datos (si aplica).

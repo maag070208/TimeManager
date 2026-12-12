@@ -157,7 +157,7 @@ test("caso 11: 2027, turno nocturno 22:00-06:00 sin convenio → 1 h extra (7 h 
   assert.equal(shiftDailyLimitMinutes("NOCTURNA"), 7 * 60);
 });
 
-test("caso 12: igual al 11, con convenio art. 58 → sin extra", () => {
+test("caso 12: igual al 11, con convenio art. 59 → sin extra", () => {
   const result = classifyWeeklyOvertime({
     days: [
       {

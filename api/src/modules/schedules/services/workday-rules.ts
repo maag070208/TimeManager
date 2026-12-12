@@ -235,7 +235,7 @@ export const computeWorkday = (
   );
 
   // RJ-08: la jornada ordinaria diaria se topa al estándar del turno (8/7/7.5 h)
-  // salvo convenio de distribución (art. 58). El exceso es tiempo extra.
+  // salvo convenio de distribución (art. 59). El exceso es tiempo extra.
   const shift = shiftTypeOf(day);
   const standardMin = shift === "NOCTURNA" ? 7 * 60 : shift === "MIXTA" ? 7 * 60 + 30 : 8 * 60;
   const ordinaryScheduled = hasDistributionAgreement ? scheduledMin : Math.min(scheduledMin, standardMin);

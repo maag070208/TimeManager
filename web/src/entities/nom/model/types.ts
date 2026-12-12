@@ -240,6 +240,44 @@ export interface DistributionAgreement {
   acceptedBy?: { name: string } | null;
 }
 
+export type GroupAgreementKind = "REGLAMENTO_INTERIOR" | "CONTRATO_COLECTIVO" | "CONVENIO_SINDICAL";
+
+export const GROUP_AGREEMENT_KIND_LABEL: Record<GroupAgreementKind, string> = {
+  REGLAMENTO_INTERIOR: "Reglamento interior de trabajo",
+  CONTRATO_COLECTIVO: "Contrato colectivo",
+  CONVENIO_SINDICAL: "Convenio con el sindicato",
+};
+
+/** Acuerdo de grupo: documento de la empresa ligado a horarios; nadie lo acepta por clic. */
+export interface GroupAgreement {
+  id: string;
+  kind: GroupAgreementKind;
+  title: string;
+  summary: string;
+  reference: string | null;
+  distributesHours: boolean;
+  mealCountsAsWorked: boolean;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  schedules: Array<{ id: string; name: string }>;
+  documentName: string | null;
+  hasDocument: boolean;
+  createdAt: string;
+  createdBy?: { name: string } | null;
+}
+
+export interface GroupAgreementInput {
+  kind: GroupAgreementKind;
+  title: string;
+  summary: string;
+  reference?: string | null;
+  distributesHours: boolean;
+  mealCountsAsWorked: boolean;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  scheduleIds: string[];
+}
+
 export type MyDistributionAgreement = Pick<
   DistributionAgreement,
   "id" | "kind" | "party" | "effectiveFrom" | "effectiveTo" | "evidenceText" | "mealCountsAsWorked" | "acceptedAt"

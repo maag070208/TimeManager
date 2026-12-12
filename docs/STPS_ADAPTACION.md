@@ -12,7 +12,7 @@ Fecha: 2026-11-05. Estado: **v2 listo, pendiente de la publicación oficial**.
   - Detalle `# marcajes` (fecha, hora, tipo, método, fuente, empleado).
   - Sección de remotos y de archivo (art. 804).
   - SHA-256 sobre el texto final, recalculable; la línea `# sha256:` se excluye del cálculo.
-- El layout incluye la relación con el **convenio art. 58** (el motor marca la diferencia) y los
+- El layout incluye la relación con el **convenio art. 59** (el motor marca la diferencia) y los
   ajustes aprobados ya materializados.
 
 ## 2. Qué cambia cuando publique la STPS

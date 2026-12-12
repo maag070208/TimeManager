@@ -18,6 +18,7 @@ import { OvertimeRequestService } from "./services/overtime-request.service";
 import { TeleworkComplianceService } from "./services/telework-compliance.service";
 import { LeaveService } from "./services/leave.service";
 import { DistributionAgreementService } from "./services/distribution-agreement.service";
+import { GroupAgreementService } from "./services/group-agreement.service";
 import { NomController } from "./controllers/nom.controller";
 import { createNomRouter } from "./routes/nom.routes";
 
@@ -36,6 +37,7 @@ export { OvertimeRequestService } from "./services/overtime-request.service";
 export { TeleworkComplianceService } from "./services/telework-compliance.service";
 export { LeaveService, vacationEntitlementDays } from "./services/leave.service";
 export { DistributionAgreementService } from "./services/distribution-agreement.service";
+export { GroupAgreementService } from "./services/group-agreement.service";
 export { classifyWeeklyOvertime, OVERTIME_ENGINE_VERSION } from "@modules/overtime/services/weekly-overtime-engine";
 
 type SysConfigReader = (key: string) => Promise<string | null>;
@@ -95,7 +97,8 @@ export const createNomModule = (deps: NomModuleDeps) => {
     leave,
     distribution,
     privacy,
-    devices
+    devices,
+    new GroupAgreementService(prismaClient, deps.audit)
   );
   return {
     router: createNomRouter(controller),

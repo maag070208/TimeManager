@@ -13,6 +13,7 @@ import {
   MyPunchesCard,
   OvertimeRequestsCard,
   PendingAgreements,
+  GroupAgreementsCard,
   PunchCard,
   RecordCard,
   TeleworkCard,
@@ -201,6 +202,9 @@ export default function MyWorkdayPage() {
             <TeleworkCard className={show("telework", "lg:col-span-12")} tr={tr} fx={fx} checklistDue={checklistDue} />
             {wc.requests.length > 0 && <OvertimeRequestsCard className={show("compliance", "lg:col-span-5")} tr={tr} wc={wc} />}
             <RecordCard className={show("compliance", wc.requests.length > 0 ? "lg:col-span-7" : "lg:col-span-12")} tr={tr} wc={wc} />
+            {wc.groupAgreements.length > 0 && (
+              <GroupAgreementsCard className={show("compliance", "lg:col-span-12")} tr={tr} agreements={wc.groupAgreements} />
+            )}
             <LeaveCard className={show("leave", "lg:col-span-12")} tr={tr} leave={leave} />
           </>
         )}

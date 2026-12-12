@@ -6,7 +6,6 @@ import {
   LuCalendarClock,
   LuCalendarRange,
   LuCircleCheck,
-  LuClockAlert,
   LuDoorOpen,
   LuFingerprint,
   LuPenLine,
@@ -18,14 +17,20 @@ import {
   LuX,
 } from "react-icons/lu";
 import { nomApi } from "@entities/nom";
-import type { DistributionAgreement, PrivacyConsentSummary, RecordAgreementAdmin } from "@entities/nom";
+import type { DistributionAgreement, GroupAgreement, PrivacyConsentSummary, RecordAgreementAdmin } from "@entities/nom";
 import PrivacyNoticeTab from "./PrivacyNoticeTab";
+import GroupAgreementsTab from "./GroupAgreementsTab";
+import { scheduleApi, type Schedule } from "@entities/schedule";
 import { usersApi } from "@entities/user";
 import { PersonCard, SolidAction, TopicCard, TopicGuide } from "./agreements-parts";
 import { TicState } from "@shared/ui/tic";
 import { errorMessage } from "@shared/api/errors";
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+/** Hoy en la fecha local de quien usa la pantalla (no en UTC: de noche en México ya sería mañana). */
+const todayKey = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" });
 const dateOf = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—");
 
@@ -45,29 +50,35 @@ const localToDateStr = (value: Date): string => {
 const METHOD_LABEL: Record<string, string> = { CLOCK: "Reloj", REMOTE: "Web o app", ACCESS: "Control de acceso" };
 const MIN_NOTE = 20;
 
-type Tab = "schedule" | "method" | "privacy";
+type Tab = "schedule" | "group" | "method" | "privacy";
 
 export default function WorkdayAgreementsPage() {
   const [tab, setTab] = useState<Tab>("schedule");
   const [agreements, setAgreements] = useState<DistributionAgreement[]>([]);
   const [recordAgreements, setRecordAgreements] = useState<RecordAgreementAdmin[]>([]);
   const [employees, setEmployees] = useState<Array<{ id: string; name: string; employeeNumber?: string | null }>>([]);
-  const [form, setForm] = useState({ userId: "", withUnion: false, effectiveFrom: todayKey(), effectiveTo: "", evidenceText: "", mealCountsAsWorked: false });
+  const [form, setForm] = useState({ userId: "", effectiveFrom: todayKey(), effectiveTo: "", evidenceText: "", mealCountsAsWorked: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [privacy, setPrivacy] = useState<PrivacyConsentSummary | null>(null);
+  const [groupAgreements, setGroupAgreements] = useState<GroupAgreement[]>([]);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
 
   const load = async () => {
     try {
-      const [nextAgreements, nextRecords, people, nextPrivacy] = await Promise.all([
+      const [nextAgreements, nextRecords, people, nextPrivacy, nextGroups, nextSchedules] = await Promise.all([
         nomApi.distributionAgreements(),
         nomApi.recordAgreements(),
         usersApi.list(),
         nomApi.privacyConsents(),
+        nomApi.groupAgreements(),
+        scheduleApi.list(),
       ]);
+      setGroupAgreements(nextGroups);
+      setSchedules(nextSchedules.filter((row) => row.active));
       setPrivacy(nextPrivacy);
       setAgreements(nextAgreements);
       setRecordAgreements(nextRecords);
@@ -93,8 +104,8 @@ export default function WorkdayAgreementsPage() {
     try {
       await nomApi.createDistributionAgreement({
         userId: form.userId,
-        kind: form.withUnion ? "COLECTIVO" : "INDIVIDUAL",
-        party: form.withUnion ? "UNION" : "WORKER",
+        kind: "INDIVIDUAL",
+        party: "WORKER",
         effectiveFrom: form.effectiveFrom,
         effectiveTo: form.effectiveTo || null,
         evidenceText: form.evidenceText,
@@ -130,12 +141,13 @@ export default function WorkdayAgreementsPage() {
   };
 
   const activeAgreements = agreements.filter((row) => row.acceptedAt).length;
+  const activeGroups = groupAgreements.filter((row) => !row.effectiveTo || row.effectiveTo.slice(0, 10) >= todayKey()).length;
   const signedRecords = recordAgreements.length - pendingSignature.length;
   const sortedAgreements = [...agreements].sort((a, b) => Number(Boolean(a.acceptedAt)) - Number(Boolean(b.acceptedAt)));
   const sortedRecords = [...recordAgreements].sort((a, b) => Number(Boolean(a.employerAcceptedAt)) - Number(Boolean(b.employerAcceptedAt)));
   const closeForm = () => {
     setCreating(false);
-    setForm((prev) => ({ ...prev, userId: "", evidenceText: "", effectiveTo: "", withUnion: false, mealCountsAsWorked: false }));
+    setForm((prev) => ({ ...prev, userId: "", evidenceText: "", effectiveTo: "", mealCountsAsWorked: false }));
   };
 
   return (
@@ -146,19 +158,31 @@ export default function WorkdayAgreementsPage() {
       maxWidth="7xl"
       loading={loading}
     >
-      <div data-tour="agreements-topics" role="tablist" aria-label="Tipos de acuerdo" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div data-tour="agreements-topics" role="tablist" aria-label="Tipos de acuerdo" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <TopicCard
           active={tab === "schedule"}
           onSelect={() => setTab("schedule")}
           icon={<LuCalendarClock size={14} />}
-          title="Horarios con días largos"
-          description="Alguien trabaja unos días más horas a cambio de otros más cortos (p. ej. lunes a jueves 10 h)."
+          title="Acuerdos individuales"
+          description="Lo que la empresa acuerda con una persona: días más largos a cambio de otros más cortos, o que no puede salir a comer."
           status={
             pendingAcceptance > 0
               ? { tone: "wait", text: `${pendingAcceptance} esperando que la persona acepte` }
               : activeAgreements > 0
                 ? { tone: "ok", text: `${activeAgreements} ${activeAgreements === 1 ? "vigente" : "vigentes"}` }
                 : { tone: "idle", text: "Ninguno registrado" }
+          }
+        />
+        <TopicCard
+          active={tab === "group"}
+          onSelect={() => setTab("group")}
+          icon={<LuUsers size={14} />}
+          title="Acuerdos de grupo"
+          description="Reglamento interior, contrato colectivo o convenio con el sindicato para todos los de un horario."
+          status={
+            activeGroups > 0
+              ? { tone: "ok", text: `${activeGroups} ${activeGroups === 1 ? "vigente" : "vigentes"}` }
+              : { tone: "idle", text: "Ninguno registrado" }
           }
         />
         <TopicCard
@@ -193,6 +217,18 @@ export default function WorkdayAgreementsPage() {
 
       <div className="mt-4 flex flex-col gap-4 pb-12">
         {error && <ITAlert variant="error" dismissible onDismiss={() => setError(null)}>{error}</ITAlert>}
+
+        {tab === "group" && (
+          <GroupAgreementsTab
+            agreements={groupAgreements}
+            schedules={schedules}
+            onError={setError}
+            onSaved={(message) => {
+              setToast(message);
+              void load();
+            }}
+          />
+        )}
 
         {tab === "privacy" && (
           <PrivacyNoticeTab
@@ -294,13 +330,7 @@ export default function WorkdayAgreementsPage() {
                     Art. 64 de la Ley Federal del Trabajo: si la persona se queda en su lugar de trabajo a la hora de comer, ese tiempo se paga como jornada. No se le descuenta la comida del horario.
                   </p>
                 </div>
-                <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <ITCheckbox
-                    name="agreementUnion"
-                    label="Se acordó con el sindicato"
-                    checked={form.withUnion}
-                    onChange={(checked) => setForm((prev) => ({ ...prev, withUnion: checked }))}
-                  />
+                <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-end">
                   <ITButton
                     variant="filled"
                     color="primary"
